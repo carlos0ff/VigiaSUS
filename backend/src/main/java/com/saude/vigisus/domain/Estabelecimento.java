@@ -4,6 +4,13 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;
 
+/**
+ * Snapshot local dos dados cadastrais de um estabelecimento de saúde.
+ *
+ * <p>Populado a partir da resposta da API CNES e usado como cache interno
+ * para evitar chamadas repetidas às APIs externas dentro da janela de
+ * {@code CACHE_TTL} definida em {@link com.saude.vigisus.service.EstabelecimentoService}.</p>
+ */
 @Entity
 @Table(name = "estabelecimentos")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder

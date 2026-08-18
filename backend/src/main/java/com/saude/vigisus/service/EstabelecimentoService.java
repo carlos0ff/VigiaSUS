@@ -31,10 +31,25 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+/**
+ * Serviço principal do VigiaSUS — orquestra a análise completa de um estabelecimento de saúde.
+ *
+ * <p>Fluxo de {@link #analisar}:</p>
+ * <ol>
+ *   <li>Verifica se o estabelecimento está em cache local (PostgreSQL) e não expirou.</li>
+ *   <li>Se expirado ou inexistente, busca dados frescos do CNES e BNAFAR/HORUS.</li>
+ *   <li>Consulta Transparência e TCU ao vivo pelo CNPJ (nunca cacheados).</li>
+ *   <li>Persiste/atualiza o estabelecimento e o estoque no PostgreSQL.</li>
+ *   <li>Recalcula alertas via {@link AlertaDetector} e os salva.</li>
+ *   <li>Sincroniza o nó correspondente no grafo Neo4j.</li>
+ * </ol>
+ */
 @Service
 public class EstabelecimentoService {
 
     private static final Logger log = LoggerFactory.getLogger(EstabelecimentoService.class);
+
+    /** Tempo de vida do cache local de dados CNES + BNAFAR. */
     private static final Duration CACHE_TTL = Duration.ofHours(6);
 
     private static final Map<Integer, String> UF_MAP = Map.ofEntries(
@@ -75,6 +90,15 @@ public class EstabelecimentoService {
         this.alertaDetector = alertaDetector;
     }
 
+    /**
+     * Analisa um estabelecimento de saúde pelo código CNES, consolidando dados de múltiplas fontes.
+     *
+     * <p>Se a API CNES estiver indisponível e o estabelecimento já estiver em cache,
+     * retorna o cache mesmo que expirado. Se nunca foi analisado e a API falhar, retorna vazio.</p>
+     *
+     * @param codigoCnes código CNES de 7 dígitos do estabelecimento
+     * @return {@link AnaliseResponse} completa ou {@link Optional#empty()} se o CNES não existir
+     */
     @Transactional
     public Optional<AnaliseResponse> analisar(String codigoCnes) {
         // 1. Verifica cache
@@ -120,6 +144,17 @@ public class EstabelecimentoService {
 
     // ── Persistência ────────────────────────────────────────────
 
+    /**
+     * Persiste ou atualiza o estabelecimento e seu estoque no PostgreSQL.
+     *
+     * <p>O endereço é construído concatenando logradouro, número e bairro,
+     * pois a API CNES retorna esses campos separados.</p>
+     *
+     * @param existing entidade existente em cache, se houver
+     * @param cnes     dados frescos da API CNES
+     * @param estoque  itens de estoque frescos do BNAFAR/HORUS
+     * @return entidade salva com o timestamp de sincronização atualizado
+     */
     private Estabelecimento persistirEstabelecimento(
             Optional<Estabelecimento> existing, CnesResponse cnes, List<BnafarItem> estoque) {
 
@@ -165,6 +200,15 @@ public class EstabelecimentoService {
         return est;
     }
 
+    /**
+     * Cria ou atualiza o nó do estabelecimento no grafo Neo4j.
+     *
+     * <p>Falhas no Neo4j são capturadas e logadas sem propagar a exceção,
+     * pois o grafo é complementar e sua indisponibilidade não deve impedir a análise.</p>
+     *
+     * @param est          estabelecimento com dados atualizados
+     * @param totalAlertas número de alertas gerados nesta análise
+     */
     private void persistirNoGrafo(Estabelecimento est, int totalAlertas) {
         try {
             String uf = UF_MAP.getOrDefault(est.getCodigoUf(), String.valueOf(est.getCodigoUf()));
@@ -205,6 +249,15 @@ public class EstabelecimentoService {
 
     // ── Montagem do DTO ─────────────────────────────────────────
 
+    /**
+     * Monta a {@link AnaliseResponse} a partir dos dados armazenados no PostgreSQL.
+     *
+     * <p>Transparência e TCU são sempre consultados ao vivo mesmo quando servindo do cache,
+     * pois refletem o status jurídico atual do estabelecimento.</p>
+     *
+     * @param est estabelecimento em cache
+     * @return resposta completa com {@code fonte="cache"}
+     */
     private AnaliseResponse montarResponseDoCache(Estabelecimento est) {
         List<BnafarItem> estoque = estoqueRepository.findByEstabelecimento(est).stream()
                 .map(i -> new BnafarItem(
@@ -254,6 +307,12 @@ public class EstabelecimentoService {
         return new AnaliseResponse(cnes, estoque, alertaDtos, despesas, tcu, fonte, sincronizado.toString());
     }
 
+    /**
+     * Verifica se o cache do estabelecimento ultrapassou o {@link #CACHE_TTL}.
+     *
+     * @param est estabelecimento com o campo {@code sincronizadoEm} preenchido
+     * @return {@code true} se o cache expirou e os dados devem ser buscados ao vivo
+     */
     private boolean cacheExpirado(Estabelecimento est) {
         return Duration.between(est.getSincronizadoEm(), Instant.now()).compareTo(CACHE_TTL) > 0;
     }

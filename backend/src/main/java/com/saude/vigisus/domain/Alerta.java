@@ -4,6 +4,13 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;
 
+/**
+ * Irregularidade detectada pelo {@link com.saude.vigisus.service.AlertaDetector}
+ * para um estabelecimento de saúde.
+ *
+ * <p>Cada análise de estabelecimento apaga e recria os alertas existentes,
+ * portanto alertas são sempre reflexo do estado mais recente das APIs externas.</p>
+ */
 @Entity
 @Table(name = "alertas")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
