@@ -3,6 +3,12 @@ package com.saude.vigisus.domain;
 import jakarta.persistence.*;
 import lombok.*;
 
+/**
+ * Item de estoque de medicamentos vinculado a um estabelecimento, persistido a partir
+ * dos dados do BNAFAR/HORUS.
+ *
+ * <p>Os itens são apagados e recriados integralmente a cada análise do estabelecimento.</p>
+ */
 @Entity
 @Table(name = "itens_estoque")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder

@@ -6,6 +6,13 @@ import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
 import org.springframework.data.neo4j.core.schema.Property;
 
+/**
+ * Nó do grafo Neo4j representando um estabelecimento de saúde.
+ *
+ * <p>Mantém os atributos mínimos necessários para consultas de grafo — como
+ * agrupamento por UF/município e ranqueamento por total de alertas — sem
+ * duplicar todos os dados relacionais do PostgreSQL.</p>
+ */
 @Node("Estabelecimento")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class EstabelecimentoNode {

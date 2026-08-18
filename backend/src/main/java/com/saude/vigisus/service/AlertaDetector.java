@@ -17,12 +17,42 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Componente de detecção de irregularidades em estabelecimentos de saúde.
+ *
+ * <p>Aplica um conjunto de regras heurísticas sobre dados do CNES, BNAFAR/HORUS,
+ * Portal da Transparência e TCU para gerar alertas classificados por severidade.</p>
+ *
+ * <p>Regras implementadas:</p>
+ * <ul>
+ *   <li>{@link #detectarSancoesTcu} — CNPJ com inidoneidade no TCU (alto)</li>
+ *   <li>{@link #detectarGastosPublicosElevados} — repasse federal acima do limiar por tipo de unidade (médio)</li>
+ *   <li>{@link #detectarTipoIncompativelComEstoque} — tipo de unidade sem farmácia com estoque (alto)</li>
+ *   <li>{@link #detectarSusInativoComEstoqueSus} — unidade não-SUS com estoque vinculado ao SUS (alto)</li>
+ *   <li>{@link #detectarDadosDesatualizados} — cadastro CNES com mais de 1 ano sem atualização (médio)</li>
+ *   <li>{@link #detectarEstoqueSemPrograma} — itens sem programa de saúde declarado (baixo)</li>
+ *   <li>{@link #detectarEstoqueExcessivo} — volume de estoque acima do esperado para o tipo (médio)</li>
+ * </ul>
+ */
 @Component
 public class AlertaDetector {
 
+    /** Códigos de tipo de unidade CNES que possuem dispensação de medicamentos. */
     private static final Set<Integer> TIPOS_COM_FARMACIA = Set.of(1, 2, 4, 5, 7, 15, 20, 39, 43, 71, 76);
+
+    /** Número de dias sem atualização no CNES a partir do qual o cadastro é considerado desatualizado. */
     private static final long DIAS_SEM_ATUALIZACAO = 365;
 
+    /**
+     * Executa todas as regras de detecção e retorna a lista consolidada de alertas.
+     *
+     * @param est      entidade do estabelecimento persistida no PostgreSQL
+     * @param cnes     dados cadastrais obtidos da API CNES
+     * @param estoque  itens de estoque obtidos do BNAFAR/HORUS
+     * @param despesas despesas federais obtidas do Portal da Transparência
+     * @param tcuOpt   resultado da consulta ao TCU; vazio se a API estava indisponível
+     * @return lista de alertas detectados (pode ser vazia)
+     */
     public List<Alerta> detectar(
             Estabelecimento est,
             CnesResponse cnes,
@@ -43,6 +73,9 @@ public class AlertaDetector {
         return alertas;
     }
 
+    /**
+     * Gera alerta alto se o CNPJ do estabelecimento consta como inidôneo no TCU.
+     */
     private void detectarSancoesTcu(
             Estabelecimento est, Optional<TcuResponse> tcuOpt, List<Alerta> alertas) {
 
@@ -69,6 +102,12 @@ public class AlertaDetector {
         });
     }
 
+    /**
+     * Gera alerta médio se o total de repasses federais supera o limiar calibrado por tipo de unidade.
+     *
+     * <p>Os limiares são baseados em valores típicos observados por porte de unidade
+     * (ver {@link #limiteGastoPorTipo}).</p>
+     */
     private void detectarGastosPublicosElevados(
             Estabelecimento est, CnesResponse cnes,
             List<TransparenciaItem> despesas, List<Alerta> alertas) {
@@ -99,6 +138,10 @@ public class AlertaDetector {
         }
     }
 
+    /**
+     * Gera alerta alto se o tipo de unidade não está na whitelist {@link #TIPOS_COM_FARMACIA}
+     * mas possui itens no BNAFAR/HORUS.
+     */
     private void detectarTipoIncompativelComEstoque(
             Estabelecimento est, CnesResponse cnes,
             List<BnafarItem> estoque, List<Alerta> alertas) {
@@ -120,6 +163,10 @@ public class AlertaDetector {
         }
     }
 
+    /**
+     * Gera alerta alto se a unidade não declara atendimento SUS ambulatorial mas possui
+     * estoque registrado nos sistemas BNAFAR ou HORUS, que são exclusivos do SUS.
+     */
     private void detectarSusInativoComEstoqueSus(
             Estabelecimento est, CnesResponse cnes,
             List<BnafarItem> estoque, List<Alerta> alertas) {
@@ -149,6 +196,12 @@ public class AlertaDetector {
         }
     }
 
+    /**
+     * Gera alerta médio se o campo {@code data_atualizacao} do CNES indica mais de
+     * {@link #DIAS_SEM_ATUALIZACAO} dias sem registro.
+     *
+     * <p>Aceita os formatos {@code yyyy-MM-dd}, {@code dd/MM/yyyy} e {@code yyyyMMdd}.</p>
+     */
     private void detectarDadosDesatualizados(
             Estabelecimento est, CnesResponse cnes, List<Alerta> alertas) {
 
@@ -175,6 +228,10 @@ public class AlertaDetector {
         }
     }
 
+    /**
+     * Gera alerta baixo se 3 ou mais itens de estoque não possuem programa de saúde associado,
+     * o que pode indicar dispensação irregular ou falha de registro.
+     */
     private void detectarEstoqueSemPrograma(
             Estabelecimento est, List<BnafarItem> estoque, List<Alerta> alertas) {
 
@@ -197,6 +254,11 @@ public class AlertaDetector {
         }
     }
 
+    /**
+     * Gera alerta médio se o total de unidades em estoque supera o limiar para o tipo de unidade.
+     *
+     * <p>Os limiares por tipo de unidade estão definidos em {@link #limiteEstoquePorTipo}.</p>
+     */
     private void detectarEstoqueExcessivo(
             Estabelecimento est, CnesResponse cnes,
             List<BnafarItem> estoque, List<Alerta> alertas) {
@@ -226,6 +288,12 @@ public class AlertaDetector {
         }
     }
 
+    /**
+     * Retorna o limiar de gasto federal (em reais) considerado atípico para um dado tipo de unidade CNES.
+     *
+     * @param tipo código do tipo de unidade CNES
+     * @return valor de referência em reais
+     */
     private double limiteGastoPorTipo(int tipo) {
         return switch (tipo) {
             case 5, 7  -> 50_000_000.0;  // hospital geral / especializado
@@ -236,6 +304,12 @@ public class AlertaDetector {
         };
     }
 
+    /**
+     * Retorna o limite de unidades em estoque considerado atípico para um dado tipo de unidade CNES.
+     *
+     * @param tipo código do tipo de unidade CNES
+     * @return quantidade máxima esperada de unidades em estoque
+     */
     private long limiteEstoquePorTipo(int tipo) {
         return switch (tipo) {
             case 5, 7  -> 100_000L;
@@ -247,6 +321,15 @@ public class AlertaDetector {
         };
     }
 
+    /**
+     * Tenta converter uma string de data nos formatos usados pelo CNES para {@link LocalDate}.
+     *
+     * <p>Formatos tentados em ordem: {@code yyyy-MM-dd}, {@code dd/MM/yyyy}, {@code yyyyMMdd}.</p>
+     *
+     * @param data string de data a ser convertida
+     * @return data convertida
+     * @throws DateTimeParseException se nenhum dos formatos reconhecer a string
+     */
     private LocalDate parseData(String data) {
         for (DateTimeFormatter fmt : List.of(
                 DateTimeFormatter.ofPattern("yyyy-MM-dd"),

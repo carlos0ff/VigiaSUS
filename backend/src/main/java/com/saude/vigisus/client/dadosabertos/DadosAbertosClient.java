@@ -9,6 +9,12 @@ import org.springframework.web.client.RestClientException;
 
 import java.util.Optional;
 
+/**
+ * Cliente HTTP para o portal Dados Abertos Saúde (dadosabertos.saude.gov.br).
+ *
+ * <p>Consulta o grupo temático <em>economia-da-saude</em> via API CKAN,
+ * listando os datasets disponíveis para análises econômicas do SUS.</p>
+ */
 @Component
 public class DadosAbertosClient {
 
@@ -16,10 +22,18 @@ public class DadosAbertosClient {
 
     private final RestClient restClient;
 
+    /**
+     * @param restClient bean {@code dadosAbertosRestClient} pré-configurado com a URL base do portal
+     */
     public DadosAbertosClient(@Qualifier("dadosAbertosRestClient") RestClient restClient) {
         this.restClient = restClient;
     }
 
+    /**
+     * Lista os datasets do grupo temático "economia-da-saude" no portal Dados Abertos Saúde.
+     *
+     * @return resposta da API CKAN ou {@link Optional#empty()} se o portal estiver indisponível
+     */
     public Optional<DadosAbertosResponse> buscarGrupoEconomiaSaude() {
         try {
             DadosAbertosResponse response = restClient.get()
