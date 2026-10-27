@@ -44,6 +44,87 @@ Cadastre o email e copie a chave para `TRANSPARENCIA_API_KEY`.
 
 ---
 
+---
+
+## Testes
+
+```bash
+make test            # backend (Maven) + frontend (vitest)
+make test-backend    # só os testes de catálogo do backend
+make test-frontend   # só os testes de componente do Angular
+```
+
+As telas de **Fontes de dados**, **Explorador de dados**, **Monitoramento** e
+**Sincronizações** são verificadas por testes de componente que montam o
+template real em jsdom com um dublê do serviço, e conferem o DOM resultante:
+linhas da tabela, formatação pt-BR dos números, cálculo por habitante, bloco de
+procedência, pontos do gráfico, selo de dado preliminar e as mensagens de erro
+e de recusa.
+
+No backend, `AvaliadorRegrasTest` cobre a lógica mais delicada da plataforma —
+o cálculo de variação, o corte de população e a deduplicação de alertas — com
+repositórios dublês, sem precisar de banco.
+
+Os dados dos dublês são cópias de respostas reais da API — o PIB de Aracaju em
+2023 com a população efetivamente gravada na ingestão. Números verdadeiros
+fazem os testes pegarem erros de formatação e de cálculo que um valor inventado
+e redondo esconderia.
+
+---
+
+## Abrir a aplicação no navegador a partir do WSL
+
+Se o Chrome roda no Windows e o projeto no WSL2, `http://localhost:4200` **não
+abre** com a configuração padrão. O WSL2 vive em outra pilha de rede, e o
+encaminhamento de `localhost` do Windows só alcança portas abertas em
+`0.0.0.0` — o `ng serve` escuta em `127.0.0.1`.
+
+Três saídas, da mais segura para a mais exposta.
+
+### A — Rede espelhada (recomendada)
+
+Com o modo espelhado, `127.0.0.1` dentro do WSL é o mesmo `127.0.0.1` do
+Windows, e nada precisa ser aberto para a rede local. Exige Windows 11 22H2 ou
+superior.
+
+Crie `C:\Users\<seu-usuário>\.wslconfig`:
+
+```ini
+[wsl2]
+networkingMode=mirrored
+```
+
+Depois, no PowerShell:
+
+```powershell
+wsl --shutdown
+```
+
+Na volta, `make frontend` e `http://localhost:4200` funcionam direto.
+
+### B — Expor só durante a sessão de trabalho
+
+```bash
+cd frontend && npx ng serve --host 0.0.0.0
+```
+
+O servidor passa a aceitar conexões de **qualquer máquina da rede local**, não
+só do Windows. Use apenas em rede confiável e encerre ao terminar. Nunca deixe
+assim num café ou numa rede aberta.
+
+### C — IP do WSL, sem depender do encaminhamento
+
+```bash
+ip addr show eth0 | grep -oP 'inet \K[\d.]+'
+```
+
+Abra `http://<ip>:4200` no Chrome. Ainda exige o `--host 0.0.0.0` da opção B, e
+o IP muda a cada reinício do WSL.
+
+> O backend não precisa de nenhum desses ajustes: quem fala com ele é o proxy do
+> `ng serve`, que roda dentro do WSL.
+
+---
 
 ## Formas de Rodar o Projeto
 
