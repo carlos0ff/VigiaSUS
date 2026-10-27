@@ -32,6 +32,11 @@ export class AppShellComponent implements OnInit {
       label: 'Busca',
       iconPath: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z',
     },
+    {
+      path: '/app/fontes',
+      label: 'Fontes de dados',
+      iconPath: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4',
+    },
   ];
 
   entityItems: NavItem[] = [

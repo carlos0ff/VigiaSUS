@@ -1,0 +1,87 @@
+package com.saude.vigisus.client.ibge;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+/**
+ * Cliente da API pública de dados do IBGE (servicodados.ibge.gov.br).
+ *
+ * <p>Atende dois endpoints: a malha político-administrativa (UFs e municípios,
+ * API de Localidades v1) e a população residente estimada (API de Agregados v3,
+ * agregado 6579). O retorno é entregue como {@link JsonNode} porque os agregados
+ * do IBGE têm forma variável conforme o nível territorial consultado, e mapear
+ * tudo em records acrescentaria mais acoplamento do que clareza.</p>
+ *
+ * <p>Nenhum dos endpoints exige credencial.</p>
+ */
+@Component
+public class IbgeClient {
+
+    /** Agregado "População residente estimada" na API de agregados. */
+    private static final String AGREGADO_POPULACAO = "6579";
+
+    /** Variável de população dentro do agregado 6579. */
+    private static final String VARIAVEL_POPULACAO = "9324";
+
+    private final RestClient restClient;
+
+    /**
+     * @param restClient cliente HTTP configurado com a base do IBGE
+     */
+    public IbgeClient(@Qualifier("ibgeRestClient") RestClient restClient) {
+        this.restClient = restClient;
+    }
+
+    /**
+     * Lista as 27 unidades federativas com região e sigla.
+     *
+     * @return array JSON de estados
+     */
+    public JsonNode listarEstados() {
+        return restClient.get()
+                .uri("/api/v1/localidades/estados?orderBy=nome")
+                .retrieve()
+                .body(JsonNode.class);
+    }
+
+    /**
+     * Lista todos os municípios brasileiros com o respectivo estado aninhado.
+     *
+     * @return array JSON de municípios
+     */
+    public JsonNode listarMunicipios() {
+        return restClient.get()
+                .uri("/api/v1/localidades/municipios?orderBy=nome")
+                .retrieve()
+                .body(JsonNode.class);
+    }
+
+    /**
+     * Busca a população residente estimada mais recente de todos os municípios.
+     *
+     * @return array JSON no formato da API de agregados v3
+     */
+    public JsonNode populacaoMunicipios() {
+        return restClient.get()
+                .uri("/api/v3/agregados/{agregado}/periodos/-1/variaveis/{variavel}?localidades=N6[all]",
+                        AGREGADO_POPULACAO, VARIAVEL_POPULACAO)
+                .retrieve()
+                .body(JsonNode.class);
+    }
+
+    /**
+     * Verifica se a API responde, sem processar o corpo completo.
+     *
+     * @return {@code true} se o endpoint de estados respondeu com conteúdo
+     */
+    public boolean disponivel() {
+        try {
+            JsonNode estados = listarEstados();
+            return estados != null && estados.isArray() && !estados.isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+}

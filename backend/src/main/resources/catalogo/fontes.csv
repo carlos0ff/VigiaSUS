@@ -1,0 +1,104 @@
+# Catálogo de fontes públicas brasileiras — VigiaSUS
+# Formato: codigo;nome;orgao;categoria;metodo;frequencia;requer_credencial;url_origem;descricao
+# O seeder (CatalogoFontesSeeder) lê este arquivo a cada inicialização e sincroniza
+# os campos descritivos. Status, contagens e datas de sincronização NÃO são tocados:
+# eles pertencem à execução real dos adaptadores.
+codigo;nome;orgao;categoria;metodo;frequencia;requer_credencial;url_origem;descricao
+dados-abertos-gov;Portal Brasileiro de Dados Abertos;Governo Federal;PORTAIS_CENTRAIS;API_REST;Contínua;false;https://dados.gov.br;Ponto central de acesso a dados de todos os órgãos federais
+portal-transparencia;Portal da Transparência;CGU;PORTAIS_CENTRAIS;API_REST_COM_CHAVE;Diária;true;https://api.portaldatransparencia.gov.br/api-de-dados;Gastos, contratos, servidores e sanções do governo federal
+tesouro-transparente;Tesouro Transparente;Tesouro Nacional;PORTAIS_CENTRAIS;API_REST;Mensal;false;https://www.tesourotransparente.gov.br;Dados fiscais e financeiros da União
+base-dos-dados;Base dos Dados;Iniciativa Privada;PORTAIS_CENTRAIS;API_REST;Variável;false;https://basedosdados.org;Dados tratados e prontos para análise (agregador)
+bcb-cambio;SGS/API BCB - Câmbio;BCB;BANCO_CENTRAL;API_REST;Diária;false;https://api.bcb.gov.br;PTAX diária, taxas de conversão e cotações históricas
+bcb-juros;SGS/API BCB - Juros;BCB;BANCO_CENTRAL;API_REST;Diária;false;https://api.bcb.gov.br;Taxa Selic (meta e diária), CDI e taxas de operações de crédito
+bcb-indices;SGS/API BCB - Índices;BCB;BANCO_CENTRAL;API_REST;Mensal;false;https://api.bcb.gov.br;IBC-Br (atividade econômica) e expectativas de mercado
+bcb-pix;SGS/API BCB - PIX;BCB;BANCO_CENTRAL;API_REST;Mensal;false;https://api.bcb.gov.br;Estatísticas de transações PIX e chaves cadastradas
+bcb-credito;SGS/API BCB - Crédito;BCB;BANCO_CENTRAL;API_REST;Mensal;false;https://api.bcb.gov.br;Volume de operações, inadimplência e spreads bancários
+bcb-ifdata;IFData;BCB;BANCO_CENTRAL;API_REST;Trimestral;false;https://www3.bcb.gov.br/ifdata;Dados de bancos autorizados e instituições financeiras
+bcb-meios-pagamento;SGS/API BCB - Meios de Pagamento;BCB;BANCO_CENTRAL;API_REST;Trimestral;false;https://api.bcb.gov.br;Cartões de crédito e débito, cheques
+bcb-base-monetaria;SGS/API BCB - Base Monetária;BCB;BANCO_CENTRAL;API_REST;Mensal;false;https://api.bcb.gov.br;Emissões, recolhimentos, M1, M2, M3 e M4
+bcb-reservas;SGS/API BCB - Reservas Internacionais;BCB;BANCO_CENTRAL;API_REST;Diária;false;https://api.bcb.gov.br;Posição diária e composição das reservas
+rfb-cnpj;Base CNPJ Completa;Receita Federal;RECEITA_FEDERAL;ARQUIVO_PUBLICO;Mensal;false;https://dadosabertos.rfb.gov.br/CNPJ;Cerca de 57 milhões de empresas: razão social, situação cadastral, CNAE, endereço e capital social
+rfb-qsa;QSA (Quadro Societário);Receita Federal;RECEITA_FEDERAL;ARQUIVO_PUBLICO;Mensal;false;https://dadosabertos.rfb.gov.br/CNPJ;Quadro societário de todas as empresas do Brasil
+rfb-simples;Simples Nacional / MEI;Receita Federal;RECEITA_FEDERAL;ARQUIVO_PUBLICO;Mensal;false;https://dadosabertos.rfb.gov.br/CNPJ;Optantes pelo Simples Nacional e pelo MEI
+rfb-estabelecimentos;Estabelecimentos;Receita Federal;RECEITA_FEDERAL;ARQUIVO_PUBLICO;Mensal;false;https://dadosabertos.rfb.gov.br/CNPJ;Matriz, filiais, telefones e e-mails de empresas
+cgu-contratos;Contratos Federais;CGU;TRANSPARENCIA_CGU;API_REST_COM_CHAVE;Diária;true;https://api.portaldatransparencia.gov.br/api-de-dados;Contratos do governo federal, valores e fornecedores
+cgu-servidores;Servidores Federais (Folha);CGU;TRANSPARENCIA_CGU;API_REST_COM_CHAVE;Mensal;true;https://api.portaldatransparencia.gov.br/api-de-dados;Remuneração, cargos e lotação de servidores federais
+cgu-emendas;Emendas Parlamentares;CGU;TRANSPARENCIA_CGU;API_REST_COM_CHAVE;Mensal;true;https://api.portaldatransparencia.gov.br/api-de-dados;Autor, valor e destinação de emendas parlamentares
+cgu-ceis;CEIS;CGU;TRANSPARENCIA_CGU;API_REST_COM_CHAVE;Diária;true;https://api.portaldatransparencia.gov.br/api-de-dados;Cadastro Nacional de Empresas Inidôneas e Suspensas
+cgu-cnep;CNEP;CGU;TRANSPARENCIA_CGU;API_REST_COM_CHAVE;Diária;true;https://api.portaldatransparencia.gov.br/api-de-dados;Cadastro Nacional de Empresas Punidas (Lei Anticorrupção)
+cgu-cepim;CEPIM;CGU;TRANSPARENCIA_CGU;API_REST_COM_CHAVE;Diária;true;https://api.portaldatransparencia.gov.br/api-de-dados;Cadastro de Entidades sem Fins Lucrativos Impedidas
+cgu-ceaf;CEAF;CGU;TRANSPARENCIA_CGU;API_REST_COM_CHAVE;Diária;true;https://api.portaldatransparencia.gov.br/api-de-dados;Cadastro de Expulsões da Administração Federal
+cgu-viagens;Viagens a Serviço;CGU;TRANSPARENCIA_CGU;API_REST_COM_CHAVE;Mensal;true;https://api.portaldatransparencia.gov.br/api-de-dados;Diárias e passagens de servidores federais
+comprasnet;ComprasNet / Licitações;CGU / ME;TRANSPARENCIA_CGU;API_REST;Diária;false;https://dadosabertos.compras.gov.br;Licitações, pregões e atas de registro de preço
+siafi;SIAFI;Tesouro Nacional;TESOURO_NACIONAL;ARQUIVO_PUBLICO;Mensal;false;https://www.tesourotransparente.gov.br;Execução orçamentária e financeira da União
+siconfi;SICONFI;Tesouro Nacional;TESOURO_NACIONAL;API_REST;Bimestral;false;https://apidatalake.tesouro.gov.br/docs/siconfi;Finanças de estados e municípios (receitas, despesas, dívida)
+siop;SIOP;Tesouro Nacional;TESOURO_NACIONAL;ARQUIVO_PUBLICO;Anual;false;https://www.siop.planejamento.gov.br;Orçamento federal, LOA, emendas e execução
+cnes;CNES (Estabelecimentos de Saúde);DATASUS / MS;SAUDE_DATASUS;API_REST;Mensal;false;https://apidadosabertos.saude.gov.br;Cadastro de hospitais, UBS e profissionais de saúde
+bnafar;BNAFAR / HORUS (Estoque);DATASUS / MS;SAUDE_DATASUS;API_REST;Mensal;false;https://apidadosabertos.saude.gov.br;Posição de estoque de medicamentos por estabelecimento
+sih;SIH (Internações Hospitalares);DATASUS / MS;SAUDE_DATASUS;ARQUIVO_PUBLICO;Mensal;false;https://datasus.saude.gov.br;Registros de internações, procedimentos e AIH
+sim;SIM (Mortalidade);DATASUS / MS;SAUDE_DATASUS;ARQUIVO_PUBLICO;Anual;false;https://datasus.saude.gov.br;Registro de óbitos com causa, local e dados demográficos
+sinasc;SINASC (Nascidos Vivos);DATASUS / MS;SAUDE_DATASUS;ARQUIVO_PUBLICO;Anual;false;https://datasus.saude.gov.br;Registro de nascimentos
+sinan;SINAN (Agravos de Notificação);DATASUS / MS;SAUDE_DATASUS;ARQUIVO_PUBLICO;Semanal;false;https://datasus.saude.gov.br;Doenças de notificação compulsória e epidemiologia
+tabnet;TabNet;DATASUS / MS;SAUDE_DATASUS;TABULADOR_WEB;Variável;false;https://datasus.saude.gov.br/informacoes-de-saude-tabnet;Ferramenta de tabulação de dados do SUS (cross-tabulation)
+sisab;SISAB (Atenção Primária);SISAB / MS;SAUDE_DATASUS;TABULADOR_WEB;Quadrimestral;false;https://sisab.saude.gov.br;Produção e indicadores da Atenção Primária à Saúde
+siops;SIOPS;Dados Abertos Saúde / MS;SAUDE_DATASUS;API_REST;Bimestral;false;https://dadosabertos.saude.gov.br;Gastos públicos em saúde declarados por estados e municípios
+censo-escolar;Censo Escolar (Microdados);INEP / MEC;EDUCACAO;ARQUIVO_PUBLICO;Anual;false;https://www.gov.br/inep;Escolas, turmas, matrículas e docentes de todo o Brasil
+enem;ENEM (Microdados);INEP / MEC;EDUCACAO;ARQUIVO_PUBLICO;Anual;false;https://www.gov.br/inep;Resultados individuais do ENEM, notas e perfil socioeconômico
+censo-superior;Censo da Educação Superior;INEP / MEC;EDUCACAO;ARQUIVO_PUBLICO;Anual;false;https://www.gov.br/inep;Instituições, cursos, vagas e docentes do ensino superior
+fnde;FNDE (Repasses);FNDE / MEC;EDUCACAO;API_REST;Mensal;false;https://www.fnde.gov.br;Repasses para educação: FUNDEB, merenda e transporte escolar
+tse-candidaturas;Candidaturas;TSE;JUSTICA_ELEITORAL;ARQUIVO_PUBLICO;Bienal;false;https://dadosabertos.tse.jus.br;Registros de candidatos desde 1994 (dados pessoais, partido, cargo)
+tse-resultados;Resultados Eleitorais;TSE;JUSTICA_ELEITORAL;ARQUIVO_PUBLICO;Bienal;false;https://dadosabertos.tse.jus.br;Votação por seção eleitoral e apuração
+tse-prestacao-contas;Prestação de Contas (Campanhas);TSE;JUSTICA_ELEITORAL;ARQUIVO_PUBLICO;Bienal;false;https://dadosabertos.tse.jus.br;Receitas e despesas de campanha, doadores e fornecedores
+tse-bens;Bens Declarados;TSE;JUSTICA_ELEITORAL;ARQUIVO_PUBLICO;Bienal;false;https://dadosabertos.tse.jus.br;Patrimônio declarado pelos candidatos
+tse-filiados;Filiados a Partidos;TSE;JUSTICA_ELEITORAL;ARQUIVO_PUBLICO;Mensal;false;https://dadosabertos.tse.jus.br;Base de filiados de todos os partidos
+tse-boletins-urna;Boletins de Urna;TSE;JUSTICA_ELEITORAL;ARQUIVO_PUBLICO;Bienal;false;https://dadosabertos.tse.jus.br;Dados brutos de cada urna eletrônica
+tse-eleitorado;Eleitorado;TSE;JUSTICA_ELEITORAL;ARQUIVO_PUBLICO;Mensal;false;https://dadosabertos.tse.jus.br;Perfil demográfico do eleitorado por seção
+cnj-datajud;DataJud;CNJ;PODER_JUDICIARIO;API_REST_COM_CHAVE;Mensal;true;https://datajud-wiki.cnj.jus.br;Base nacional de processos judiciais (movimentações, partes, decisões)
+cnj-justica-numeros;Justiça em Números;CNJ;PODER_JUDICIARIO;ARQUIVO_PUBLICO;Anual;false;https://www.cnj.jus.br;Estatísticas de desempenho de todos os tribunais
+cnj-bnmp;BNMP;CNJ;PODER_JUDICIARIO;ARQUIVO_PUBLICO;Diária;false;https://portalbnmp.cnj.jus.br;Banco Nacional de Mandados de Prisão
+cnj-sisbajud;SISBAJUD;CNJ;PODER_JUDICIARIO;IMPORTACAO_MANUAL;Eventual;false;https://www.cnj.jus.br;Bloqueio judicial de contas bancárias
+ibama-autos;Autos de Infração e Embargos;IBAMA;MEIO_AMBIENTE;ARQUIVO_PUBLICO;Mensal;false;https://dadosabertos.ibama.gov.br;Multas ambientais, áreas embargadas e DOF (origem florestal)
+inpe-prodes;PRODES (Desmatamento Anual);INPE;MEIO_AMBIENTE;ARQUIVO_PUBLICO;Anual;false;http://terrabrasilis.dpi.inpe.br;Taxa de desmatamento anual da Amazônia Legal
+inpe-deter;DETER (Alertas em Tempo Real);INPE;MEIO_AMBIENTE;ARQUIVO_PUBLICO;Diária;false;http://terrabrasilis.dpi.inpe.br;Alertas de desmatamento em tempo quase real
+sicar-car;CAR (Cadastro Ambiental Rural);SICAR / MMA;MEIO_AMBIENTE;ARQUIVO_PUBLICO;Mensal;false;https://www.car.gov.br;Cadastro de propriedades rurais com georreferenciamento
+icmbio-ucs;Unidades de Conservação;ICMBio;MEIO_AMBIENTE;ARQUIVO_PUBLICO;Anual;false;https://www.gov.br/icmbio;Limites e dados de unidades de conservação federais
+ana-recursos-hidricos;Recursos Hídricos;ANA;MEIO_AMBIENTE;API_REST;Diária;false;https://www.gov.br/ana;Dados de outorgas, bacias hidrográficas e monitoramento hídrico
+inpe-queimadas;Focos de Calor / Queimadas;INPE;MEIO_AMBIENTE;API_REST;Diária;false;https://queimadas.dgi.inpe.br;Focos de incêndio detectados por satélite em tempo real
+mte-rais;RAIS;MTE;TRABALHO_EMPREGO;ARQUIVO_PUBLICO;Anual;false;https://pdet.mte.gov.br;Relação Anual de Informações Sociais (vínculos formais, salários)
+mte-caged;CAGED;MTE;TRABALHO_EMPREGO;ARQUIVO_PUBLICO;Mensal;false;https://pdet.mte.gov.br;Cadastro Geral de Empregados e Desempregados (admissões/demissões)
+inss-beneficios;Benefícios INSS;DATAPREV / INSS;PREVIDENCIA;ARQUIVO_PUBLICO;Mensal;false;https://dadosabertos.previdencia.gov.br;Aposentadorias, pensões e auxílios (quantidade, valores, perfil)
+previc;PREVIC (Fundos de Pensão);PREVIC;PREVIDENCIA;ARQUIVO_PUBLICO;Trimestral;false;https://www.gov.br/previc;Investimentos e demonstrações de fundos de pensão complementar
+cvm-dfp;CVM - DFP/ITR (Demonstrações);CVM;MERCADO_FINANCEIRO;ARQUIVO_PUBLICO;Trimestral;false;https://dados.cvm.gov.br;Demonstrações financeiras de empresas abertas (balanço, DRE)
+cvm-administradores;CVM - Administradores;CVM;MERCADO_FINANCEIRO;ARQUIVO_PUBLICO;Anual;false;https://dados.cvm.gov.br;Diretores e conselheiros de empresas listadas
+cvm-fatos-relevantes;CVM - Fatos Relevantes;CVM;MERCADO_FINANCEIRO;ARQUIVO_PUBLICO;Diária;false;https://dados.cvm.gov.br;Comunicados ao mercado de empresas de capital aberto
+b3-negociacoes;B3 - Negociações;B3;MERCADO_FINANCEIRO;ARQUIVO_PUBLICO;Diária;false;https://www.b3.com.br;Dados de negociação de ações, derivativos e fundos
+ibge-censo;Censo Demográfico;IBGE;IBGE;API_REST;Decenal;false;https://servicodados.ibge.gov.br/api/docs;Dados populacionais, domicílios, renda e escolaridade por município
+ibge-pnad;PNAD Contínua;IBGE;IBGE;API_REST;Trimestral;false;https://servicodados.ibge.gov.br/api/docs;Pesquisa de emprego, renda e habitação trimestral
+ibge-pib-municipal;PIB Municipal;IBGE;IBGE;API_REST;Anual;false;https://servicodados.ibge.gov.br/api/docs;Produto Interno Bruto de cada município
+ibge-ipca;IPCA / Inflação;IBGE;IBGE;API_REST;Mensal;false;https://servicodados.ibge.gov.br/api/docs;Índice de preços ao consumidor
+ibge-localidades;Localidades (UFs e Municípios);IBGE;IBGE;API_REST;Anual;false;https://servicodados.ibge.gov.br/api/docs/localidades;Malha político-administrativa: regiões, UFs e municípios com código IBGE
+ipeadata;Ipeadata;IPEA;IPEA;API_REST;Mensal;false;http://www.ipeadata.gov.br/api;Séries econômicas históricas, indicadores sociais e Atlas do Desenvolvimento Humano
+antt-concessoes;ANTT - Concessões Rodoviárias;ANTT;INFRAESTRUTURA;ARQUIVO_PUBLICO;Mensal;false;https://dados.antt.gov.br;Frotas, tarifas e concessões rodoviárias
+anac-aviacao;ANAC - Aviação Civil;ANAC;INFRAESTRUTURA;ARQUIVO_PUBLICO;Mensal;false;https://www.gov.br/anac;Voos, passageiros, aeroportos e RAB (Registro Aeronáutico)
+dnit-malha;DNIT - Malha Rodoviária;DNIT;INFRAESTRUTURA;ARQUIVO_PUBLICO;Anual;false;https://www.gov.br/dnit;Infraestrutura rodoviária federal
+denatran-renavam;DENATRAN / RENAVAM;DENATRAN;INFRAESTRUTURA;ARQUIVO_PUBLICO;Mensal;false;https://www.gov.br/transportes;Frota de veículos, registro de automóveis e CNH
+prf-acidentes;PRF - Acidentes;PRF;INFRAESTRUTURA;ARQUIVO_PUBLICO;Anual;false;https://www.gov.br/prf;Acidentes em rodovias federais (local, causa, vítimas)
+aneel;ANEEL - Energia Elétrica;ANEEL;AGENCIAS_REGULADORAS;API_REST;Mensal;false;https://dadosabertos.aneel.gov.br;Geração, distribuição e tarifas de energia
+anp;ANP - Petróleo e Gás;ANP;AGENCIAS_REGULADORAS;ARQUIVO_PUBLICO;Semanal;false;https://www.gov.br/anp;Produção de petróleo e gás, preços de combustíveis e biocombustíveis
+anatel;ANATEL - Telecomunicações;ANATEL;AGENCIAS_REGULADORAS;ARQUIVO_PUBLICO;Mensal;false;https://www.gov.br/anatel;Dados de telecomunicações, banda larga e telefonia
+anvisa;ANVISA - Saúde;ANVISA;AGENCIAS_REGULADORAS;ARQUIVO_PUBLICO;Mensal;false;https://dados.anvisa.gov.br;Registros de medicamentos, alimentos e insumos de saúde
+ibge-geociencias;IBGE Geociências;IBGE;GEOESPACIAL;API_REST;Anual;false;https://servicodados.ibge.gov.br/api/docs/malhas;Limites territoriais e malhas digitais
+inde;INDE;Governo Federal;GEOESPACIAL;API_REST;Variável;false;https://inde.gov.br;Infraestrutura Nacional de Dados Espaciais
+inpe-satelite;INPE - Imagens de Satélite;INPE;GEOESPACIAL;ARQUIVO_PUBLICO;Diária;false;http://www.dgi.inpe.br;Imagens Landsat, Sentinel e CBERS
+cprm-geologia;CPRM - Geologia;CPRM;GEOESPACIAL;ARQUIVO_PUBLICO;Eventual;false;https://geosgb.sgb.gov.br;Geologia, recursos minerais e hidrogeologia
+incra-fundiaria;INCRA - Estrutura Fundiária;INCRA;GEOESPACIAL;ARQUIVO_PUBLICO;Anual;false;https://certificacao.incra.gov.br;Imóveis rurais, assentamentos e georreferenciamento
+dou;DOU (Diário Oficial da União);Imprensa Nacional;DIARIOS_OFICIAIS;API_REST;Diária;false;https://www.in.gov.br;Nomeações, exonerações, contratos, leis e decretos federais
+does-estaduais;DOEs Estaduais;Governos Estaduais;DIARIOS_OFICIAIS;TABULADOR_WEB;Diária;false;;Publicações oficiais de cada estado
+siape;SIAPE (Servidores);Gov.br Conecta;APIS_GOVERNAMENTAIS;API_REST_COM_CHAVE;Mensal;true;https://www.gov.br/conecta;Dados de servidores públicos federais via API
+siorg;SIORG (Estrutura Organizacional);Gov.br Conecta;APIS_GOVERNAMENTAIS;API_REST;Mensal;false;https://www.gov.br/conecta;Organograma do governo federal
+cadin;CADIN (Devedores);Gov.br Conecta;APIS_GOVERNAMENTAIS;API_REST_COM_CHAVE;Mensal;true;https://www.gov.br/conecta;Cadastro de devedores da União
+sinesp;SINESP;MJSP;SEGURANCA_PUBLICA;ARQUIVO_PUBLICO;Mensal;false;https://www.gov.br/mj;Estatísticas de criminalidade, ocorrências e armas apreendidas
+ans;ANS - Saúde Suplementar;ANS;OUTROS;ARQUIVO_PUBLICO;Trimestral;false;https://dadosabertos.ans.gov.br;Planos de saúde, operadoras, beneficiários e reclamações
+ancine;ANCINE - Audiovisual;ANCINE;OUTROS;ARQUIVO_PUBLICO;Anual;false;https://www.gov.br/ancine;Bilheteria, produção audiovisual e fomento
+antaq;ANTAQ - Transporte Aquaviário;ANTAQ;OUTROS;ARQUIVO_PUBLICO;Mensal;false;https://www.gov.br/antaq;Portos, navegação e cargas transportadas
+tcu-certidoes;TCU Certidões (APF);TCU;OUTROS;API_REST;Diária;false;https://certidoes-apf.apps.tcu.gov.br;Empresas inidôneas e sancionadas pelo Tribunal de Contas da União
