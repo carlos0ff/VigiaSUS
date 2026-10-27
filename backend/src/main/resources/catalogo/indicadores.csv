@@ -1,0 +1,8 @@
+# Catálogo de indicadores — VigiaSUS
+# Formato: codigo;nome;fonte_codigo;unidade;nivel;periodicidade;admite_per_capita;parametro_origem;descricao;metodologia
+# fonte_codigo precisa existir em catalogo/fontes.csv — o seeder recusa a linha caso contrário.
+# parametro_origem é interpretado pelo adaptador dono da fonte; para as séries do
+# IBGE tem a forma agregado=<id>,variavel=<id>. Nenhum campo pode conter ponto e vírgula.
+codigo;nome;fonte_codigo;unidade;nivel;periodicidade;admite_per_capita;parametro_origem;descricao;metodologia
+pib-municipal;PIB municipal a preços correntes;ibge-pib-municipal;Mil Reais;MUNICIPIO;Anual;true;agregado=5938,variavel=37;Produto Interno Bruto de cada município, a preços correntes do ano de referência;Sistema de Contas Regionais do IBGE, agregado 5938, variável 37. Valores nominais, não deflacionados — séries de anos diferentes não são diretamente comparáveis sem ajuste pela inflação. O PIB per capita usa a população estimada do mesmo município, capturada na ingestão.
+vab-administracao-saude-educacao;VAB da administração, defesa, educação e saúde públicas;ibge-pib-municipal;Mil Reais;MUNICIPIO;Anual;true;agregado=5938,variavel=525;Valor adicionado bruto da administração pública, incluindo saúde e educação públicas e seguridade social;Sistema de Contas Regionais do IBGE, agregado 5938, variável 525. Mede o valor adicionado pelo setor público no município e não separa saúde de educação ou administração geral — não deve ser lido como gasto municipal em saúde. Valores nominais, não deflacionados.

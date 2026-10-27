@@ -23,6 +23,11 @@ export const routes: Routes = [
           import('./pages/search/search').then(m => m.SearchComponent)
       },
       {
+        path: 'explorador',
+        loadComponent: () =>
+          import('./pages/explorador/explorador').then(m => m.ExploradorComponent)
+      },
+      {
         path: 'fontes',
         loadComponent: () =>
           import('./pages/fontes/fontes').then(m => m.FontesComponent)

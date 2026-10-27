@@ -72,6 +72,23 @@ public class IbgeClient {
     }
 
     /**
+     * Consulta uma série da API de agregados em um nível territorial.
+     *
+     * @param agregado  id do agregado (ex.: {@code 5938} para PIB municipal)
+     * @param periodos  recorte de períodos aceito pela API (ex.: {@code -6} para os seis últimos)
+     * @param variaveis ids de variáveis separados por barra vertical (ex.: {@code 37|525})
+     * @param nivel     nível territorial (ex.: {@code N6} para municípios)
+     * @return array JSON com um objeto por variável solicitada
+     */
+    public JsonNode agregado(String agregado, String periodos, String variaveis, String nivel) {
+        return restClient.get()
+                .uri("/api/v3/agregados/{agregado}/periodos/{periodos}/variaveis/{variaveis}?localidades={nivel}[all]",
+                        agregado, periodos, variaveis, nivel)
+                .retrieve()
+                .body(JsonNode.class);
+    }
+
+    /**
      * Verifica se a API responde, sem processar o corpo completo.
      *
      * @return {@code true} se o endpoint de estados respondeu com conteúdo

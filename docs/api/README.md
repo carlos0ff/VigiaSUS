@@ -241,3 +241,14 @@ http GET localhost:8080/api/dashboard/stats
 | `GET` | `/api/localidades/resumo` | Totais da base territorial |
 
 Detalhes em [Fontes de dados](../fontes/README.md).
+
+## Explorador de Dados
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `GET` | `/api/indicadores` | Indicadores com a cobertura efetivamente importada |
+| `GET` | `/api/indicadores/{codigo}` | Detalha um indicador |
+| `GET` | `/api/indicadores/{codigo}/valores` | Consulta paginada; filtros `uf`, `municipio`, `periodoInicio`, `periodoFim`, `pagina`, `tamanho` |
+| `GET` | `/api/indicadores/{codigo}/serie` | Série temporal; parâmetro `localidade` com o código IBGE |
+
+Detalhes em [Indicadores](../indicadores/README.md).
