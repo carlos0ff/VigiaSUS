@@ -8,6 +8,7 @@ Sistema de vigilância para detecção de irregularidades, fraudes e desvios no 
 |-----------|-----------|
 | [Arquitetura](architecture/README.md) | Visão geral do sistema, fluxo de dados e decisões de design |
 | [Fontes de dados](fontes/README.md) | Catálogo das bases públicas e framework de ingestão |
+| [Indicadores](indicadores/README.md) | Modelo de indicadores e Explorador de Dados |
 | [Backend](backend/README.md) | Spring Boot: controllers, serviços, entidades, clientes externos |
 | [Frontend](frontend/README.md) | Angular 21: componentes, serviços, modelos e roteamento |
 | [API](api/README.md) | Referência completa de endpoints REST |
@@ -36,6 +37,7 @@ integrada quando existe código capaz de importá-la.
 | Fonte | Dados |
 |-------|-------|
 | IBGE / Localidades | 27 UFs e 5.571 municípios, com população residente estimada |
+| IBGE / PIB Municipal | PIB e VAB da administração pública por município, séries anuais |
 
 ### Consultadas sob demanda na análise de estabelecimento
 
