@@ -7,6 +7,7 @@ Sistema de vigilância para detecção de irregularidades, fraudes e desvios no 
 | Documento | Descrição |
 |-----------|-----------|
 | [Arquitetura](architecture/README.md) | Visão geral do sistema, fluxo de dados e decisões de design |
+| [Fontes de dados](fontes/README.md) | Catálogo das bases públicas e framework de ingestão |
 | [Backend](backend/README.md) | Spring Boot: controllers, serviços, entidades, clientes externos |
 | [Frontend](frontend/README.md) | Angular 21: componentes, serviços, modelos e roteamento |
 | [API](api/README.md) | Referência completa de endpoints REST |
@@ -23,7 +24,20 @@ Spring Boot 3.4 (Java 17)
 PostgreSQL 16   +   Neo4j 5
 ```
 
-## Fontes de Dados Integradas
+## Fontes de Dados
+
+O catálogo reúne **98 bases públicas** em 22 categorias, administradas pela
+[Central de Fontes](fontes/README.md). Cada uma declara o órgão responsável, o
+método de integração e o histórico de sincronizações — e só aparece como
+integrada quando existe código capaz de importá-la.
+
+### Com ingestão implementada
+
+| Fonte | Dados |
+|-------|-------|
+| IBGE / Localidades | 27 UFs e 5.571 municípios, com população residente estimada |
+
+### Consultadas sob demanda na análise de estabelecimento
 
 | Fonte | Dados |
 |-------|-------|
@@ -31,4 +45,7 @@ PostgreSQL 16   +   Neo4j 5
 | DATASUS / BNAFAR-HORUS | Estoque de medicamentos por estabelecimento |
 | Portal da Transparência | Despesas federais por CNPJ |
 | TCU Certidões (APF) | Empresas inidôneas e sancionadas |
-| Dados Abertos Saúde | SIOPS, SINAN, SIM, SINASC, SIH-SUS |
+| Dados Abertos Saúde | SIOPS |
+
+As demais 97 fontes do catálogo estão cadastradas como *pendentes de
+integração*, com órgão, método e descrição já documentados.

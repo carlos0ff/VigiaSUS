@@ -220,3 +220,24 @@ http GET localhost:8080/api/estabelecimentos/2078015
 http GET localhost:8080/api/dashboard/stats
 ```
 
+## Central de Fontes
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `GET` | `/api/fontes` | Lista o catálogo; filtros `categoria`, `status`, `busca` |
+| `GET` | `/api/fontes/resumo` | Totais por status, soma de registros e contagem por categoria |
+| `GET` | `/api/fontes/{codigo}` | Detalha uma fonte |
+| `GET` | `/api/fontes/{codigo}/sincronizacoes` | Histórico de execuções da fonte |
+| `POST` | `/api/fontes/{codigo}/sincronizar` | Dispara ingestão assíncrona |
+| `POST` | `/api/fontes/{codigo}/testar-conexao` | Testa a origem sem gravar nada |
+| `GET` | `/api/fontes/sincronizacoes/recentes` | Histórico consolidado de todas as fontes |
+
+## Localidades
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `GET` | `/api/localidades/ufs` | Unidades federativas |
+| `GET` | `/api/localidades/municipios` | Municípios; filtro opcional `uf` |
+| `GET` | `/api/localidades/resumo` | Totais da base territorial |
+
+Detalhes em [Fontes de dados](../fontes/README.md).
