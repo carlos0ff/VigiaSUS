@@ -220,6 +220,7 @@ http GET localhost:8080/api/estabelecimentos/2078015
 http GET localhost:8080/api/dashboard/stats
 ```
 
+
 ## Central de Fontes
 
 | Método | Rota | Descrição |
@@ -252,3 +253,16 @@ Detalhes em [Fontes de dados](../fontes/README.md).
 | `GET` | `/api/indicadores/{codigo}/serie` | Série temporal; parâmetro `localidade` com o código IBGE |
 
 Detalhes em [Indicadores](../indicadores/README.md).
+
+## Monitoramento
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `GET` | `/api/monitoramento/regras` | Regras de alerta configuradas |
+| `GET` | `/api/monitoramento/painel` | Totais por situação e severidade |
+| `GET` | `/api/monitoramento/alertas` | Consulta paginada; filtros `situacao`, `severidade`, `uf`, `regra` |
+| `POST` | `/api/monitoramento/avaliar` | Avalia todas as regras habilitadas |
+| `POST` | `/api/monitoramento/regras/{codigo}/avaliar` | Avalia uma regra |
+| `PATCH` | `/api/monitoramento/alertas/{id}` | Registra o desfecho da investigação |
+
+Detalhes em [Monitoramento](../monitoramento/README.md).

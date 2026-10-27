@@ -1,0 +1,261 @@
+<div class="p-6 max-w-7xl mx-auto">
+
+  <!-- Header -->
+  <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+    <div>
+      <h1 class="text-2xl font-bold mb-1" style="color: var(--text);">Monitoramento</h1>
+      <p class="text-sm" style="color: var(--text-muted);">
+        Sinais gerados pelas regras configuradas sobre os indicadores e sobre a saúde das ingestões.
+      </p>
+    </div>
+    <button (click)="avaliar()" [disabled]="avaliando()"
+            class="px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
+            style="background: var(--accent-glow); color: var(--accent);
+                   border: 1px solid rgba(74,222,128,0.35); cursor: pointer;">
+      {{ avaliando() ? 'Avaliando...' : 'Avaliar regras agora' }}
+    </button>
+  </div>
+
+  <!-- Ressalva de interpretação: a tela inteira depende dela -->
+  <div class="flex items-start gap-3 p-4 rounded-xl mb-5"
+       style="background: var(--surface-2); border: 1px solid var(--border);">
+    <svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--text-dim);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    <p class="text-xs leading-relaxed" style="color: var(--text-dim);">
+      Um alerta aponta que um número merece ser olhado — não que um surto, uma fraude ou uma
+      irregularidade tenha ocorrido. A plataforma compara valores publicados e não distingue
+      mudança real do fenômeno de mudança no critério de registro, revisão retroativa da fonte
+      ou atraso de notificação. Essa distinção é trabalho de quem investiga.
+    </p>
+  </div>
+
+  @if (mensagemAvaliacao(); as m) {
+    <p class="text-xs mb-4 mono" style="color: var(--text-muted);">{{ m }}</p>
+  }
+
+  @if (backendOffline()) {
+    <div class="flex items-start gap-3 p-4 rounded-xl mb-6"
+         style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25);">
+      <svg class="w-4 h-4 mt-0.5 shrink-0" style="color: #ef4444;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.48 0L3.16 16.25A2 2 0 005 19z"/>
+      </svg>
+      <div>
+        <p class="text-sm font-medium" style="color: var(--text);">Backend indisponível</p>
+        <p class="text-xs mt-0.5" style="color: var(--text-muted);">
+          O monitoramento é servido por <span class="mono">/api/monitoramento</span>.
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- Cards -->
+  @if (painel(); as p) {
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid rgba(248,113,113,0.25);">
+        <p class="text-xs mb-1" style="color: var(--text-muted);">Abertos · alta</p>
+        <p class="text-2xl font-bold" style="color: #f87171;">{{ p.altaAberta }}</p>
+      </div>
+      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid rgba(250,204,21,0.25);">
+        <p class="text-xs mb-1" style="color: var(--text-muted);">Abertos · média</p>
+        <p class="text-2xl font-bold" style="color: #facc15;">{{ p.mediaAberta }}</p>
+      </div>
+      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid var(--border);">
+        <p class="text-xs mb-1" style="color: var(--text-muted);">Em análise</p>
+        <p class="text-2xl font-bold" style="color: #60a5fa;">{{ p.emAnalise }}</p>
+      </div>
+      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid var(--border);">
+        <p class="text-xs mb-1" style="color: var(--text-muted);">Descartados</p>
+        <p class="text-2xl font-bold" style="color: var(--text-dim);">{{ p.descartados }}</p>
+      </div>
+      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid var(--border);">
+        <p class="text-xs mb-1" style="color: var(--text-muted);">Regras ativas</p>
+        <p class="text-2xl font-bold" style="color: var(--text);">{{ p.regrasAtivas }}</p>
+      </div>
+    </div>
+  }
+
+  <!-- Filtros -->
+  <div class="flex flex-wrap gap-2 mb-3">
+    @for (s of situacoes; track s.value) {
+      <button (click)="situacaoAtiva.set(s.value); aplicarFiltros()"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150"
+              [style.background]="situacaoAtiva() === s.value ? 'var(--accent-glow)' : 'var(--surface)'"
+              [style.color]="situacaoAtiva() === s.value ? 'var(--accent)' : 'var(--text-muted)'"
+              [style.border]="situacaoAtiva() === s.value ? '1px solid rgba(74,222,128,0.35)' : '1px solid var(--border)'">
+        {{ s.label }}
+      </button>
+    }
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 mb-4">
+    @for (s of severidades; track s.value) {
+      <button (click)="severidadeAtiva.set(s.value); aplicarFiltros()"
+              class="px-2.5 py-1 rounded-lg text-xs transition-all duration-150"
+              [style.background]="severidadeAtiva() === s.value ? 'var(--surface-3)' : 'transparent'"
+              [style.color]="severidadeAtiva() === s.value ? 'var(--text)' : 'var(--text-muted)'"
+              style="border: 1px solid var(--border);">
+        {{ s.label }}
+      </button>
+    }
+
+    <select [value]="regraAtiva()"
+            (change)="regraAtiva.set($any($event.target).value); aplicarFiltros()"
+            class="px-2.5 py-1 rounded-lg text-xs outline-none"
+            style="background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);">
+      <option value="">Todas as regras</option>
+      @for (r of regras(); track r.codigo) {
+        <option [value]="r.codigo">{{ r.nome }}</option>
+      }
+    </select>
+
+    <button (click)="limparFiltros()" class="text-xs"
+            style="background: none; border: none; cursor: pointer; color: var(--accent);">
+      Limpar filtros
+    </button>
+  </div>
+
+  <!-- Lista -->
+  @if (carregando()) {
+    <div class="p-10 text-center text-sm" style="color: var(--text-muted);">Carregando alertas...</div>
+  } @else if (!alertas().length) {
+    <div class="p-10 rounded-xl text-center"
+         style="background: var(--surface); border: 1px solid var(--border);">
+      <p class="text-sm" style="color: var(--text);">Nenhum alerta para estes filtros</p>
+      <p class="text-xs mt-1" style="color: var(--text-muted);">
+        Rode <span class="mono">Avaliar regras agora</span> ou amplie os filtros.
+      </p>
+    </div>
+  } @else {
+
+    <div class="flex items-center justify-between mb-3">
+      <p class="text-xs" style="color: var(--text-muted);">
+        {{ pagina()!.totalElementos.toLocaleString('pt-BR') }} alertas
+        @if (totalPaginas() > 1) {
+          · página {{ pagina()!.pagina + 1 }} de {{ totalPaginas() }}
+        }
+      </p>
+      @if (totalPaginas() > 1) {
+        <div class="flex gap-2">
+          <button (click)="irPara(pagina()!.pagina - 1)" [disabled]="pagina()!.pagina === 0"
+                  class="px-2.5 py-1 rounded-lg text-xs"
+                  style="background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); cursor: pointer;">
+            Anterior
+          </button>
+          <button (click)="irPara(pagina()!.pagina + 1)" [disabled]="pagina()!.pagina + 1 >= totalPaginas()"
+                  class="px-2.5 py-1 rounded-lg text-xs"
+                  style="background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); cursor: pointer;">
+            Próxima
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="rounded-xl overflow-hidden" style="background: var(--surface); border: 1px solid var(--border);">
+      @for (a of alertas(); track a.id) {
+        <div style="border-bottom: 1px solid var(--border);">
+
+          <button (click)="alternarDetalhe(a)"
+                  class="w-full flex items-start gap-3 px-4 py-3 text-left transition-colors duration-150"
+                  style="background: none; border: none; cursor: pointer;"
+                  onmouseover="this.style.background='var(--surface-2)'"
+                  onmouseout="this.style.background='none'">
+
+            <span class="w-1.5 h-1.5 rounded-full mt-2 shrink-0"
+                  [style.background]="corSeveridade(a.severidade)"></span>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-medium" style="color: var(--text);">{{ a.titulo }}</span>
+                @if (a.baseadoEmPreliminar) {
+                  <span class="text-xs px-1.5 py-0.5 rounded"
+                        style="background: rgba(250,204,21,0.1); color: #facc15;">dado preliminar</span>
+                }
+              </div>
+              <p class="text-xs mt-1" style="color: var(--text-muted);">
+                {{ a.regraNome }}
+                @if (a.periodoComparacao) {
+                  · {{ a.periodoComparacao }} → {{ a.periodo }}
+                } @else if (a.periodo) {
+                  · {{ a.periodo }}
+                }
+              </p>
+            </div>
+
+            <div class="hidden md:block text-right shrink-0" style="min-width: 130px;">
+              @if (a.variacaoPercentual !== null) {
+                <p class="text-sm mono" [style.color]="corSeveridade(a.severidade)">
+                  {{ formatarVariacao(a.variacaoPercentual) }}
+                </p>
+              }
+              <p class="text-xs mt-0.5" [style.color]="corSituacao(a.situacao)">{{ a.situacaoRotulo }}</p>
+            </div>
+          </button>
+
+          <!-- Detalhe -->
+          @if (alertaAberto() === a.id) {
+            <div class="px-4 pb-4 animate-fade-in" style="background: var(--surface-2);">
+
+              @if (a.detalhe) {
+                <p class="text-xs leading-relaxed py-3" style="color: var(--text-dim);">{{ a.detalhe }}</p>
+              }
+
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-4 pb-4">
+                @if (a.valorComparacao !== null) {
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Valor em {{ a.periodoComparacao }}</p>
+                    <p class="text-xs mono" style="color: var(--text);">{{ formatarValor(a.valorComparacao) }}</p>
+                  </div>
+                }
+                @if (a.valorObservado !== null) {
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Valor em {{ a.periodo }}</p>
+                    <p class="text-xs mono" style="color: var(--text);">{{ formatarValor(a.valorObservado) }}</p>
+                  </div>
+                }
+                <div>
+                  <p class="text-xs mb-0.5" style="color: var(--text-muted);">Origem</p>
+                  <p class="text-xs mono" style="color: var(--text);">{{ a.codigoFonte }}</p>
+                </div>
+                <div>
+                  <p class="text-xs mb-0.5" style="color: var(--text-muted);">Gerado em</p>
+                  <p class="text-xs mono" style="color: var(--text);">{{ formatarData(a.criadoEm) }}</p>
+                </div>
+              </div>
+
+              <!-- Desfecho -->
+              <p class="text-xs mb-1.5" style="color: var(--text-muted);">
+                Registre o que a investigação concluiu
+              </p>
+              <textarea [value]="observacao()"
+                        (input)="observacao.set($any($event.target).value)"
+                        rows="2"
+                        placeholder="O que foi verificado e o que explica o número..."
+                        class="w-full px-3 py-2 rounded-lg text-xs outline-none mb-2"
+                        style="background: var(--surface); border: 1px solid var(--border); color: var(--text); resize: vertical;"></textarea>
+
+              <div class="flex flex-wrap items-center gap-2">
+                @for (d of desfechos; track d.situacao) {
+                  <button (click)="registrarDesfecho(a, d.situacao)"
+                          [disabled]="salvando() === a.id"
+                          class="px-3 py-1.5 rounded-lg text-xs transition-all duration-150"
+                          [style.color]="corSituacao(d.situacao)"
+                          style="background: var(--surface); border: 1px solid var(--border); cursor: pointer;">
+                    {{ salvando() === a.id ? 'Salvando...' : d.label }}
+                  </button>
+                }
+                @if (a.observacao) {
+                  <span class="text-xs" style="color: var(--text-muted);">
+                    Anotação anterior registrada em {{ formatarData(a.atualizadoEm) }}
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
