@@ -23,6 +23,16 @@ export const routes: Routes = [
           import('./pages/search/search').then(m => m.SearchComponent)
       },
       {
+        path: 'alertas',
+        loadComponent: () =>
+          import('./pages/alertas/alertas').then(m => m.AlertasComponent)
+      },
+      {
+        path: 'sincronizacoes',
+        loadComponent: () =>
+          import('./pages/sincronizacoes/sincronizacoes').then(m => m.SincronizacoesComponent)
+      },
+      {
         path: 'explorador',
         loadComponent: () =>
           import('./pages/explorador/explorador').then(m => m.ExploradorComponent)

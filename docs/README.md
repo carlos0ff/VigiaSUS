@@ -9,6 +9,7 @@ Sistema de vigilância para detecção de irregularidades, fraudes e desvios no 
 | [Arquitetura](architecture/README.md) | Visão geral do sistema, fluxo de dados e decisões de design |
 | [Fontes de dados](fontes/README.md) | Catálogo das bases públicas e framework de ingestão |
 | [Indicadores](indicadores/README.md) | Modelo de indicadores e Explorador de Dados |
+| [Monitoramento](monitoramento/README.md) | Regras de alerta, análise de variação e histórico de ingestões |
 | [Backend](backend/README.md) | Spring Boot: controllers, serviços, entidades, clientes externos |
 | [Frontend](frontend/README.md) | Angular 21: componentes, serviços, modelos e roteamento |
 | [API](api/README.md) | Referência completa de endpoints REST |

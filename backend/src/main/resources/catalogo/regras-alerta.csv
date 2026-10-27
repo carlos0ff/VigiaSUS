@@ -1,0 +1,14 @@
+# Regras de monitoramento — VigiaSUS
+# Formato: codigo;nome;tipo;alvo;comparador;limiar;severidade;sigla_uf;usar_per_capita;populacao_minima;incluir_preliminares;ativa;descricao
+# "alvo" é o código de um indicador (tipos VARIACAO_PERCENTUAL e LIMIAR_ABSOLUTO)
+# ou de uma fonte (tipos FALHA_INGESTAO e DADOS_DESATUALIZADOS).
+# limiar: pontos percentuais na variação, unidade do indicador no limiar, dias no atraso.
+# sigla_uf e populacao_minima vazios não filtram. Nenhum campo pode conter ponto e vírgula.
+codigo;nome;tipo;alvo;comparador;limiar;severidade;sigla_uf;usar_per_capita;populacao_minima;incluir_preliminares;ativa;descricao
+queda-abrupta-pib;Queda abrupta do PIB municipal;VARIACAO_PERCENTUAL;pib-municipal;ABAIXO_DE;-15;ALTA;;true;50000;false;true;Sinaliza municípios acima de 50 mil habitantes cujo PIB por habitante caiu mais de 15% em relação ao ano anterior. O corte de população evita o ruído de municípios pequenos, em que poucos valores deslocam o percentual.
+alta-abrupta-pib;Alta abrupta do PIB municipal;VARIACAO_PERCENTUAL;pib-municipal;ACIMA_DE;40;MEDIA;;true;50000;false;true;Sinaliza municípios acima de 50 mil habitantes cujo PIB por habitante subiu mais de 40% em um ano. Altas dessa magnitude costumam vir de revisão metodológica da fonte ou de um único empreendimento de grande porte.
+variacao-vab-publico;Variação relevante do VAB da administração pública;VARIACAO_PERCENTUAL;vab-administracao-saude-educacao;VARIACAO_EM_QUALQUER_DIRECAO;30;MEDIA;;true;100000;false;true;Sinaliza variação acima de 30% em qualquer direção no valor adicionado da administração pública por habitante. Como o indicador agrega saúde, educação e administração geral, a variação não é atribuível a nenhuma delas isoladamente.
+falha-ingestao-pib;Falha na ingestão do PIB municipal;FALHA_INGESTAO;ibge-pib-municipal;ACIMA_DE;0;ALTA;;false;;false;true;Sinaliza quando a última tentativa de importar o PIB municipal termina em erro, condição em que os indicadores derivados continuam exibindo a importação anterior.
+falha-ingestao-localidades;Falha na ingestão da base territorial;FALHA_INGESTAO;ibge-localidades;ACIMA_DE;0;ALTA;;false;;false;true;Sinaliza falha na importação de UFs e municípios. Sem essa base não há denominador populacional nem filtro territorial.
+atraso-pib-municipal;Atraso na publicação do PIB municipal;DADOS_DESATUALIZADOS;ibge-pib-municipal;ACIMA_DE;400;MEDIA;;false;;false;true;Sinaliza quando o PIB municipal passa mais de 400 dias sem sincronização bem-sucedida. A série é anual, então o limite dá folga sobre o ciclo normal de publicação.
+atraso-base-territorial;Atraso na atualização da base territorial;DADOS_DESATUALIZADOS;ibge-localidades;ACIMA_DE;400;BAIXA;;false;;false;true;Sinaliza quando a malha territorial e as estimativas de população passam mais de 400 dias sem atualização.
