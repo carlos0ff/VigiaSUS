@@ -1,7 +1,7 @@
 # VigiaSUS — Atalhos de desenvolvimento
 # Uso: make <comando>
 
-.PHONY: help dev frontend backend db db-stop full full-down build logs clean
+.PHONY: help dev frontend backend db db-stop full full-down build logs clean test test-backend test-frontend
 
 help:
 	@echo ""
@@ -18,6 +18,12 @@ help:
 	@echo "  make full         Sobe tudo com Docker Compose"
 	@echo "  make full-down    Para e remove os containers"
 	@echo "  make logs         Acompanha os logs em tempo real"
+	@echo ""
+	@echo "  Testes"
+	@echo "  ─────────────────────────────────────────────"
+	@echo "  make test         Backend + frontend"
+	@echo "  make test-backend Testes do backend (Maven)"
+	@echo "  make test-frontend Testes de componente (vitest)"
 	@echo ""
 	@echo "  Utilitários"
 	@echo "  ─────────────────────────────────────────────"
@@ -76,6 +82,17 @@ full-down:
 
 logs:
 	docker compose logs -f
+
+# ── Testes ───────────────────────────────────────────────────
+test: test-backend test-frontend
+
+# ApplicationTests fica de fora: sobe o contexto inteiro e exige PostgreSQL e
+# Neo4j no ar. Os demais rodam sem nenhuma dependência externa.
+test-backend:
+	cd backend && ./mvnw test -Dtest='!ApplicationTests' -DfailIfNoTests=false
+
+test-frontend:
+	cd frontend && npx ng test --watch=false
 
 # ── Build de produção ────────────────────────────────────────
 build:
