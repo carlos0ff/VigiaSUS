@@ -266,3 +266,17 @@ Detalhes em [Indicadores](../indicadores/README.md).
 | `PATCH` | `/api/monitoramento/alertas/{id}` | Registra o desfecho da investigação |
 
 Detalhes em [Monitoramento](../monitoramento/README.md).
+
+## Relatórios
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `GET` | `/api/relatorios` | Definições salvas |
+| `GET` | `/api/relatorios/formatos` | Formatos com exportador implementado |
+| `GET` | `/api/relatorios/{codigo}` | Detalha uma definição |
+| `GET` | `/api/relatorios/{codigo}/previa` | Monta o relatório sem gerar arquivo |
+| `GET` | `/api/relatorios/{codigo}/exportar?formato=` | Baixa `CSV`, `XLSX` ou `PDF` |
+| `POST` | `/api/relatorios` | Cria uma definição |
+| `DELETE` | `/api/relatorios/{codigo}` | Remove uma definição |
+
+Detalhes em [Relatórios](../relatorios/README.md).
