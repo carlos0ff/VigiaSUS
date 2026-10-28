@@ -1,0 +1,372 @@
+<div class="p-6 max-w-7xl mx-auto">
+
+  <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+    <div>
+      <h1 class="text-2xl font-bold mb-1" style="color: var(--text);">Relatórios</h1>
+      <p class="text-sm" style="color: var(--text-muted);">
+        Recortes salvos de um indicador, exportáveis em CSV, XLSX e PDF.
+        Todo arquivo sai com fonte, metodologia, período de referência e limitações.
+      </p>
+    </div>
+    <button (click)="abrirFormulario()"
+            class="px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
+            style="background: var(--accent-glow); color: var(--accent);
+                   border: 1px solid rgba(74,222,128,0.35); cursor: pointer;">
+      Novo relatório
+    </button>
+  </div>
+
+  @if (mensagem(); as m) {
+    <p class="text-xs mb-4" [style.color]="m.ok ? 'var(--accent)' : '#f87171'">{{ m.texto }}</p>
+  }
+
+  @if (backendOffline()) {
+    <div class="flex items-start gap-3 p-4 rounded-xl mb-6"
+         style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25);">
+      <svg class="w-4 h-4 mt-0.5 shrink-0" style="color: #ef4444;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.48 0L3.16 16.25A2 2 0 005 19z"/>
+      </svg>
+      <div>
+        <p class="text-sm font-medium" style="color: var(--text);">Backend indisponível</p>
+        <p class="text-xs mt-0.5" style="color: var(--text-muted);">
+          Os relatórios são servidos por <span class="mono">/api/relatorios</span>.
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- Formulário -->
+  @if (mostrarFormulario()) {
+    <div class="p-4 rounded-xl mb-5 animate-fade-in"
+         style="background: var(--surface); border: 1px solid var(--border);">
+      <p class="text-sm font-medium mb-3" style="color: var(--text);">Novo relatório</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+        <div>
+          <label class="block text-xs mb-1" style="color: var(--text-muted);">Código</label>
+          <input type="text" [value]="formulario().codigo"
+                 (input)="atualizarCampo('codigo', $any($event.target).value)"
+                 placeholder="pib-sergipe-2023"
+                 class="w-full px-3 py-2 rounded-lg text-sm outline-none mono"
+                 style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs mb-1" style="color: var(--text-muted);">Título</label>
+          <input type="text" [value]="formulario().titulo"
+                 (input)="atualizarCampo('titulo', $any($event.target).value)"
+                 placeholder="PIB per capita dos municípios de Sergipe"
+                 class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+                 style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="block text-xs mb-1" style="color: var(--text-muted);">Descrição</label>
+        <input type="text" [value]="formulario().descricao"
+               (input)="atualizarCampo('descricao', $any($event.target).value)"
+               placeholder="O que este relatório mostra e para quê"
+               class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+               style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
+        <div class="md:col-span-2">
+          <label class="block text-xs mb-1" style="color: var(--text-muted);">Indicador</label>
+          <select [value]="formulario().indicadorCodigo"
+                  (change)="atualizarCampo('indicadorCodigo', $any($event.target).value)"
+                  class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+                  style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+            <option value="">Escolha um indicador</option>
+            @for (i of indicadores(); track i.codigo) {
+              <option [value]="i.codigo">{{ i.nome }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs mb-1" style="color: var(--text-muted);">Estado</label>
+          <select [value]="formulario().siglaUf"
+                  (change)="atualizarCampo('siglaUf', $any($event.target).value)"
+                  class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+                  style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+            <option value="">Todo o país</option>
+            @for (u of ufs(); track u.codigoIbge) {
+              <option [value]="u.siglaUf">{{ u.nome }}</option>
+            }
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs mb-1" style="color: var(--text-muted);">De</label>
+            <select [value]="formulario().periodoInicio"
+                    (change)="atualizarCampo('periodoInicio', $any($event.target).value)"
+                    class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+                    style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+              <option value="">Início</option>
+              @for (p of periodosDoIndicador(); track p) {
+                <option [value]="p">{{ p }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs mb-1" style="color: var(--text-muted);">Até</label>
+            <select [value]="formulario().periodoFim"
+                    (change)="atualizarCampo('periodoFim', $any($event.target).value)"
+                    class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+                    style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+              <option value="">Fim</option>
+              @for (p of periodosDoIndicador(); track p) {
+                <option [value]="p">{{ p }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="block text-xs mb-1" style="color: var(--text-muted);">
+          Observações do autor
+        </label>
+        <textarea [value]="formulario().observacoes"
+                  (input)="atualizarCampo('observacoes', $any($event.target).value)"
+                  rows="2"
+                  placeholder="Ressalvas de leitura que acompanham o documento"
+                  class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+                  style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text); resize: vertical;"></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        @if (indicadorAdmitePerCapita()) {
+          <button (click)="atualizarCampo('usarPerCapita', !formulario().usarPerCapita)"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150"
+                  [style.background]="formulario().usarPerCapita ? 'var(--accent-glow)' : 'var(--surface-2)'"
+                  [style.color]="formulario().usarPerCapita ? 'var(--accent)' : 'var(--text-muted)'"
+                  [style.border]="formulario().usarPerCapita ? '1px solid rgba(74,222,128,0.35)' : '1px solid var(--border)'">
+            Por habitante
+          </button>
+        } @else if (formulario().indicadorCodigo) {
+          <span class="text-xs" style="color: var(--text-muted);">
+            Este indicador não admite leitura por habitante.
+          </span>
+        }
+
+        <button (click)="salvar()" [disabled]="salvando()"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium"
+                style="background: var(--accent-glow); color: var(--accent);
+                       border: 1px solid rgba(74,222,128,0.35); cursor: pointer;">
+          {{ salvando() ? 'Salvando...' : 'Criar relatório' }}
+        </button>
+        <button (click)="fecharFormulario()" class="text-xs"
+                style="background: none; border: none; cursor: pointer; color: var(--text-muted);">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Lista -->
+  @if (carregando()) {
+    <div class="p-10 text-center text-sm" style="color: var(--text-muted);">Carregando relatórios...</div>
+  } @else if (!relatorios().length) {
+    <div class="p-10 rounded-xl text-center"
+         style="background: var(--surface); border: 1px solid var(--border);">
+      <p class="text-sm" style="color: var(--text);">Nenhum relatório salvo</p>
+      <p class="text-xs mt-1" style="color: var(--text-muted);">
+        Crie um recorte de indicador para exportar em CSV, XLSX ou PDF.
+      </p>
+    </div>
+  } @else {
+    <div class="rounded-xl overflow-hidden" style="background: var(--surface); border: 1px solid var(--border);">
+      @for (r of relatorios(); track r.codigo) {
+        <div style="border-bottom: 1px solid var(--border);">
+
+          <button (click)="alternarPrevia(r)"
+                  class="w-full flex items-start gap-3 px-4 py-3 text-left transition-colors duration-150"
+                  style="background: none; border: none; cursor: pointer;"
+                  onmouseover="this.style.background='var(--surface-2)'"
+                  onmouseout="this.style.background='none'">
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-medium" style="color: var(--text);">{{ r.titulo }}</span>
+                <span class="text-xs px-1.5 py-0.5 rounded mono"
+                      style="background: var(--surface-3); color: var(--text-muted);">{{ r.codigo }}</span>
+                @if (r.usarPerCapita) {
+                  <span class="text-xs px-1.5 py-0.5 rounded"
+                        style="background: var(--accent-glow); color: var(--accent);">por habitante</span>
+                }
+              </div>
+              <p class="text-xs mt-1" style="color: var(--text-muted);">
+                {{ r.indicadorNome }} · {{ r.fonteNome }}
+                @if (r.siglaUf) { · {{ r.siglaUf }} }
+                @if (r.periodoInicio || r.periodoFim) {
+                  · {{ r.periodoInicio ?? '…' }} a {{ r.periodoFim ?? '…' }}
+                }
+              </p>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              @for (f of formatos(); track f) {
+                <button (click)="exportar(r, f, $event)"
+                        [disabled]="exportando() === r.codigo + f"
+                        class="px-2 py-1 rounded text-xs mono transition-all duration-150"
+                        style="background: var(--surface-2); color: var(--text-muted);
+                               border: 1px solid var(--border); cursor: pointer;">
+                  {{ exportando() === r.codigo + f ? '...' : f }}
+                </button>
+              }
+              <button (click)="remover(r, $event)"
+                      class="px-2 py-1 rounded text-xs transition-all duration-150"
+                      style="background: none; color: var(--text-muted); border: none; cursor: pointer;">
+                Remover
+              </button>
+            </div>
+          </button>
+
+          <!-- Prévia -->
+          @if (relatorioAberto() === r.codigo) {
+            <div class="px-4 pb-4 animate-fade-in" style="background: var(--surface-2);">
+
+              @if (carregandoPrevia()) {
+                <p class="text-xs py-3" style="color: var(--text-muted);">Montando o relatório...</p>
+              } @else if (previa(); as p) {
+
+                <!-- Procedência, antes da tabela, como no PDF -->
+                <p class="text-xs font-medium mt-3 mb-2" style="color: var(--text);">Procedência</p>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Fonte</p>
+                    <p class="text-xs" style="color: var(--text);">
+                      {{ p.procedencia.fonteNome }} ({{ p.procedencia.fonteOrgao }})
+                    </p>
+                  </div>
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Períodos cobertos</p>
+                    <p class="text-xs mono" style="color: var(--text);">{{ p.procedencia.periodosCobertos }}</p>
+                  </div>
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Última sincronização</p>
+                    <p class="text-xs mono" style="color: var(--text);">
+                      {{ formatarData(p.procedencia.ultimaAtualizacao) }}
+                    </p>
+                  </div>
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Gerado em</p>
+                    <p class="text-xs mono" style="color: var(--text);">{{ formatarData(p.geradoEm) }}</p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Território</p>
+                    <p class="text-xs" style="color: var(--text);">{{ p.recorte.territorio }}</p>
+                  </div>
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Período</p>
+                    <p class="text-xs" style="color: var(--text);">{{ p.recorte.periodo }}</p>
+                  </div>
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Base de cálculo</p>
+                    <p class="text-xs" style="color: var(--text);">{{ p.recorte.baseDeCalculo }}</p>
+                  </div>
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Linhas</p>
+                    <p class="text-xs mono" style="color: var(--text);">
+                      {{ p.estatisticas.linhas }} · {{ p.estatisticas.localidades }} localidades
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Resumo -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Menor valor</p>
+                    <p class="text-xs mono" style="color: var(--text);">{{ formatarValor(p.estatisticas.menorValor) }}</p>
+                  </div>
+                  <div>
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Maior valor</p>
+                    <p class="text-xs mono" style="color: var(--text);">{{ formatarValor(p.estatisticas.maiorValor) }}</p>
+                  </div>
+                  <div class="md:col-span-2">
+                    <p class="text-xs mb-0.5" style="color: var(--text-muted);">Média</p>
+                    <p class="text-xs mono" style="color: var(--text);">
+                      {{ formatarValor(p.estatisticas.mediaSimples) }}
+                      <span style="color: var(--text-muted);"> — {{ p.estatisticas.rotuloDaMedia.toLowerCase() }}</span>
+                    </p>
+                  </div>
+                </div>
+
+                @if (p.procedencia.metodologia) {
+                  <p class="text-xs mb-0.5" style="color: var(--text-muted);">Metodologia de cálculo</p>
+                  <p class="text-xs mb-3" style="color: var(--text-dim);">{{ p.procedencia.metodologia }}</p>
+                }
+
+                @if (p.limitacoes.length) {
+                  <p class="text-xs mb-1" style="color: var(--text-muted);">Limitações dos dados</p>
+                  <ul class="mb-3" style="list-style: disc; padding-left: 18px;">
+                    @for (l of p.limitacoes; track l) {
+                      <li class="text-xs" style="color: var(--text-dim);">{{ l }}</li>
+                    }
+                  </ul>
+                }
+
+                @if (p.observacoes) {
+                  <p class="text-xs mb-0.5" style="color: var(--text-muted);">Observações do autor</p>
+                  <p class="text-xs mb-3" style="color: var(--text-dim);">{{ p.observacoes }}</p>
+                }
+
+                <!-- Tabela -->
+                @if (!p.linhas.length) {
+                  <p class="text-xs" style="color: var(--text-muted);">
+                    O recorte não retornou nenhum valor.
+                  </p>
+                } @else {
+                  <div class="rounded-lg overflow-x-auto" style="border: 1px solid var(--border);">
+                    <table class="w-full text-xs">
+                      <thead>
+                        <tr style="background: var(--surface-3); color: var(--text-muted);">
+                          <th class="text-left font-normal px-3 py-2">Localidade</th>
+                          <th class="text-left font-normal px-3 py-2">UF</th>
+                          <th class="text-left font-normal px-3 py-2">Período</th>
+                          <th class="text-right font-normal px-3 py-2">{{ p.unidade }}</th>
+                          <th class="text-right font-normal px-3 py-2">População</th>
+                          <th class="text-left font-normal px-3 py-2">Situação</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (l of linhasVisiveis(); track l.codigoLocalidade + '-' + l.periodo) {
+                          <tr style="border-top: 1px solid var(--border);">
+                            <td class="px-3 py-2" style="color: var(--text);">{{ l.nomeLocalidade }}</td>
+                            <td class="px-3 py-2 mono" style="color: var(--text-muted);">{{ l.siglaUf ?? '—' }}</td>
+                            <td class="px-3 py-2 mono" style="color: var(--text-dim);">{{ l.periodo }}</td>
+                            <td class="px-3 py-2 text-right mono" style="color: var(--text);">
+                              {{ formatarValor(valorDaLinha(l.valor, l.valorPorHabitante)) }}
+                            </td>
+                            <td class="px-3 py-2 text-right mono" style="color: var(--text-muted);">
+                              {{ formatarValor(l.denominador) }}
+                            </td>
+                            <td class="px-3 py-2" style="color: var(--text-muted);">{{ l.situacaoRotulo }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+
+                  @if (p.linhas.length > maxLinhasPrevia) {
+                    <p class="text-xs mt-2" style="color: var(--text-muted);">
+                      Exibindo {{ maxLinhasPrevia }} das {{ p.linhas.length }} linhas.
+                      Os arquivos exportados trazem o conjunto completo.
+                    </p>
+                  }
+                }
+              } @else {
+                <p class="text-xs py-3" style="color: #f87171;">
+                  Não foi possível montar a prévia deste relatório.
+                </p>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
