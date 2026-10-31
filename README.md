@@ -321,7 +321,4 @@ Uso em conformidade com a Lei 12.527/2011 (LAI) e Lei 13.709/2018 (LGPD — proc
 
 [AGPL-3.0](LICENSE) — código aberto, dado público é bem público.
 
----
 
-*Contribuições, issues e pull requests são muito bem-vindos.*
-*Post completo para LinkedIn: [POST_LINKEDIN.md](POST_LINKEDIN.md)*
