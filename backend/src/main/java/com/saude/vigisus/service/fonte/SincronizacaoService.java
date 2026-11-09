@@ -7,6 +7,8 @@ import com.saude.vigisus.repository.fonte.SincronizacaoFonteRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
 import java.util.List;
@@ -92,7 +94,7 @@ public class SincronizacaoService {
                 .iniciadoEm(Instant.now())
                 .build());
 
-        executorIngestao.executar(execucao.getId(), adapter);
+        iniciarAposCommit(execucao.getId(), adapter);
         return execucao;
     }
 
@@ -115,6 +117,28 @@ public class SincronizacaoService {
      */
     public List<SincronizacaoFonte> historicoGeral(int limite) {
         return sincronizacaoRepository.findAllByOrderByIniciadoEmDesc(PageRequest.of(0, limite));
+    }
+
+    /**
+     * Entrega a execução ao executor só depois que a transação do disparo confirmar.
+     *
+     * <p>O executor roda em outra thread e começa procurando a execução no
+     * banco. Chamado antes do commit, ele às vezes não a encontrava, encerrava
+     * sem registrar nada, e a execução ficava "agendada" para sempre —
+     * bloqueando qualquer novo disparo da fonte. Funcionava ou não conforme o
+     * tempo de cada thread.</p>
+     */
+    private void iniciarAposCommit(Long execucaoId, FonteAdapter adapter) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            executorIngestao.executar(execucaoId, adapter);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                executorIngestao.executar(execucaoId, adapter);
+            }
+        });
     }
 
     /** Registra uma tentativa recusada, preservando o motivo no histórico. */

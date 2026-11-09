@@ -71,9 +71,39 @@ public class Indicador {
     @Column(name = "admite_per_capita", nullable = false)
     private boolean admitePerCapita;
 
+    /**
+     * Habitantes de referência da taxa: 1, 1.000 ou 100.000.
+     *
+     * <p>A convenção depende da grandeza. PIB se lê por habitante (35,76 mil
+     * reais); hospitais e óbitos se leem por 100 mil — por habitante dariam
+     * {@code 0,0000048}, número que ninguém compara de cabeça.</p>
+     *
+     * <p>Anulável porque a coluna chegou depois das primeiras linhas: um
+     * {@code NOT NULL} sem valor padrão faria o {@code ddl-auto} falhar sobre
+     * a tabela existente. Nulo equivale a 1.</p>
+     */
+    @Column(name = "fator_per_capita")
+    private Integer fatorPerCapita;
+
     @Column(name = "criado_em", nullable = false)
     private Instant criadoEm;
 
     @Column(name = "atualizado_em", nullable = false)
     private Instant atualizadoEm;
+
+    /**
+     * @return fator efetivo da taxa, tratando ausência como 1
+     */
+    @Transient
+    public int getFatorEfetivo() {
+        return fatorPerCapita == null || fatorPerCapita < 1 ? 1 : fatorPerCapita;
+    }
+
+    /**
+     * @return unidade da taxa, ex.: {@code "Hospitais por 100 mil habitantes"}
+     */
+    @Transient
+    public String getUnidadePerCapita() {
+        return TaxaPerCapita.rotulo(unidade, getFatorEfetivo());
+    }
 }

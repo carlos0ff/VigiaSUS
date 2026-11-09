@@ -8,9 +8,11 @@ import com.saude.vigisus.repository.fonte.FonteDadosRepository;
 import com.saude.vigisus.repository.fonte.SincronizacaoFonteRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 
@@ -33,37 +35,75 @@ public class ExecutorIngestao {
 
     private final FonteDadosRepository fonteRepository;
     private final SincronizacaoFonteRepository sincronizacaoRepository;
+    private final ApplicationEventPublisher eventos;
+    private final TransactionTemplate transacao;
 
     /**
      * @param fonteRepository         catálogo de fontes
      * @param sincronizacaoRepository histórico de execuções
+     * @param eventos                 publica {@link IngestaoConcluida} para quem reage à ingestão
+     * @param transacoes              gerenciador de transações, para as três etapas separadas
      */
     public ExecutorIngestao(FonteDadosRepository fonteRepository,
-                            SincronizacaoFonteRepository sincronizacaoRepository) {
+                            SincronizacaoFonteRepository sincronizacaoRepository,
+                            ApplicationEventPublisher eventos,
+                            PlatformTransactionManager transacoes) {
         this.fonteRepository = fonteRepository;
         this.sincronizacaoRepository = sincronizacaoRepository;
+        this.eventos = eventos;
+        this.transacao = new TransactionTemplate(transacoes);
     }
 
     /**
      * Executa o adaptador e grava o resultado.
      *
+     * <p>Três transações, de propósito. A primeira, curta, marca a execução
+     * como em andamento e é confirmada na hora: antes, essa marca ficava presa
+     * na transação da ingestão inteira e só aparecia no fim — durante os
+     * quinze minutos de uma varredura do CNES, a tela mostrava "agendada". A
+     * segunda roda o adaptador. A terceira registra o desfecho, em transação
+     * nova também quando a segunda falha, para a mensagem de erro não ser
+     * desfeita junto com ela.</p>
+     *
      * @param execucaoId id da execução previamente registrada como {@code AGENDADA}
      * @param adapter    adaptador responsável pela ingestão
      */
     @Async("ingestaoExecutor")
-    @Transactional
     public void executar(Long execucaoId, FonteAdapter adapter) {
-        SincronizacaoFonte execucao = sincronizacaoRepository.findById(execucaoId).orElse(null);
-        if (execucao == null) return;
+        SincronizacaoFonte iniciada = transacao.execute(status -> {
+            SincronizacaoFonte execucao = sincronizacaoRepository.findById(execucaoId).orElse(null);
+            if (execucao == null) return null;
+            execucao.setStatus(StatusSincronizacao.EM_EXECUCAO);
+            execucao.setIniciadoEm(Instant.now());
+            return sincronizacaoRepository.save(execucao);
+        });
+        if (iniciada == null) return;
 
-        execucao.setStatus(StatusSincronizacao.EM_EXECUCAO);
-        execucao.setIniciadoEm(Instant.now());
-        sincronizacaoRepository.save(execucao);
-
-        FonteDados fonte = execucao.getFonte();
-
+        ResultadoSincronizacao resultado;
         try {
-            ResultadoSincronizacao resultado = adapter.sincronizar(new ContextoIngestao(execucao));
+            resultado = transacao.execute(status -> {
+                try {
+                    return adapter.sincronizar(new ContextoIngestao(iniciada));
+                } catch (RuntimeException e) {
+                    throw e;
+                } catch (Exception e) {
+                    throw new FalhaIngestao(e);
+                }
+            });
+        } catch (Exception e) {
+            Throwable causa = e instanceof FalhaIngestao && e.getCause() != null ? e.getCause() : e;
+            registrarFalha(execucaoId, causa.getClass().getSimpleName() + ": " + causa.getMessage());
+            return;
+        }
+
+        registrarSucesso(execucaoId, resultado);
+    }
+
+    /** Consolida a execução bem-sucedida e avisa quem reage à ingestão. */
+    private void registrarSucesso(Long execucaoId, ResultadoSincronizacao resultado) {
+        transacao.executeWithoutResult(status -> {
+            SincronizacaoFonte execucao = sincronizacaoRepository.findById(execucaoId).orElseThrow();
+            FonteDados fonte = execucao.getFonte();
 
             execucao.setStatus(StatusSincronizacao.CONCLUIDA);
             execucao.setRegistrosLidos(resultado.registrosLidos());
@@ -76,12 +116,26 @@ public class ExecutorIngestao {
             fonte.setUltimaSincronizacao(execucao.getFinalizadoEm());
             fonte.setRegistrosProcessados(resultado.registrosPersistidos());
             fonte.setUltimaMensagemErro(null);
+            fonte.setAtualizadoEm(Instant.now());
+
+            fonteRepository.save(fonte);
+            sincronizacaoRepository.save(execucao);
 
             log.info("Sincronização concluída: fonte={} lidos={} persistidos={}",
                     fonte.getCodigo(), resultado.registrosLidos(), resultado.registrosPersistidos());
 
-        } catch (Exception e) {
-            String mensagem = e.getClass().getSimpleName() + ": " + e.getMessage();
+            // Publicado dentro da transação: o ouvinte de AFTER_COMMIT só dispara
+            // para eventos publicados com uma transação ativa.
+            eventos.publishEvent(new IngestaoConcluida(
+                    fonte.getCodigo(), execucao.getId(), resultado.registrosPersistidos()));
+        });
+    }
+
+    /** Registra a falha numa transação própria, que não é desfeita com a da ingestão. */
+    private void registrarFalha(Long execucaoId, String mensagem) {
+        transacao.executeWithoutResult(status -> {
+            SincronizacaoFonte execucao = sincronizacaoRepository.findById(execucaoId).orElseThrow();
+            FonteDados fonte = execucao.getFonte();
 
             execucao.setStatus(StatusSincronizacao.FALHA);
             execucao.setMensagemErro(mensagem);
@@ -89,12 +143,18 @@ public class ExecutorIngestao {
 
             fonte.setStatus(StatusFonte.COM_FALHA);
             fonte.setUltimaMensagemErro(mensagem);
+            fonte.setAtualizadoEm(Instant.now());
 
+            fonteRepository.save(fonte);
+            sincronizacaoRepository.save(execucao);
             log.warn("Sincronização falhou: fonte={} erro={}", fonte.getCodigo(), mensagem);
-        }
+        });
+    }
 
-        fonte.setAtualizadoEm(Instant.now());
-        fonteRepository.save(fonte);
-        sincronizacaoRepository.save(execucao);
+    /** Embrulha exceção verificada do adaptador para atravessar o {@link TransactionTemplate}. */
+    private static final class FalhaIngestao extends RuntimeException {
+        FalhaIngestao(Throwable causa) {
+            super(causa);
+        }
     }
 }

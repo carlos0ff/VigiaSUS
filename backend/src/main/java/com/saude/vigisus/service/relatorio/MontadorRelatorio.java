@@ -97,11 +97,11 @@ public class MontadorRelatorio {
         Map<Integer, Localidade> localidades = localidadesDe(valores);
 
         List<ValorResponse> linhas = valores.stream()
-                .map(v -> ValorResponse.de(v, localidades.get(v.getCodigoLocalidade())))
+                .map(v -> ValorResponse.de(v, localidades.get(v.getCodigoLocalidade()), indicador.getFatorEfetivo()))
                 .toList();
 
         String unidade = perCapita
-                ? indicador.getUnidade() + " por habitante"
+                ? indicador.getUnidadePerCapita()
                 : indicador.getUnidade();
 
         return new RelatorioGerado(

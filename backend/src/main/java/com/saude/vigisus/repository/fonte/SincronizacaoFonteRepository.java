@@ -44,4 +44,13 @@ public interface SincronizacaoFonteRepository extends JpaRepository<Sincronizaca
      * @return {@code true} se houver execução nesse status
      */
     boolean existsByFonteAndStatus(FonteDados fonte, StatusSincronizacao status);
+
+    /**
+     * Execuções em algum dos status informados, com a fonte carregada.
+     *
+     * @param status status procurados
+     * @return execuções encontradas
+     */
+    @EntityGraph(attributePaths = "fonte")
+    List<SincronizacaoFonte> findByStatusIn(java.util.Collection<StatusSincronizacao> status);
 }

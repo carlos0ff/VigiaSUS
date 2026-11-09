@@ -89,6 +89,27 @@ public class IbgeClient {
     }
 
     /**
+     * Baixa a malha geográfica oficial do país, subdividida no nível pedido.
+     *
+     * <p>Devolve os bytes crus do GeoJSON: o arquivo só é repassado ao mapa,
+     * e montar milhares de polígonos como objetos Java para depois
+     * serializá-los de novo seria trabalho sem efeito.</p>
+     *
+     * @param intrarregiao {@code municipio} ou {@code UF}
+     * @return GeoJSON com uma feição por localidade, identificada por {@code codarea}
+     */
+    public byte[] malhaDoBrasil(String intrarregiao) {
+        // O formato vai como variável, não escrito no modelo: o "+" precisa chegar
+        // codificado uma única vez. Escrito como "%2B" no modelo, o Spring codifica
+        // o "%" de novo, o IBGE não reconhece o formato e devolve SVG.
+        return restClient.get()
+                .uri("/api/v3/malhas/paises/BR?formato={formato}&qualidade=minima&intrarregiao={nivel}",
+                        "application/vnd.geo+json", intrarregiao)
+                .retrieve()
+                .body(byte[].class);
+    }
+
+    /**
      * Verifica se a API responde, sem processar o corpo completo.
      *
      * @return {@code true} se o endpoint de estados respondeu com conteúdo

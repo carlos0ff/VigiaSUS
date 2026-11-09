@@ -61,6 +61,15 @@ public interface ValorIndicadorRepository extends JpaRepository<ValorIndicador, 
             Indicador indicador, Integer codigoLocalidade);
 
     /**
+     * Valores de um indicador num período, sobre todas as localidades.
+     *
+     * @param indicador indicador alvo
+     * @param periodo   período
+     * @return um valor por localidade
+     */
+    List<ValorIndicador> findByIndicadorAndPeriodo(Indicador indicador, String periodo);
+
+    /**
      * Todos os valores de um indicador, usados pela ingestão para decidir entre
      * inserir e atualizar sem uma consulta por linha.
      *
@@ -83,6 +92,27 @@ public interface ValorIndicadorRepository extends JpaRepository<ValorIndicador, 
      */
     @Query("select distinct v.periodo from ValorIndicador v where v.indicador = :indicador order by v.periodo")
     List<String> periodosDisponiveis(@Param("indicador") Indicador indicador);
+
+    /**
+     * Soma dos valores de um período, sobre todas as localidades.
+     *
+     * <p>Para contagens e valores monetários, a soma municipal é o total
+     * nacional: hospitais do país, PIB do país. Não faz sentido para taxas,
+     * e por isso nenhum indicador do catálogo é armazenado como taxa — a taxa
+     * é sempre calculada na leitura.</p>
+     *
+     * @param indicador indicador alvo
+     * @param periodo   período somado
+     * @return a soma, ou {@code null} quando o período não tem valores
+     */
+    @Query("select sum(v.valor) from ValorIndicador v where v.indicador = :indicador and v.periodo = :periodo")
+    java.math.BigDecimal somaNoPeriodo(@Param("indicador") Indicador indicador, @Param("periodo") String periodo);
+
+    /**
+     * @return {@code true} se o período tem ao menos um valor na situação informada
+     */
+    boolean existsByIndicadorAndPeriodoAndSituacao(Indicador indicador, String periodo,
+                                                   com.saude.vigisus.domain.indicador.SituacaoValor situacao);
 
     /**
      * @param indicador indicador alvo

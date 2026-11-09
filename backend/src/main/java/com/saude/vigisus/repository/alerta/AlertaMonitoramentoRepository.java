@@ -54,6 +54,15 @@ public interface AlertaMonitoramentoRepository extends JpaRepository<AlertaMonit
     Set<String> chavesExistentes();
 
     /**
+     * Alertas de uma localidade, do mais recente para o mais antigo.
+     *
+     * @param codigoLocalidade código IBGE da localidade
+     * @return alertas da localidade
+     */
+    @EntityGraph(attributePaths = "regra")
+    java.util.List<AlertaMonitoramento> findByCodigoLocalidadeOrderByCriadoEmDesc(Integer codigoLocalidade);
+
+    /**
      * @param situacao estágio de tratamento
      * @return quantidade de alertas nesse estágio
      */

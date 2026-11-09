@@ -36,7 +36,7 @@ public class CatalogoIndicadoresSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(CatalogoIndicadoresSeeder.class);
     private static final String ARQUIVO_CATALOGO = "catalogo/indicadores.csv";
-    private static final int COLUNAS = 10;
+    private static final int COLUNAS = 11;
 
     private final IndicadorRepository indicadorRepository;
     private final FonteDadosRepository fonteRepository;
@@ -101,6 +101,7 @@ public class CatalogoIndicadoresSeeder implements ApplicationRunner {
             indicador.setAdmitePerCapita(Boolean.parseBoolean(c[6].trim()));
             indicador.setDescricao(vazioParaNulo(c[8]));
             indicador.setMetodologia(vazioParaNulo(c[9]));
+            indicador.setFatorPerCapita(fator(c[10].trim(), codigo));
             indicador.setAtualizadoEm(Instant.now());
 
             indicadorRepository.save(indicador);
@@ -143,6 +144,19 @@ public class CatalogoIndicadoresSeeder implements ApplicationRunner {
                     .filter(l -> !l.isEmpty() && !l.startsWith("#") && !l.startsWith("codigo;"))
                     .toList();
         }
+    }
+
+    /** Lê o fator da taxa, caindo em 1 quando ausente ou inválido. */
+    private Integer fator(String valor, String codigo) {
+        if (valor.isEmpty()) return 1;
+        try {
+            int fator = Integer.parseInt(valor);
+            if (fator >= 1) return fator;
+        } catch (NumberFormatException ignorado) {
+            // registrado abaixo
+        }
+        log.warn("Fator per capita inválido '{}' no indicador {}; usando 1", valor, codigo);
+        return 1;
     }
 
     /** Converte o rótulo do CSV em nível territorial, caindo em {@code MUNICIPIO} quando desconhecido. */

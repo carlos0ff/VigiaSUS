@@ -21,6 +21,8 @@ import java.util.List;
  * @param periodicidade     periodicidade da série
  * @param metodologia       como o número é produzido e o que não cobre
  * @param admitePerCapita   se dividir pela população produz leitura válida
+ * @param fatorPerCapita    habitantes de referência da taxa (1, 1.000, 100.000)
+ * @param unidadePerCapita  rótulo da taxa, ex.: {@code Hospitais por 100 mil habitantes}
  * @param fonteCodigo       código da base de origem
  * @param fonteNome         nome da base de origem
  * @param fonteOrgao        órgão responsável pela base
@@ -28,6 +30,9 @@ import java.util.List;
  * @param totalValores      valores já importados
  * @param totalLocalidades  localidades distintas com valor
  * @param periodos          períodos disponíveis, em ordem cronológica
+ * @param ultimoPeriodo     período mais recente com valores, ou nulo
+ * @param totalUltimoPeriodo soma nacional do período mais recente, ou nulo
+ * @param ultimoPeriodoPreliminar {@code true} quando o período mais recente ainda pode mudar
  */
 public record IndicadorResponse(
         String codigo,
@@ -39,13 +44,18 @@ public record IndicadorResponse(
         String periodicidade,
         String metodologia,
         boolean admitePerCapita,
+        int fatorPerCapita,
+        String unidadePerCapita,
         String fonteCodigo,
         String fonteNome,
         String fonteOrgao,
         Instant ultimaAtualizacao,
         long totalValores,
         long totalLocalidades,
-        List<String> periodos) {
+        List<String> periodos,
+        String ultimoPeriodo,
+        java.math.BigDecimal totalUltimoPeriodo,
+        boolean ultimoPeriodoPreliminar) {
 
     /**
      * Monta a projeção somando a definição à cobertura medida.
@@ -54,10 +64,13 @@ public record IndicadorResponse(
      * @param totalValores     valores importados
      * @param totalLocalidades localidades distintas com valor
      * @param periodos         períodos disponíveis
+     * @param totalUltimo      soma nacional do período mais recente
+     * @param preliminar       se o período mais recente ainda é preliminar
      * @return projeção correspondente
      */
     public static IndicadorResponse de(Indicador indicador, long totalValores,
-                                       long totalLocalidades, List<String> periodos) {
+                                       long totalLocalidades, List<String> periodos,
+                                       java.math.BigDecimal totalUltimo, boolean preliminar) {
         return new IndicadorResponse(
                 indicador.getCodigo(),
                 indicador.getNome(),
@@ -68,12 +81,17 @@ public record IndicadorResponse(
                 indicador.getPeriodicidade(),
                 indicador.getMetodologia(),
                 indicador.isAdmitePerCapita(),
+                indicador.getFatorEfetivo(),
+                indicador.getUnidadePerCapita(),
                 indicador.getFonte().getCodigo(),
                 indicador.getFonte().getNome(),
                 indicador.getFonte().getOrgao(),
                 indicador.getFonte().getUltimaSincronizacao(),
                 totalValores,
                 totalLocalidades,
-                periodos);
+                periodos,
+                periodos.isEmpty() ? null : periodos.get(periodos.size() - 1),
+                totalUltimo,
+                preliminar);
     }
 }
