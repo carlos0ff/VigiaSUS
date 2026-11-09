@@ -17,8 +17,11 @@
       </span>
     </a>
 
-    <!-- Navegação: rola na horizontal em telas estreitas, em vez de quebrar a barra -->
-    <nav class="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto barra-nav">
+    <!-- Navegação centralizada. "safe center" mantém o centro quando há espaço e
+         alinha ao início quando a barra precisa rolar: com "center" puro, numa tela
+         estreita os primeiros itens ficariam cortados à esquerda, sem como alcançá-los. -->
+    <nav class="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto barra-nav"
+         style="justify-content: safe center;">
       @for (item of navItems; track item.path) {
         <a [routerLink]="item.path"
            routerLinkActive="nav-ativo"
