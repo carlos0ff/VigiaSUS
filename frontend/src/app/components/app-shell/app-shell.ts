@@ -9,6 +9,13 @@ interface NavItem {
   exact?: boolean;
 }
 
+/**
+ * Estrutura das telas internas: barra superior com a navegação e o conteúdo
+ * em largura total.
+ *
+ * A navegação fica no topo, e não numa barra lateral, para que o mapa
+ * nacional e as tabelas largas aproveitem a largura da tela inteira.
+ */
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -17,7 +24,6 @@ interface NavItem {
 export class AppShellComponent implements OnInit {
   private apiService = inject(ApiService);
 
-  sidebarOpen   = signal(true);
   backendOnline = signal<boolean | null>(null);
 
   navItems: NavItem[] = [
@@ -71,7 +77,4 @@ export class AppShellComponent implements OnInit {
     });
   }
 
-  toggleSidebar(): void {
-    this.sidebarOpen.update(v => !v);
-  }
 }
