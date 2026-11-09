@@ -27,10 +27,10 @@ class CatalogoIndicadoresTest {
 
     private static final String INDICADORES = "catalogo/indicadores.csv";
     private static final String FONTES = "catalogo/fontes.csv";
-    private static final int COLUNAS = 10;
+    private static final int COLUNAS = 11;
 
     @Test
-    @DisplayName("toda linha tem as dez colunas esperadas")
+    @DisplayName("toda linha tem as onze colunas esperadas")
     void todasAsLinhasTemONumeroDeColunas() {
         for (String linha : linhas(INDICADORES)) {
             assertEquals(COLUNAS, linha.split(";", -1).length,
@@ -90,10 +90,47 @@ class CatalogoIndicadoresTest {
         for (String linha : linhas(INDICADORES)) {
             String[] c = linha.split(";", -1);
             String parametro = c[7].trim();
-            if (parametro.isEmpty()) continue;
+            if (parametro.isEmpty() || !c[2].trim().startsWith("ibge-")) continue;
 
             assertTrue(parametro.contains("agregado=") && parametro.contains("variavel="),
                     "Indicador " + c[0] + " tem parâmetro de origem incompleto: " + parametro);
+        }
+    }
+
+    @Test
+    @DisplayName("o fator da taxa é 1, mil, cem mil ou um milhão")
+    void fatorPerCapitaEhUmaConvencaoReconhecida() {
+        // Fatores arbitrários produziriam taxas que ninguém compara com
+        // referência externa — as estatísticas de saúde usam estas quatro.
+        Set<String> validos = Set.of("1", "1000", "100000", "1000000");
+        for (String linha : linhas(INDICADORES)) {
+            String[] c = linha.split(";", -1);
+            assertTrue(validos.contains(c[10].trim()),
+                    "Indicador " + c[0] + " com fator per capita fora da convenção: " + c[10]);
+        }
+    }
+
+    @Test
+    @DisplayName("parâmetros de origem do CNES declaram os tipos de unidade")
+    void parametrosDoCnesDeclaramTipos() {
+        for (String linha : linhas(INDICADORES)) {
+            String[] c = linha.split(";", -1);
+            if (!c[2].trim().equals("cnes")) continue;
+
+            String parametro = c[7].trim();
+            assertTrue(parametro.matches("tipos=\\d+(\\|\\d+)*"),
+                    "Indicador " + c[0] + " do CNES com parâmetro inválido: " + parametro);
+        }
+    }
+
+    @Test
+    @DisplayName("parâmetros de origem do SICONFI declaram a coluna da DCA")
+    void parametrosDoSiconfiDeclaramColuna() {
+        for (String linha : linhas(INDICADORES)) {
+            String[] c = linha.split(";", -1);
+            if (!c[2].trim().equals("siconfi")) continue;
+            assertTrue(c[7].trim().matches("coluna=Despesas (Empenhadas|Liquidadas|Pagas)"),
+                    "Indicador " + c[0] + " do SICONFI com coluna inválida: " + c[7]);
         }
     }
 

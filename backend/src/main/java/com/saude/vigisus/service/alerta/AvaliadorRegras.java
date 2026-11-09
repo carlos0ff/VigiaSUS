@@ -6,6 +6,7 @@ import com.saude.vigisus.domain.fonte.Localidade;
 import com.saude.vigisus.domain.fonte.StatusFonte;
 import com.saude.vigisus.domain.indicador.Indicador;
 import com.saude.vigisus.domain.indicador.SituacaoValor;
+import com.saude.vigisus.domain.indicador.TaxaPerCapita;
 import com.saude.vigisus.domain.indicador.ValorIndicador;
 import com.saude.vigisus.repository.alerta.AlertaMonitoramentoRepository;
 import com.saude.vigisus.repository.alerta.RegraAlertaRepository;
@@ -450,10 +451,10 @@ public class AvaliadorRegras {
     private BigDecimal valorDeAvaliacao(RegraAlerta regra, ValorIndicador valor) {
         if (!regra.isUsarPerCapita()) return valor.getValor();
 
-        Long denominador = valor.getDenominadorPopulacional();
-        if (denominador == null || denominador <= 0) return null;
-
-        return valor.getValor().divide(BigDecimal.valueOf(denominador), 6, RoundingMode.HALF_UP);
+        return TaxaPerCapita.calcular(
+                valor.getValor(),
+                valor.getDenominadorPopulacional(),
+                regra.getIndicador().getFatorEfetivo());
     }
 
     /**
@@ -496,7 +497,7 @@ public class AvaliadorRegras {
 
     private String unidadeDe(RegraAlerta regra, Indicador indicador) {
         return regra.isUsarPerCapita()
-                ? indicador.getUnidade() + " por habitante"
+                ? indicador.getUnidadePerCapita()
                 : indicador.getUnidade();
     }
 

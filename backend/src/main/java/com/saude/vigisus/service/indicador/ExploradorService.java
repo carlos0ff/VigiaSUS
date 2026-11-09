@@ -110,7 +110,7 @@ public class ExploradorService {
         Map<Integer, Localidade> localidades = localidadesDe(pagina1.getContent());
 
         List<ValorResponse> valores = pagina1.getContent().stream()
-                .map(v -> ValorResponse.de(v, localidades.get(v.getCodigoLocalidade())))
+                .map(v -> ValorResponse.de(v, localidades.get(v.getCodigoLocalidade()), indicador.getFatorEfetivo()))
                 .toList();
 
         return Optional.of(new ConsultaResponse(
@@ -145,7 +145,7 @@ public class ExploradorService {
                 .findByIndicadorAndCodigoLocalidadeOrderByPeriodoAsc(indicador, codigoLocalidade)
                 .stream()
                 .map(v -> {
-                    ValorResponse projecao = ValorResponse.de(v, localidade);
+                    ValorResponse projecao = ValorResponse.de(v, localidade, indicador.getFatorEfetivo());
                     return new SerieResponse.Ponto(
                             projecao.periodo(),
                             projecao.valor(),
@@ -164,11 +164,17 @@ public class ExploradorService {
 
     /** Acrescenta à definição a cobertura medida sobre os valores já gravados. */
     private IndicadorResponse comCobertura(Indicador indicador) {
+        List<String> periodos = valorRepository.periodosDisponiveis(indicador);
+        String ultimo = periodos.isEmpty() ? null : periodos.get(periodos.size() - 1);
+
         return IndicadorResponse.de(
                 indicador,
                 valorRepository.countByIndicador(indicador),
                 valorRepository.contarLocalidades(indicador),
-                valorRepository.periodosDisponiveis(indicador));
+                periodos,
+                ultimo != null ? valorRepository.somaNoPeriodo(indicador, ultimo) : null,
+                ultimo != null && valorRepository.existsByIndicadorAndPeriodoAndSituacao(
+                        indicador, ultimo, com.saude.vigisus.domain.indicador.SituacaoValor.PRELIMINAR));
     }
 
     /**
