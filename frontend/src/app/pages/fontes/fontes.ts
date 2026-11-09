@@ -188,7 +188,7 @@ export class FontesComponent implements OnInit {
   corStatus(status: StatusFonte): string {
     switch (status) {
       case 'ATIVA':
-        return '#4ade80';
+        return '#60a5fa';
       case 'COM_FALHA':
         return '#f87171';
       case 'DESATIVADA':

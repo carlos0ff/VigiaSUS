@@ -9,11 +9,11 @@
     <div class="flex items-center gap-2.5 px-3 h-12 shrink-0"
          style="border-bottom: 1px solid var(--border);">
       <div class="w-7 h-7 rounded flex items-center justify-center shrink-0"
-           style="background: var(--accent-glow); border: 1px solid rgba(74,222,128,0.3);">
+           style="background: var(--accent-glow); border: 1px solid rgba(96, 165, 250,0.3);">
         <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none">
           <path d="M8 2L2 5v4c0 3.3 2.5 5.8 6 6 3.5-.2 6-2.7 6-6V5L8 2z"
-                fill="none" stroke="#4ade80" stroke-width="1.2"/>
-          <path d="M8 5v6M5.5 7.5h5" stroke="#4ade80" stroke-width="1.2" stroke-linecap="round"/>
+                fill="none" stroke="#60a5fa" stroke-width="1.2"/>
+          <path d="M8 5v6M5.5 7.5h5" stroke="#60a5fa" stroke-width="1.2" stroke-linecap="round"/>
         </svg>
       </div>
       @if (sidebarOpen()) {
@@ -44,31 +44,6 @@
         </a>
       }
 
-      <!-- Divider + Entity types -->
-      @if (sidebarOpen()) {
-        <div class="flex items-center gap-2 px-2 mt-4 mb-1">
-          <span class="text-xs mono" style="color: var(--text-muted);">Entidades</span>
-          <div class="flex-1 h-px" style="background: var(--border);"></div>
-        </div>
-      } @else {
-        <div class="my-3 mx-2 h-px" style="background: var(--border);"></div>
-      }
-
-      @for (item of entityItems; track item.path) {
-        <a [routerLink]="item.path.split('?')[0]"
-           routerLinkActive="active-nav"
-           class="flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm transition-all duration-150"
-           style="color: var(--text-muted); text-decoration: none;"
-           onmouseover="if(!this.classList.contains('active-nav')) { this.style.background='var(--surface-3)'; this.style.color='var(--text)'; }"
-           onmouseout="if(!this.classList.contains('active-nav')) { this.style.background=''; this.style.color='var(--text-muted)'; }">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" [attr.d]="item.iconPath"/>
-          </svg>
-          @if (sidebarOpen()) {
-            <span class="whitespace-nowrap overflow-hidden text-ellipsis">{{ item.label }}</span>
-          }
-        </a>
-      }
     </nav>
 
     <!-- Bottom: toggle + back to landing -->
@@ -119,7 +94,7 @@
           </div>
         } @else if (backendOnline()) {
           <div class="flex items-center gap-1.5 text-xs mono px-2 py-1 rounded"
-               style="background: rgba(74,222,128,0.08); color: var(--accent); border: 1px solid rgba(74,222,128,0.25);">
+               style="background: rgba(96, 165, 250,0.08); color: var(--accent); border: 1px solid rgba(96, 165, 250,0.25);">
             <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent);"></span>
             backend online
           </div>

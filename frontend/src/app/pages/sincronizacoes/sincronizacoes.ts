@@ -70,7 +70,7 @@ export class SincronizacoesComponent implements OnInit {
   corStatus(status: StatusSincronizacao): string {
     switch (status) {
       case 'CONCLUIDA':
-        return '#4ade80';
+        return '#60a5fa';
       case 'FALHA':
         return '#f87171';
       case 'IGNORADA':

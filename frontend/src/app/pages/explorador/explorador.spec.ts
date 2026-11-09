@@ -29,6 +29,8 @@ const INDICADOR_PIB: Indicador = {
   periodicidade: 'Anual',
   metodologia: 'Sistema de Contas Regionais do IBGE, agregado 5938, variável 37.',
   admitePerCapita: true,
+  fatorPerCapita: 1,
+  unidadePerCapita: 'Mil Reais por habitante',
   fonteCodigo: 'ibge-pib-municipal',
   fonteNome: 'PIB Municipal',
   fonteOrgao: 'IBGE',
@@ -36,6 +38,9 @@ const INDICADOR_PIB: Indicador = {
   totalValores: 33420,
   totalLocalidades: 5570,
   periodos: ['2018', '2019', '2020', '2021', '2022', '2023'],
+  ultimoPeriodo: null,
+  totalUltimoPeriodo: null,
+  ultimoPeriodoPreliminar: false,
 };
 
 /** Indicador sem per capita, para checar que a alternância não é oferecida. */
@@ -44,6 +49,8 @@ const INDICADOR_SEM_PER_CAPITA: Indicador = {
   codigo: 'indicador-absoluto',
   nome: 'Indicador absoluto',
   admitePerCapita: false,
+  fatorPerCapita: 1,
+  unidadePerCapita: 'Casos por habitante',
   totalValores: 10,
 };
 

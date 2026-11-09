@@ -13,6 +13,14 @@ export type {
   ValorIndicador,
 } from '../models';
 
+/** Resultado da busca textual sobre municípios, fontes e indicadores. */
+export interface ResultadoBusca {
+  termo: string;
+  municipios: { codigoIbge: number; nome: string; siglaUf: string | null; populacao: number | null; anoPopulacao: number | null }[];
+  fontes: { codigo: string; nome: string; orgao: string; status: string; statusRotulo: string }[];
+  indicadores: { codigo: string; nome: string; fonteNome: string }[];
+}
+
 /** Filtros territoriais e temporais aceitos pelo Explorador. */
 export interface FiltrosConsulta {
   uf?: string;
@@ -59,6 +67,13 @@ export class IndicadorService {
       .get<Serie>(`/api/indicadores/${codigo}/serie`, {
         params: new HttpParams().set('localidade', codigoLocalidade),
       })
+      .pipe(catchError(() => of(null)));
+  }
+
+  /** Busca textual no que a plataforma tem de fato; nulo quando o backend não responde. */
+  buscar(termo: string): Observable<ResultadoBusca | null> {
+    return this.http
+      .get<ResultadoBusca>('/api/busca', { params: new HttpParams().set('q', termo) })
       .pipe(catchError(() => of(null)));
   }
 

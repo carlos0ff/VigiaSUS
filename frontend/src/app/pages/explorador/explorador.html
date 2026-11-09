@@ -103,8 +103,8 @@
                 class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150"
                 [style.background]="perCapita() ? 'var(--accent-glow)' : 'var(--surface-2)'"
                 [style.color]="perCapita() ? 'var(--accent)' : 'var(--text-muted)'"
-                [style.border]="perCapita() ? '1px solid rgba(74,222,128,0.35)' : '1px solid var(--border)'">
-          Por habitante
+                [style.border]="perCapita() ? '1px solid rgba(96, 165, 250,0.35)' : '1px solid var(--border)'">
+          {{ rotuloTaxa() }}
         </button>
       }
       <button (click)="limparFiltros()" class="text-xs"

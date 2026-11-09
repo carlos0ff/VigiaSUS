@@ -12,6 +12,10 @@ export interface Indicador {
   periodicidade: string;
   metodologia: string | null;
   admitePerCapita: boolean;
+  /** Habitantes de referência da taxa: 1 para PIB, 100 mil para hospitais. */
+  fatorPerCapita: number;
+  /** Rótulo da taxa, ex.: "Hospitais por 100 mil habitantes". */
+  unidadePerCapita: string;
   fonteCodigo: string;
   fonteNome: string;
   fonteOrgao: string;
@@ -19,6 +23,12 @@ export interface Indicador {
   totalValores: number;
   totalLocalidades: number;
   periodos: string[];
+  /** Período mais recente com valores, ou null antes da primeira sincronização. */
+  ultimoPeriodo: string | null;
+  /** Soma nacional do período mais recente: hospitais do país, PIB do país. */
+  totalUltimoPeriodo: number | null;
+  /** O período mais recente ainda pode mudar na fonte. */
+  ultimoPeriodoPreliminar: boolean;
 }
 
 /** Uma linha de resultado do Explorador. */

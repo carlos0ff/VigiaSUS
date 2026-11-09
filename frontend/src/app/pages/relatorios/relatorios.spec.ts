@@ -96,6 +96,8 @@ const INDICADORES: Indicador[] = [
     periodicidade: 'Anual',
     metodologia: null,
     admitePerCapita: true,
+    fatorPerCapita: 1,
+    unidadePerCapita: 'Mil Reais por habitante',
     fonteCodigo: 'ibge-pib-municipal',
     fonteNome: 'PIB Municipal',
     fonteOrgao: 'IBGE',
@@ -103,6 +105,9 @@ const INDICADORES: Indicador[] = [
     totalValores: 33420,
     totalLocalidades: 5570,
     periodos: ['2021', '2022', '2023'],
+    ultimoPeriodo: null,
+    totalUltimoPeriodo: null,
+    ultimoPeriodoPreliminar: false,
   },
   {
     codigo: 'indicador-absoluto',
@@ -114,6 +119,8 @@ const INDICADORES: Indicador[] = [
     periodicidade: 'Anual',
     metodologia: null,
     admitePerCapita: false,
+    fatorPerCapita: 1,
+    unidadePerCapita: 'Casos por habitante',
     fonteCodigo: 'outra',
     fonteNome: 'Outra',
     fonteOrgao: 'MS',
@@ -121,6 +128,9 @@ const INDICADORES: Indicador[] = [
     totalValores: 10,
     totalLocalidades: 5,
     periodos: ['2023'],
+    ultimoPeriodo: null,
+    totalUltimoPeriodo: null,
+    ultimoPeriodoPreliminar: false,
   },
 ];
 
