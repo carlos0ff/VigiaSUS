@@ -39,7 +39,7 @@
         <p class="text-xs mb-1" style="color: var(--text-muted);">Execuções</p>
         <p class="text-2xl font-bold" style="color: var(--text);">{{ totais().total }}</p>
       </div>
-      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid rgba(74,222,128,0.25);">
+      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid rgba(96, 165, 250,0.25);">
         <p class="text-xs mb-1" style="color: var(--text-muted);">Concluídas</p>
         <p class="text-2xl font-bold" style="color: var(--accent);">{{ totais().concluidas }}</p>
       </div>
@@ -59,7 +59,7 @@
                 class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150"
                 [style.background]="statusAtivo() === f.value ? 'var(--accent-glow)' : 'var(--surface)'"
                 [style.color]="statusAtivo() === f.value ? 'var(--accent)' : 'var(--text-muted)'"
-                [style.border]="statusAtivo() === f.value ? '1px solid rgba(74,222,128,0.35)' : '1px solid var(--border)'">
+                [style.border]="statusAtivo() === f.value ? '1px solid rgba(96, 165, 250,0.35)' : '1px solid var(--border)'">
           {{ f.label }}
         </button>
       }

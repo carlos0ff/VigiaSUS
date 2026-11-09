@@ -68,6 +68,22 @@ export class ExploradorComponent implements OnInit {
       : `${periodos[0]} a ${periodos[periodos.length - 1]}`;
   });
 
+  /**
+   * Rótulo curto do botão de taxa.
+   *
+   * Vem do fator do indicador: "por habitante" serve ao PIB, mas para hospitais
+   * a taxa é por 100 mil — o botão não pode prometer uma base e a tabela
+   * mostrar outra.
+   */
+  rotuloTaxa = computed(() => {
+    const fator = this.indicadorAtual()?.fatorPerCapita ?? 1;
+    if (fator <= 1) return 'Por habitante';
+    if (fator === 1_000) return 'Por mil habitantes';
+    if (fator === 1_000_000) return 'Por milhão de habitantes';
+    if (fator % 1_000 === 0) return `Por ${fator / 1_000} mil habitantes`;
+    return `Por ${fator} habitantes`;
+  });
+
   /** Só oferece a taxa por habitante quando o indicador a admite. */
   podePerCapita = computed(() => this.indicadorAtual()?.admitePerCapita ?? false);
 
@@ -222,7 +238,7 @@ export class ExploradorComponent implements OnInit {
   unidadeAtual(): string {
     const indicador = this.indicadorAtual();
     if (!indicador) return '';
-    return this.perCapita() ? `${indicador.unidade} por habitante` : indicador.unidade;
+    return this.perCapita() ? indicador.unidadePerCapita : indicador.unidade;
   }
 
   alternarPerCapita(): void {
@@ -256,7 +272,7 @@ export class ExploradorComponent implements OnInit {
       case 'PRELIMINAR':
         return '#facc15';
       case 'REVISADO':
-        return '#60a5fa';
+        return '#a78bfa';
       default:
         return '#8a9e91';
     }

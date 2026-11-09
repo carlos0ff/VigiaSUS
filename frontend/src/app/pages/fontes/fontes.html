@@ -34,7 +34,7 @@
         <p class="text-xs mb-1" style="color: var(--text-muted);">Catalogadas</p>
         <p class="text-2xl font-bold" style="color: var(--text);">{{ r.totalFontes }}</p>
       </div>
-      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid rgba(74,222,128,0.25);">
+      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid rgba(96, 165, 250,0.25);">
         <p class="text-xs mb-1" style="color: var(--text-muted);">Integradas</p>
         <p class="text-2xl font-bold" style="color: var(--accent);">{{ r.fontesAtivas }}</p>
       </div>
@@ -68,7 +68,7 @@
       (input)="aoDigitar($event)"
       class="w-full pl-11 pr-4 py-3 rounded-xl text-sm outline-none transition-all duration-200"
       style="background: var(--surface); border: 1px solid var(--border); color: var(--text);"
-      onfocus="this.style.borderColor='rgba(74,222,128,0.4)'; this.style.boxShadow='0 0 0 3px rgba(74,222,128,0.08)'"
+      onfocus="this.style.borderColor='rgba(96, 165, 250,0.4)'; this.style.boxShadow='0 0 0 3px rgba(96, 165, 250,0.08)'"
       onblur="this.style.borderColor='var(--border)'; this.style.boxShadow='none'"
     >
   </div>
@@ -80,7 +80,7 @@
               class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150"
               [style.background]="statusAtivo() === f.value ? 'var(--accent-glow)' : 'var(--surface)'"
               [style.color]="statusAtivo() === f.value ? 'var(--accent)' : 'var(--text-muted)'"
-              [style.border]="statusAtivo() === f.value ? '1px solid rgba(74,222,128,0.35)' : '1px solid var(--border)'">
+              [style.border]="statusAtivo() === f.value ? '1px solid rgba(96, 165, 250,0.35)' : '1px solid var(--border)'">
         {{ f.label }}
       </button>
     }
@@ -214,7 +214,7 @@
                         [disabled]="acaoEmCurso() === f.codigo"
                         class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150"
                         style="background: var(--accent-glow); color: var(--accent);
-                               border: 1px solid rgba(74,222,128,0.35); cursor: pointer;">
+                               border: 1px solid rgba(96, 165, 250,0.35); cursor: pointer;">
                   {{ acaoEmCurso() === f.codigo ? 'Processando...' : 'Sincronizar agora' }}
                 </button>
                 <button (click)="testarConexao(f, $event)"

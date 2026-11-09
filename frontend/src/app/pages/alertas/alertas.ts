@@ -184,7 +184,7 @@ export class AlertasComponent implements OnInit {
       case 'MEDIA':
         return '#facc15';
       default:
-        return '#60a5fa';
+        return '#94a3b8';
     }
   }
 
@@ -192,11 +192,11 @@ export class AlertasComponent implements OnInit {
   corSituacao(situacao: SituacaoAlerta): string {
     switch (situacao) {
       case 'CONFIRMADO':
-        return '#4ade80';
+        return '#60a5fa';
       case 'DESCARTADO':
         return '#8a9e91';
       case 'EM_ANALISE':
-        return '#60a5fa';
+        return '#a78bfa';
       default:
         return '#facc15';
     }
