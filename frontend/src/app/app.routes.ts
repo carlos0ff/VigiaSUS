@@ -28,6 +28,11 @@ export const routes: Routes = [
           import('./pages/mapa/mapa').then(m => m.MapaComponent)
       },
       {
+        path: 'orcamento/:codigo',
+        loadComponent: () =>
+          import('./pages/orcamento/orcamento').then(m => m.OrcamentoComponent)
+      },
+      {
         path: 'relatorios',
         loadComponent: () =>
           import('./pages/relatorios/relatorios').then(m => m.RelatoriosComponent)
