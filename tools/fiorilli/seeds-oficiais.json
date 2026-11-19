@@ -1,0 +1,20 @@
+[
+  ["Amapá — Prefeitura", "AP", "http://contabil.siaficamapa.net/transparencia", "https://amapa.ap.gov.br/portal-da-transparencia/dados-abertos/apis"],
+  ["Brasilândia — Câmara", "MS", "http://portal.brasilandia.ms.gov.br:8079/transparenciacm", "https://www.cmbras.ms.gov.br/transparencia/dados-abertos"],
+  ["Novo Horizonte — Prefeitura", "SP", "http://sistemas.novohorizonte.sp.gov.br/transparencia", "https://www.novohorizonte.sp.gov.br/transparencia/programa-de-dados-abertos"],
+  ["Cantá — Câmara", "RR", "https://canta.scpiweb.com.br/TransparenciaCamara", "https://www.canta.rr.leg.br/transparencia/dados-abertos-1"],
+  ["Araputanga — Prefeitura", "MT", "https://pmaraputangamt.fassilcloud.com.br/transparencia", "https://araputanga.mt.gov.br/central-pntp"],
+  ["Figueirópolis d'Oeste — Prefeitura", "MT", "https://scpi-figueiropolisdoeste.fassilcloud.com.br/transparencia", "https://figueiropolisdoeste.mt.gov.br/central-pntp?fonte=avaliacao"],
+  ["São José dos Quatro Marcos — Prefeitura", "MT", "https://pmsjqm.fassilcloud.com.br/Transparencia", "https://pmsjqm.fassilcloud.com.br/Transparencia/versaoJson/DadosAbertos/"],
+  ["Curvelândia — Prefeitura", "MT", "https://transparencia.curvelandia.mt.gov.br/Transparencia", "https://transparencia.curvelandia.mt.gov.br/Transparencia/versaoJson/DadosAbertos/"],
+  ["Senador Canedo — Prefeitura", "GO", "https://sig.senadorcanedo.go.gov.br/Transparencia", "https://sig.senadorcanedo.go.gov.br/Transparencia/Default.aspx"],
+  ["Marau — Prefeitura", "RS", "https://transparencia.marau.rs.gov.br/transparencia", "https://transparencia.marau.rs.gov.br/transparencia/"],
+  ["Marau — Câmara", "RS", "https://transparencia.pmmarau.com.br/transparenciacm", "https://transparencia.pmmarau.com.br/transparenciacm/"],
+  ["Santa Clara do Sul — Prefeitura", "RS", "https://transparencia.santaclaradosul.rs.gov.br/transparencia", "https://transparencia.santaclaradosul.rs.gov.br/transparencia/"],
+  ["Cruzeiro do Sul — Prefeitura", "RS", "https://prefeitura.cruzeiro.rs.gov.br/transparencia", "https://prefeitura.cruzeiro.rs.gov.br/transparencia/"],
+  ["Sabará — Câmara", "MG", "https://sabara-scpi.sigmix.net/transparencia", "https://sabara-scpi.sigmix.net/transparencia/"],
+  ["Tarumirim — Prefeitura", "MG", "https://tarumirim-scpi.masterpublica.net/transparencia", "https://tarumirim-scpi.masterpublica.net/transparencia/"],
+  ["Dom Cavati — Prefeitura", "MG", "https://domcavati-scpi.planocontabil.net/transparencia", "https://domcavati-scpi.planocontabil.net/transparencia/"],
+  ["Leopoldina — Câmara", "MG", "https://leopoldina-scpi.sigmix.net/transparenciacamara", "https://leopoldina-scpi.sigmix.net/transparenciacamara/"],
+  ["Campos dos Goytacazes — Prefeitura", "RJ", "http://riodejaneiro1.dcfiorilli.com.br:8079/Transparencia", "https://transparencia.campos.rj.gov.br/wp-content/uploads/2026/02/7.28-Relacao-contendo-os-enderecos-eletronicos-no-sitio-da-internet-do-Municipio-Portal-da-Transparencia.pdf"]
+]

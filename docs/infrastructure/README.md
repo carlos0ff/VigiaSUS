@@ -129,6 +129,12 @@ server {
     try_files $uri $uri/ /index.html;
   }
 
+  # index.html sem cache heurístico: o navegador confere a cada acesso e vê
+  # o build novo logo após o deploy (304 quando não mudou)
+  location = /index.html {
+    add_header Cache-Control "no-cache";
+  }
+
   # Proxy para DATASUS (elimina CORS no browser)
   location /api-gov/ {
     proxy_pass https://apidadosabertos.saude.gov.br/;

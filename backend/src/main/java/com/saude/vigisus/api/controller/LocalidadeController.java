@@ -48,6 +48,29 @@ public class LocalidadeController {
     }
 
     /**
+     * Busca de municípios para os campos de filtro.
+     *
+     * @param q  trecho do nome (com ou sem acento) ou código IBGE
+     * @param uf restringe a uma UF, opcional
+     * @return até 12 municípios, os que começam pelo termo e os mais populosos primeiro
+     */
+    @GetMapping("/municipios/busca")
+    public List<Localidade> buscarMunicipios(@RequestParam String q,
+                                             @RequestParam(required = false) String uf) {
+        String limpo = q == null ? "" : q.trim();
+        if (limpo.length() < 2) return List.of();
+
+        String semAcento = java.text.Normalizer.normalize(limpo.toLowerCase(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                // % e _ são curingas do LIKE: digitados pelo usuário, valem como texto.
+                .replace("\\", "").replace("%", "").replace("_", "");
+        Integer codigo = limpo.matches("\\d{7}") ? Integer.valueOf(limpo) : null;
+        String sigla = uf == null || uf.isBlank() ? null : uf.trim().toUpperCase();
+
+        return repository.buscarMunicipios("%" + semAcento + "%", codigo, sigla, 12);
+    }
+
+    /**
      * Contagem do que já foi importado, usada para indicar base territorial vazia.
      *
      * @return totais de UFs e municípios cadastrados
@@ -65,6 +88,8 @@ public class LocalidadeController {
      * @param ufs        unidades federativas cadastradas
      * @param municipios municípios cadastrados
      */
-    public record ResumoTerritorial(long ufs, long municipios) {
+    public record ResumoTerritorial(long ufs, long municipios) 
+    {
+        
     }
 }

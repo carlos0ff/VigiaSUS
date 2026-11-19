@@ -110,6 +110,20 @@ public class IbgeClient {
     }
 
     /**
+     * Metadados da malha de uma localidade: área territorial oficial e centroide.
+     *
+     * @param nivel  {@code municipios} ou {@code estados}
+     * @param codigo código IBGE da localidade
+     * @return array JSON com um objeto, cujo campo {@code area.dimensao} traz a área em km²
+     */
+    public JsonNode metadadosMalha(String nivel, int codigo) {
+        return restClient.get()
+                .uri("/api/v3/malhas/{nivel}/{codigo}/metadados", nivel, codigo)
+                .retrieve()
+                .body(JsonNode.class);
+    }
+
+    /**
      * Verifica se a API responde, sem processar o corpo completo.
      *
      * @return {@code true} se o endpoint de estados respondeu com conteúdo

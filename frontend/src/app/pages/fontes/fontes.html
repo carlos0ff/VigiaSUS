@@ -53,6 +53,48 @@
     </div>
   }
 
+  <!-- Rede nacional Fiorilli -->
+  @if (redeFiorilli(); as rede) {
+    <section class="p-4 rounded-xl mb-6" style="background: var(--surface); border: 1px solid var(--border);">
+      <h2 class="text-lg font-semibold mb-2" style="color: var(--text);">Fiorilli no Brasil · inclui CEGEP</h2>
+      <p class="text-sm mb-2" style="color: var(--text-muted);">{{ rede.totalPortais }} portais cadastrados · {{ rede.portaisColetados }} com coleta concluída</p>
+      <p class="text-xs mb-3" style="color: var(--text-muted);">{{ rede.limite }}</p>
+      @if (rede.nacional; as nacional) {
+        <p class="text-sm mb-3" style="color: var(--text);">Brasil inteiro via PNCP: {{ nacional.statusRotulo }} · {{ formatarNumero(nacional.registrosProcessados) }} contratos coletados · publicações dos últimos 7 dias</p>
+      }
+      <div class="flex flex-wrap items-center gap-3 mb-3">
+        <button (click)="sincronizarRede()" [disabled]="sincronizandoRede() || rede.fila.aguardando > 0 || rede.fila.em_execucao > 0" class="px-3 py-2 rounded-lg text-xs" style="background: var(--accent-glow); color: var(--accent);">Sincronizar rede Fiorilli</button>
+        <button (click)="atualizarRede()" class="px-3 py-2 rounded-lg text-xs" style="background: var(--surface-3); color: var(--text);">Atualizar cobertura</button>
+        <span class="text-xs" style="color: var(--text-muted);">Fila: {{ rede.fila.aguardando }} aguardando · {{ rede.fila.em_execucao }} em execução · {{ rede.fila.falhas }} com falha</span>
+      </div>
+      @if (mensagemRede()) { <p role="status" class="text-xs mb-3" style="color: var(--text);">{{ mensagemRede() }}</p> }
+      <details>
+        <summary class="text-sm cursor-pointer" style="color: var(--accent);">Ver cobertura por portal e estado</summary>
+        <label class="block text-xs mt-3" style="color: var(--text-muted);">Estado
+          <select [ngModel]="ufRede()" (ngModelChange)="ufRede.set($event)" class="ml-2 p-2 rounded" style="background: var(--surface-3); color: var(--text);">
+            <option value="">Todos os estados localizados</option>
+            @for (uf of ufsRede(); track uf) { <option [value]="uf">{{ uf }}</option> }
+          </select>
+        </label>
+        <div class="overflow-auto max-h-96 mt-3">
+          <table class="w-full text-xs" style="color: var(--text);">
+            <thead><tr><th class="text-left p-2">Portal</th><th class="text-left p-2">UF</th><th class="text-left p-2">Coletas</th><th class="text-left p-2">Referência</th></tr></thead>
+            <tbody>
+              @for (portal of portaisRede(); track portal.id) {
+                <tr style="border-top: 1px solid var(--border);">
+                  <td class="p-2">{{ portal.nome }}<br><span style="color: var(--text-muted);">{{ portal.provedor }}</span></td>
+                  <td class="p-2">{{ portal.uf || 'Não identificada' }}</td>
+                  <td class="p-2">@for (fonte of portal.fontes; track fonte.codigo) { <p>{{ fonte.codigo.endsWith('licitacoes') ? 'Licitações' : 'Contratos' }}: {{ fonte.statusRotulo }} · {{ formatarNumero(fonte.registrosProcessados) }}</p> }</td>
+                  <td class="p-2"><a [href]="portal.diretorio" target="_blank" rel="noopener" style="color: var(--accent);">Origem do endereço</a></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  }
+
   <!-- Busca -->
   <div class="relative mb-3">
     <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none">
@@ -230,6 +272,46 @@
                   }
                 }
               </div>
+
+              <!-- Acervo oficial -->
+              @if (temAcervo(f.codigo)) {
+                <section class="mb-4 p-3 rounded-lg" style="border: 1px solid var(--border);">
+                  <div class="flex flex-wrap items-center gap-3 mb-2">
+                    <p class="text-sm" style="color: var(--text);">Registros da fonte</p>
+                    <button (click)="carregarRegistros(f.codigo)" [disabled]="carregandoRegistros()"
+                            class="px-3 py-1.5 rounded-lg text-xs" style="background: var(--surface-3); color: var(--accent);">
+                      {{ carregandoRegistros() ? 'Carregando...' : 'Ver registros importados' }}
+                    </button>
+                  </div>
+                  <p class="text-xs mb-3" style="color: var(--text-muted);">
+                    Campos originais da publicação. Valores de contratos não representam pagamentos.
+                    {{ f.codigo === 'fiorilli-pncp-brasil' ? 'Recorte: últimos 7 dias de publicação, Brasil inteiro, publicador Fiorilli Software.' : (f.codigo.startsWith('cegep-') || f.codigo.startsWith('fiorilli-')) ? 'Recorte: último exercício encerrado, todas as entidades desta instalação.' : 'Recorte: ano corrente. Unidades e série estão na descrição da fonte.' }}
+                  </p>
+                  @if (erroRegistros()) { <p role="alert" class="text-xs" style="color: #f87171;">{{ erroRegistros() }}</p> }
+                  @if (registros(); as pagina) {
+                    <p class="text-xs mb-2" style="color: var(--text-muted);">{{ formatarNumero(pagina.total) }} registros no acervo</p>
+                    @if (!pagina.total) { <p class="text-xs" style="color: var(--text-muted);">Nenhum registro coletado. Sincronize a fonte e consulte o histórico.</p> }
+                    @for (registro of pagina.registros; track registro.chave) {
+                      <details class="py-2" style="border-top: 1px solid var(--border);">
+                        <summary class="text-xs cursor-pointer" style="color: var(--text);">
+                          {{ registro.dados['CONTRATONUM'] || registro.dados['numeroContratoEmpenho'] || registro.dados['PROCLIC'] || registro.dados['data'] || registro.chave }}
+                          {{ localidadeRegistro(registro.dados) }} · {{ registro.dados['FORNECEDOR'] || registro.dados['nomeRazaoSocialFornecedor'] || registro.dados['DISCR'] || registro.dados['valor'] || '' }}
+                        </summary>
+                        <p class="text-xs my-2" style="color: var(--text-muted);">Coletado em {{ formatarData(registro.coletadoEm) }} · <a [href]="origemRegistro(registro)" target="_blank" rel="noopener" style="color: var(--accent);">Consultar origem</a></p>
+                        <p class="text-xs break-all" style="color: var(--text-muted);">SHA-256 da coleta: {{ registro.sha256 }}</p>
+                        <pre class="text-xs mt-2 overflow-auto max-h-80" style="color: var(--text-dim); white-space: pre-wrap; overflow-wrap: anywhere;">{{ registro.dados | json }}</pre>
+                      </details>
+                    }
+                    @if (pagina.total > 20) {
+                      <div class="flex items-center gap-3 mt-3 text-xs" style="color: var(--text);">
+                        <button (click)="carregarRegistros(f.codigo, pagina.pagina - 1)" [disabled]="pagina.pagina === 1 || carregandoRegistros()">Anterior</button>
+                        <span>Página {{ pagina.pagina }}</span>
+                        <button (click)="carregarRegistros(f.codigo, pagina.pagina + 1)" [disabled]="pagina.pagina * 20 >= pagina.total || carregandoRegistros()">Próxima</button>
+                      </div>
+                    }
+                  }
+                </section>
+              }
 
               <!-- Histórico -->
               <p class="text-xs mb-2" style="color: var(--text-muted);">Histórico de sincronizações</p>

@@ -72,7 +72,14 @@ class CatalogoRegrasTest {
             TipoRegra tipo = TipoRegra.valueOf(c[2].trim());
             String alvo = c[3].trim();
 
-            if (tipo.avaliaIndicador()) {
+            if (tipo == TipoRegra.RAZAO_ENTRE_INDICADORES) {
+                String[] partes = alvo.split("/", 2);
+                assertEquals(2, partes.length, "Regra " + c[0] + " de razão sem numerador/denominador: " + alvo);
+                for (String parte : partes) {
+                    assertTrue(indicadores.contains(parte.trim()),
+                            "Regra " + c[0] + " aponta para o indicador inexistente " + parte);
+                }
+            } else if (tipo.avaliaIndicador()) {
                 assertTrue(indicadores.contains(alvo),
                         "Regra " + c[0] + " aponta para o indicador inexistente " + alvo);
             } else {

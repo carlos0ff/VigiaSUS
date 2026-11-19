@@ -59,7 +59,10 @@ public record AlertaResponse(
         boolean baseadoEmPreliminar,
         String observacao,
         Instant criadoEm,
-        Instant atualizadoEm) {
+        Instant atualizadoEm,
+        String regraTipo,
+        String regraTipoRotulo,
+        Procedencia procedencia) {
 
     /**
      * Converte a entidade persistida na projeção exposta pela API.
@@ -67,7 +70,8 @@ public record AlertaResponse(
      * @param alerta alerta gerado
      * @return projeção correspondente
      */
-    public static AlertaResponse de(AlertaMonitoramento alerta) {
+    public static AlertaResponse de(AlertaMonitoramento alerta, com.saude.vigisus.domain.fonte.FonteDados fonte) 
+    {
         return new AlertaResponse(
                 alerta.getId(),
                 alerta.getRegra().getCodigo(),
@@ -91,6 +95,9 @@ public record AlertaResponse(
                 alerta.isBaseadoEmPreliminar(),
                 alerta.getObservacao(),
                 alerta.getCriadoEm(),
-                alerta.getAtualizadoEm());
+                alerta.getAtualizadoEm(),
+                alerta.getRegra().getTipo().name(),
+                alerta.getRegra().getTipo().getRotulo(),
+                Procedencia.de(alerta, fonte));
     }
 }

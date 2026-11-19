@@ -1,9 +1,12 @@
+import { JsonPipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   CatalogoResumo,
   Fonte,
   FonteService,
+  PaginaRegistrosFonte,
+  CoberturaFiorilli,
   Sincronizacao,
   StatusFonte,
 } from '../../services/fonte.service';
@@ -23,11 +26,69 @@ interface FiltroStatus {
  */
 @Component({
   selector: 'app-fontes',
-  imports: [FormsModule],
+  imports: [FormsModule, JsonPipe],
   templateUrl: './fontes.html',
 })
 export class FontesComponent implements OnInit {
   private fonteService = inject(FonteService);
+
+  redeFiorilli = signal<CoberturaFiorilli | null>(null);
+  sincronizandoRede = signal(false);
+  mensagemRede = signal('');
+  ufRede = signal('');
+  ufsRede = computed(() => [...new Set(this.redeFiorilli()?.portais.map(p => p.uf).filter(Boolean) || [])].sort());
+  portaisRede = computed(() => (this.redeFiorilli()?.portais || []).filter(p => !this.ufRede() || p.uf === this.ufRede()));
+  atualizarRede(): void {
+    this.fonteService.coberturaFiorilli().subscribe(rede => this.redeFiorilli.set(rede));
+    this.carregar();
+  }
+  sincronizarRede(): void {
+    this.sincronizandoRede.set(true);
+    this.mensagemRede.set('');
+    this.fonteService.sincronizarFiorilli().subscribe({
+      next: resposta => {
+        this.sincronizandoRede.set(false);
+        this.mensagemRede.set(`${resposta.fontesEnfileiradas} fontes enfileiradas. A coleta continua em segundo plano. Atualize a cobertura para acompanhar.`);
+        this.atualizarRede();
+      },
+      error: () => {
+        this.sincronizandoRede.set(false);
+        this.mensagemRede.set('Não foi possível iniciar a coleta da rede. Tente novamente.');
+      },
+    });
+  }
+
+  registros = signal<PaginaRegistrosFonte | null>(null);
+  carregandoRegistros = signal(false);
+  erroRegistros = signal('');
+  origemRegistro(registro: PaginaRegistrosFonte['registros'][number]): string {
+    const id = String(registro.dados['numeroControlePNCP'] || '');
+    const pncp = /^(\d{14})-2-(\d+)\/(\d{4})$/.exec(id);
+    return pncp ? `https://pncp.gov.br/app/contratos/${pncp[1]}/${pncp[3]}/${Number(pncp[2])}` : registro.origem;
+  }
+  localidadeRegistro(dados: Record<string, unknown>): string {
+    const unidade = dados['unidadeOrgao'] as { municipioNome?: string; ufSigla?: string } | undefined;
+    return [unidade?.municipioNome, unidade?.ufSigla].filter(Boolean).join(' / ');
+  }
+  temAcervo(codigo: string): boolean {
+    return /^(?:cegep|fiorilli)-.*(?:contratos|licitacoes)$/.test(codigo) || ['fiorilli-pncp-brasil', 'bcb-cambio', 'bcb-juros', 'bcb-indices'].includes(codigo);
+  }
+  carregarRegistros(codigo: string, pagina = 1): void {
+    this.carregandoRegistros.set(true);
+    this.erroRegistros.set('');
+    this.fonteService.registros(codigo, pagina).subscribe({
+      next: dados => {
+        if (this.fonteAberta() !== codigo) return;
+        this.registros.set(dados);
+        this.carregandoRegistros.set(false);
+      },
+      error: () => {
+        if (this.fonteAberta() !== codigo) return;
+        this.carregandoRegistros.set(false);
+        this.erroRegistros.set('Não foi possível carregar os registros. Tente novamente.');
+      },
+    });
+  }
 
   fontes = signal<Fonte[]>([]);
   resumo = signal<CatalogoResumo | null>(null);
@@ -75,6 +136,7 @@ export class FontesComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.fonteService.coberturaFiorilli().subscribe(rede => this.redeFiorilli.set(rede));
     this.carregar();
   }
 
@@ -101,6 +163,9 @@ export class FontesComponent implements OnInit {
       return;
     }
 
+    this.registros.set(null);
+    this.erroRegistros.set('');
+    this.carregandoRegistros.set(false);
     this.fonteAberta.set(fonte.codigo);
     this.recarregarHistorico(fonte.codigo);
   }

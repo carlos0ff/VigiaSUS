@@ -113,6 +113,8 @@ class FonteServiceDuble {
   teste: TesteConexao = { conectado: true, mensagem: 'Origem respondeu normalmente.' };
   falharEscrita = false;
 
+  coberturaFiorilli() { return of(null); }
+
   listar() {
     return of(this.fontes);
   }

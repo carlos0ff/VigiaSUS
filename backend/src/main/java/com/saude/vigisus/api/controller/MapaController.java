@@ -2,6 +2,7 @@ package com.saude.vigisus.api.controller;
 
 import com.saude.vigisus.service.mapa.MalhaGeografica;
 import com.saude.vigisus.service.mapa.MapaService;
+import com.saude.vigisus.service.mapa.PerfilTerritorialService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,12 +23,16 @@ import java.util.Map;
 @RequestMapping("/api/mapa")
 public class MapaController {
 
+    /** @var malha */
     private final MalhaGeografica malha;
     private final MapaService mapa;
+    private final PerfilTerritorialService perfil;
 
-    public MapaController(MalhaGeografica malha, MapaService mapa) {
+    public MapaController(MalhaGeografica malha, MapaService mapa, PerfilTerritorialService perfil)
+    {
         this.malha = malha;
         this.mapa = mapa;
+        this.perfil = perfil;
     }
 
     /**
@@ -73,7 +78,8 @@ public class MapaController {
      * @return os dados, ou 404 se a camada não existir
      */
     @GetMapping("/camadas/{codigo}")
-    public ResponseEntity<MapaService.DadosCamada> camada(@PathVariable String codigo) {
+    public ResponseEntity<MapaService.DadosCamada> camada(@PathVariable String codigo) 
+    {
         return mapa.dados(codigo).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
@@ -84,8 +90,51 @@ public class MapaController {
      * @return o painel, ou 404 se o município não estiver na base territorial
      */
     @GetMapping("/municipios/{codigo}")
-    public ResponseEntity<MapaService.PainelMunicipio> municipio(@PathVariable Integer codigo) {
+    public ResponseEntity<MapaService.PainelMunicipio> municipio(@PathVariable Integer codigo) 
+    {
         return mapa.municipio(codigo).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
+
+    /**
+     * Painel de um estado: soma dos municípios dele.
+     *
+     * @param codigo código IBGE de 2 dígitos
+     * @return o painel, ou 404 se a UF não estiver na base territorial
+     */
+    @GetMapping("/ufs/{codigo}")
+    public ResponseEntity<MapaService.PainelUf> uf(@PathVariable Integer codigo)
+    {
+        return mapa.uf(codigo).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
+
+    /**
+     * Área, densidade, porte e região de saúde, consultados nas fontes oficiais.
+     *
+     * @param codigo código IBGE de 7 (município) ou 2 (UF) dígitos
+     * @return o perfil, ou 404 se a localidade não estiver na base territorial
+     */
+    @GetMapping("/perfil/{codigo}")
+    public ResponseEntity<PerfilTerritorialService.Perfil> perfil(@PathVariable Integer codigo)
+    {
+        return perfil.perfil(codigo).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
+
+    /**
+     * Estabelecimentos ativos de um indicador do CNES num município, lidos agora da API do CNES.
+     *
+     * @param codigo    código IBGE de 7 dígitos
+     * @param indicador código do indicador (ex.: {@code caps})
+     * @return a lista; 404 se município ou indicador não existirem; 502 se o CNES falhar
+     */
+    @GetMapping("/municipios/{codigo}/estabelecimentos")
+    public ResponseEntity<?> estabelecimentos(@PathVariable Integer codigo, @RequestParam String indicador)
+    {
+        try {
+            return perfil.estabelecimentos(codigo, indicador).<ResponseEntity<?>>map(ResponseEntity::ok)
+                    .orElse(ResponseEntity.notFound().build());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(502).body(Map.of("erro", e.getMessage()));
+        }
     }
 
     /**

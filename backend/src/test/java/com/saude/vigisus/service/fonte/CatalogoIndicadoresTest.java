@@ -129,7 +129,7 @@ class CatalogoIndicadoresTest {
         for (String linha : linhas(INDICADORES)) {
             String[] c = linha.split(";", -1);
             if (!c[2].trim().equals("siconfi")) continue;
-            assertTrue(c[7].trim().matches("coluna=Despesas (Empenhadas|Liquidadas|Pagas)"),
+            assertTrue(c[7].trim().matches("(anexo=DCA-Anexo I-[CE]\\|)?(conta=[^|=;]+\\|)?coluna=(Despesas (Empenhadas|Liquidadas|Pagas)|Receitas Brutas Realizadas)"),
                     "Indicador " + c[0] + " do SICONFI com coluna inválida: " + c[7]);
         }
     }

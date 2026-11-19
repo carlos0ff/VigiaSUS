@@ -110,6 +110,103 @@ public class CnesEstabelecimentosClient {
         }
     }
 
+    /**
+     * Ficha resumida de um estabelecimento, para listagem na interface.
+     *
+     * <p>Telefone e e-mail ficam de fora de propósito: muitas unidades pequenas
+     * registram contatos pessoais do responsável, e a listagem não precisa deles.</p>
+     *
+     * @param codigoCnes       código do estabelecimento
+     * @param nomeFantasia     nome fantasia
+     * @param razaoSocial      razão social
+     * @param bairro           bairro declarado
+     * @param endereco         logradouro e número
+     * @param cep              CEP
+     * @param esfera           esfera administrativa (municipal, estadual, privada…)
+     * @param atendeSus        se declara atendimento ambulatorial SUS ({@code SIM}/{@code NAO})
+     * @param turno            turno de atendimento
+     * @param codigoTipoUnidade tipo de unidade no CNES
+     * @param desabilitado     se há motivo de desabilitação registrado
+     * @param dataAtualizacao  última atualização do registro no CNES
+     */
+    public record FichaEstabelecimento(String codigoCnes, String nomeFantasia, String razaoSocial, String bairro,
+                                       String endereco, String cep, String esfera, String atendeSus, String turno,
+                                       int codigoTipoUnidade, boolean desabilitado, String dataAtualizacao) {
+    }
+
+    /**
+     * Uma página do cadastro de um tipo de unidade num município.
+     *
+     * @param tipoUnidade     código do tipo de unidade
+     * @param codigoMunicipio código IBGE de 6 dígitos, como o CNES o usa
+     * @param offset          deslocamento, em registros
+     * @return fichas da página; lista vazia marca o fim
+     */
+    public List<FichaEstabelecimento> paginaMunicipio(int tipoUnidade, int codigoMunicipio, int offset) {
+        RestClientException ultimaFalha = null;
+        for (int tentativa = 1; tentativa <= TENTATIVAS; tentativa++) {
+            try {
+                JsonNode resposta = restClient.get()
+                        .uri("/cnes/estabelecimentos?codigo_tipo_unidade={tipo}&codigo_municipio={municipio}&limit={limite}&offset={offset}",
+                                tipoUnidade, codigoMunicipio, TAMANHO_PAGINA, offset)
+                        .retrieve()
+                        .body(JsonNode.class);
+                List<FichaEstabelecimento> lista = new ArrayList<>();
+                if (resposta == null) return lista;
+                for (JsonNode e : resposta.path("estabelecimentos")) {
+                    String motivo = texto(e, "codigo_motivo_desabilitacao_estabelecimento");
+                    String logradouro = texto(e, "endereco_estabelecimento");
+                    String numero = texto(e, "numero_estabelecimento");
+                    lista.add(new FichaEstabelecimento(
+                            e.path("codigo_cnes").asText(),
+                            texto(e, "nome_fantasia"),
+                            texto(e, "nome_razao_social"),
+                            texto(e, "bairro_estabelecimento"),
+                            logradouro == null ? null : numero == null ? logradouro : logradouro + ", " + numero,
+                            texto(e, "codigo_cep_estabelecimento"),
+                            texto(e, "descricao_esfera_administrativa"),
+                            texto(e, "estabelecimento_faz_atendimento_ambulatorial_sus"),
+                            texto(e, "descricao_turno_atendimento"),
+                            e.path("codigo_tipo_unidade").asInt(),
+                            motivo != null,
+                            texto(e, "data_atualizacao")));
+                }
+                return lista;
+            } catch (RestClientException e) {
+                ultimaFalha = e;
+                if (tentativa < TENTATIVAS) dormir(ESPERA_INICIAL_MS << (tentativa - 1));
+            }
+        }
+        throw new IllegalStateException(String.format(
+                "Página do CNES falhou após %d tentativas (tipo %d, município %d, offset %d): %s",
+                TENTATIVAS, tipoUnidade, codigoMunicipio, offset,
+                ultimaFalha != null ? ultimaFalha.getMessage() : "sem detalhe"));
+    }
+
+    /**
+     * Região e macrorregião de saúde de um município, segundo o Ministério da Saúde.
+     *
+     * @param codigoMunicipio código IBGE de 6 dígitos
+     * @return o registro da API, ou {@code null} se o município não constar
+     */
+    public JsonNode regiaoSaude(int codigoMunicipio) {
+        JsonNode resposta = restClient.get()
+                .uri("/macrorregiao-e-regiao-de-saude/municipio?codigo_municipio={municipio}&limit=1&offset=0",
+                        codigoMunicipio)
+                .retrieve()
+                .body(JsonNode.class);
+        JsonNode lista = resposta == null ? null : resposta.path("macrorregiao_regiao_saude_municipios");
+        return lista == null || !lista.isArray() || lista.isEmpty() ? null : lista.get(0);
+    }
+
+    /** Texto do campo, ou nulo quando ausente, vazio ou a palavra "null". */
+    private static String texto(JsonNode no, String campo) {
+        JsonNode v = no.path(campo);
+        if (v.isMissingNode() || v.isNull()) return null;
+        String t = v.asText("").trim();
+        return t.isEmpty() || "null".equalsIgnoreCase(t) ? null : t;
+    }
+
     private List<Estabelecimento> converter(JsonNode resposta) {
         List<Estabelecimento> lista = new ArrayList<>();
         if (resposta == null) return lista;

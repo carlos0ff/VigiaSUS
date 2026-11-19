@@ -124,6 +124,8 @@ public class AvaliadorRegras {
             return switch (regra.getTipo()) {
                 case VARIACAO_PERCENTUAL -> avaliarVariacao(regra, existentes, localidades);
                 case LIMIAR_ABSOLUTO -> avaliarLimiar(regra, existentes, localidades);
+                case RAZAO_ENTRE_INDICADORES -> avaliarRazao(regra, existentes, localidades);
+                case DESVIO_DOS_PARES -> avaliarDesvioDosPares(regra, existentes, localidades);
                 case FALHA_INGESTAO -> avaliarFalhaIngestao(regra, existentes);
                 case DADOS_DESATUALIZADOS -> avaliarAtraso(regra, existentes);
             };
@@ -233,6 +235,179 @@ public class AvaliadorRegras {
 
         alertaRepository.saveAll(novos);
         return new ResultadoAvaliacao(1, novos.size(), repetidos, avaliadas);
+    }
+
+    /**
+     * Compara dois indicadores da mesma localidade no mesmo período.
+     *
+     * <p>É o cruzamento básico de auditoria: o que entrou contra o que foi
+     * aplicado, o que foi reservado contra o que foi entregue. O valor
+     * observado é o numerador como percentual do denominador.</p>
+     */
+    private ResultadoAvaliacao avaliarRazao(RegraAlerta regra, Set<String> existentes,
+                                            Map<Integer, Localidade> localidades) {
+        Indicador numerador = exigirIndicador(regra);
+        Indicador denominador = regra.getIndicadorComparacao();
+        if (denominador == null) {
+            throw new IllegalStateException("Regra " + regra.getCodigo() + " de razão sem indicador de comparação.");
+        }
+        Map<Integer, List<ValorIndicador>> numeradores = valoresPorLocalidade(regra, numerador);
+        Map<Integer, List<ValorIndicador>> denominadores = valoresPorLocalidade(regra, denominador);
+
+        List<AlertaMonitoramento> novos = new ArrayList<>();
+        int repetidos = 0;
+        int avaliadas = 0;
+
+        for (Map.Entry<Integer, List<ValorIndicador>> entrada : numeradores.entrySet()) {
+            List<ValorIndicador> serie = entrada.getValue();
+            if (serie.isEmpty()) continue;
+            ValorIndicador atual = serie.get(serie.size() - 1);
+
+            // Só compara valores do mesmo período: misturar exercícios criaria achado falso.
+            ValorIndicador base = denominadores.getOrDefault(entrada.getKey(), List.of()).stream()
+                    .filter(v -> v.getPeriodo().equals(atual.getPeriodo())).findFirst().orElse(null);
+            if (base == null || base.getValor().signum() <= 0) continue;
+
+            Localidade localidade = localidades.get(entrada.getKey());
+            if (!passaNoCorteDePopulacao(regra, localidade)) continue;
+
+            BigDecimal razao = atual.getValor().multiply(BigDecimal.valueOf(100))
+                    .divide(base.getValor(), ESCALA_VARIACAO, RoundingMode.HALF_UP);
+            avaliadas++;
+            if (!dispara(regra, razao)) continue;
+
+            String chave = chave(regra, entrada.getKey(), atual.getPeriodo());
+            if (!existentes.add(chave)) {
+                repetidos++;
+                continue;
+            }
+            if (novos.size() >= MAX_ALERTAS_POR_REGRA) {
+                log.warn("Regra {} atingiu o teto de {} alertas por rodada; revise o limiar.",
+                        regra.getCodigo(), MAX_ALERTAS_POR_REGRA);
+                break;
+            }
+
+            String nome = nomeDe(localidade, entrada.getKey());
+            novos.add(montarAlertaDeAnalise(regra, numerador, localidade, entrada.getKey(), atual, razao,
+                    base.getValor(), chave,
+                    String.format("%s: %s equivale a %s%% de %s", nome, numerador.getNome(), formatar(razao),
+                            denominador.getNome()),
+                    String.format("Em %s, %s declarou %s em \"%s\" e %s em \"%s\": o primeiro equivale a %s%% do "
+                                    + "segundo. A regra \"%s\" sinaliza razões %s %s%%. Os dois valores são declarados "
+                                    + "pelo próprio município. Este é um sinal para investigação, não a confirmação "
+                                    + "de um evento.",
+                            atual.getPeriodo(), nome, formatar(atual.getValor()), numerador.getNome(),
+                            formatar(base.getValor()), denominador.getNome(), formatar(razao), regra.getNome(),
+                            regra.getComparador().getRotulo(), formatarLimiar(regra.getLimiar()))));
+        }
+
+        alertaRepository.saveAll(novos);
+        return new ResultadoAvaliacao(1, novos.size(), repetidos, avaliadas);
+    }
+
+    /**
+     * Mede quanto cada município se afasta dos municípios do mesmo estado.
+     *
+     * <p>O valor observado é o número de desvios robustos em relação à mediana
+     * do estado, no período mais recente do indicador — ver {@link AnalisePares}.</p>
+     */
+    private ResultadoAvaliacao avaliarDesvioDosPares(RegraAlerta regra, Set<String> existentes,
+                                                     Map<Integer, Localidade> localidades) {
+        Indicador indicador = exigirIndicador(regra);
+        List<ValorIndicador> valores = valorRepository.findByIndicador(indicador).stream()
+                .filter(v -> regra.isIncluirPreliminares() || !ehPreliminar(v)).toList();
+        String periodo = valores.stream().map(ValorIndicador::getPeriodo).max(String::compareTo).orElse(null);
+        if (periodo == null) return new ResultadoAvaliacao(1, 0, 0, 0);
+
+        // Valor de comparação de cada município, agrupado por UF.
+        Map<String, Map<ValorIndicador, BigDecimal>> porUf = new HashMap<>();
+        for (ValorIndicador v : valores) {
+            if (!v.getPeriodo().equals(periodo)) continue;
+            Localidade localidade = localidades.get(v.getCodigoLocalidade());
+            if (localidade == null || localidade.getSiglaUf() == null) continue;
+            if (regra.getSiglaUf() != null && !regra.getSiglaUf().equals(localidade.getSiglaUf())) continue;
+            if (!passaNoCorteDePopulacao(regra, localidade)) continue;
+            BigDecimal comparado = valorDeAvaliacao(regra, v);
+            if (comparado == null) continue;
+            porUf.computeIfAbsent(localidade.getSiglaUf(), k -> new LinkedHashMap<>()).put(v, comparado);
+        }
+
+        List<AlertaMonitoramento> novos = new ArrayList<>();
+        int repetidos = 0;
+        int avaliadas = 0;
+
+        externo:
+        for (Map.Entry<String, Map<ValorIndicador, BigDecimal>> uf : porUf.entrySet()) {
+            AnalisePares.Referencia referencia = AnalisePares.referencia(uf.getValue().values());
+            if (referencia == null) continue; // poucos pares: não há o que chamar de típico
+
+            for (Map.Entry<ValorIndicador, BigDecimal> e : uf.getValue().entrySet()) {
+                BigDecimal desvio = AnalisePares.desvio(e.getValue(), referencia);
+                avaliadas++;
+                if (!dispara(regra, desvio)) continue;
+
+                ValorIndicador atual = e.getKey();
+                String chave = chave(regra, atual.getCodigoLocalidade(), atual.getPeriodo());
+                if (!existentes.add(chave)) {
+                    repetidos++;
+                    continue;
+                }
+                if (novos.size() >= MAX_ALERTAS_POR_REGRA) {
+                    log.warn("Regra {} atingiu o teto de {} alertas por rodada; revise o limiar.",
+                            regra.getCodigo(), MAX_ALERTAS_POR_REGRA);
+                    break externo;
+                }
+
+                Localidade localidade = localidades.get(atual.getCodigoLocalidade());
+                String nome = nomeDe(localidade, atual.getCodigoLocalidade());
+                String unidade = unidadeDe(regra, indicador);
+                novos.add(montarAlertaDeAnalise(regra, indicador, localidade, atual.getCodigoLocalidade(), atual,
+                        e.getValue(), referencia.mediana(), chave,
+                        String.format("%s: %s %s da mediana de %s", nome, indicador.getNome(),
+                                desvio.signum() > 0 ? "muito acima" : "muito abaixo", uf.getKey()),
+                        String.format("Em %s, %s registrou %s (%s) em \"%s\". A mediana dos %d municípios "
+                                        + "comparados em %s é %s: o valor está a %s desvios robustos dela. A regra "
+                                        + "\"%s\" sinaliza distâncias %s %s desvios. Valor fora do padrão não é "
+                                        + "irregularidade por si só — pode ser um hospital regional, um erro de "
+                                        + "classificação ou uma despesa pontual. É um sinal para investigação.",
+                                atual.getPeriodo(), nome, formatar(e.getValue()), unidade, indicador.getNome(),
+                                referencia.tamanho(), uf.getKey(), formatar(referencia.mediana()), formatar(desvio),
+                                regra.getNome(), regra.getComparador().getRotulo(),
+                                formatarLimiar(regra.getLimiar()))));
+            }
+        }
+
+        alertaRepository.saveAll(novos);
+        return new ResultadoAvaliacao(1, novos.size(), repetidos, avaliadas);
+    }
+
+    /** Alerta das regras de razão e de comparação com pares. */
+    private AlertaMonitoramento montarAlertaDeAnalise(
+            RegraAlerta regra, Indicador indicador, Localidade localidade, Integer codigoLocalidade,
+            ValorIndicador atual, BigDecimal observado, BigDecimal comparacao, String chave,
+            String titulo, String detalhe) {
+        boolean preliminar = ehPreliminar(atual);
+        Instant agora = Instant.now();
+        return AlertaMonitoramento.builder()
+                .regra(regra)
+                .chaveDeduplicacao(chave)
+                .severidade(regra.getSeveridade())
+                .situacao(SituacaoAlerta.ABERTO)
+                .titulo(titulo.length() > 250 ? titulo.substring(0, 250) : titulo)
+                .detalhe(detalhe + (preliminar
+                        ? " Atenção: o valor é preliminar e ainda pode ser revisado pela fonte." : ""))
+                .codigoIndicador(indicador.getCodigo())
+                .codigoFonte(indicador.getFonte().getCodigo())
+                .codigoLocalidade(codigoLocalidade)
+                .nomeLocalidade(nomeDe(localidade, codigoLocalidade))
+                .siglaUf(localidade != null ? localidade.getSiglaUf() : null)
+                .periodo(atual.getPeriodo())
+                .valorObservado(observado)
+                .valorComparacao(comparacao)
+                .baseadoEmPreliminar(preliminar)
+                .criadoEm(agora)
+                .atualizadoEm(agora)
+                .build();
     }
 
     // ─── Regras sobre a saúde da ingestão ───────────────────────────────────
