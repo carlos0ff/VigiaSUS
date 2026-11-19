@@ -96,7 +96,21 @@ public class ExecutorIngestao {
             return;
         }
 
-        registrarSucesso(execucaoId, resultado);
+        try {
+            registrarSucesso(execucaoId, resultado);
+        } catch (Exception e) {
+            // Sem isto, um erro ao gravar o desfecho deixava a execução "em
+            // andamento" para sempre, com os dados já importados e ninguém avisado.
+            log.error("Ingestão concluída, mas o registro do resultado falhou (execução {})", execucaoId, e);
+            registrarFalha(execucaoId, "A importação terminou e os dados foram gravados, mas o registro do "
+                    + "resultado falhou: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+        }
+    }
+
+    /** Corta o texto no tamanho da coluna que vai recebê-lo. */
+    static String limitar(String texto, int maximo) {
+        if (texto == null || texto.length() <= maximo) return texto;
+        return texto.substring(0, maximo - 1) + "…";
     }
 
     /** Consolida a execução bem-sucedida e avisa quem reage à ingestão. */
@@ -109,7 +123,7 @@ public class ExecutorIngestao {
             execucao.setRegistrosLidos(resultado.registrosLidos());
             execucao.setRegistrosPersistidos(resultado.registrosPersistidos());
             execucao.setRegistrosIgnorados(resultado.registrosIgnorados());
-            execucao.setPeriodoReferencia(resultado.periodoReferencia());
+            execucao.setPeriodoReferencia(limitar(resultado.periodoReferencia(), 60));
             execucao.setFinalizadoEm(Instant.now());
 
             fonte.setStatus(StatusFonte.ATIVA);
@@ -138,11 +152,11 @@ public class ExecutorIngestao {
             FonteDados fonte = execucao.getFonte();
 
             execucao.setStatus(StatusSincronizacao.FALHA);
-            execucao.setMensagemErro(mensagem);
+            execucao.setMensagemErro(limitar(mensagem, 2000));
             execucao.setFinalizadoEm(Instant.now());
 
             fonte.setStatus(StatusFonte.COM_FALHA);
-            fonte.setUltimaMensagemErro(mensagem);
+            fonte.setUltimaMensagemErro(limitar(mensagem, 1000));
             fonte.setAtualizadoEm(Instant.now());
 
             fonteRepository.save(fonte);

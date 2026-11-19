@@ -57,21 +57,18 @@ public class AppConfig implements WebMvcConfigurer {
      * @return cliente configurado com a URL base {@code transparencia.api.base-url}
      */
     @Bean
-    public RestClient transparenciaRestClient() {
+    public RestClient transparenciaRestClient() 
+    {
         return RestClient.builder().baseUrl(transparenciaBaseUrl).defaultHeader("Accept", "application/json").build();
     }
 
     /**
      * {@link RestClient} para a API de Certidões de Fornecedores do TCU.
-     *
      * @return cliente configurado com a URL base {@code tcu.api.base-url}
      */
     @Bean
     public RestClient tcuRestClient() {
-        return RestClient.builder()
-                .baseUrl(tcuBaseUrl)
-                .defaultHeader("Accept", "application/json")
-                .build();
+        return RestClient.builder().baseUrl(tcuBaseUrl).defaultHeader("Accept", "application/json").build();
     }
 
     /**
@@ -84,10 +81,7 @@ public class AppConfig implements WebMvcConfigurer {
      */
     @Bean
     public RestClient dadosAbertosRestClient() {
-        return RestClient.builder()
-                .baseUrl(dadosAbertosBaseUrl)
-                .defaultHeader("Accept", "application/json")
-                .build();
+        return RestClient.builder().baseUrl(dadosAbertosBaseUrl).defaultHeader("Accept", "application/json").build();
     }
 
     /**
@@ -118,6 +112,7 @@ public class AppConfig implements WebMvcConfigurer {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(15));
         factory.setReadTimeout(Duration.ofMinutes(2));
+        
         return factory;
     }
 

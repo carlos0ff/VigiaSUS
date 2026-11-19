@@ -44,15 +44,19 @@ public class CatalogoRegrasSeeder implements ApplicationRunner {
     private final RegraAlertaRepository regraRepository;
     private final IndicadorRepository indicadorRepository;
     private final FonteDadosRepository fonteRepository;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     /**
      * @param regraRepository     regras persistidas
      * @param indicadorRepository catálogo de indicadores, para resolver o alvo
      * @param fonteRepository     catálogo de fontes, para resolver o alvo
+     * @param jdbc                para ajustar a restrição de tipos da tabela
      */
     public CatalogoRegrasSeeder(RegraAlertaRepository regraRepository,
                                 IndicadorRepository indicadorRepository,
-                                FonteDadosRepository fonteRepository) {
+                                FonteDadosRepository fonteRepository,
+                                org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.regraRepository = regraRepository;
         this.indicadorRepository = indicadorRepository;
         this.fonteRepository = fonteRepository;
@@ -69,6 +73,11 @@ public class CatalogoRegrasSeeder implements ApplicationRunner {
         int inseridas = 0;
         int atualizadas = 0;
         int recusadas = 0;
+
+        // O Hibernate cria uma restrição com os valores do enum na primeira vez
+        // e não a atualiza depois. Sem removê-la, um tipo de regra novo é
+        // recusado pelo banco. A validação continua na aplicação, pelo enum.
+        jdbc.execute("alter table regras_alerta drop constraint if exists regras_alerta_tipo_check");
 
         for (String linha : lerLinhas()) {
             String[] c = linha.split(";", -1);
@@ -128,6 +137,23 @@ public class CatalogoRegrasSeeder implements ApplicationRunner {
      * @return {@code false} quando o alvo declarado não existe
      */
     private boolean vincularAlvo(RegraAlerta regra, TipoRegra tipo, String alvo, String codigo) {
+        regra.setIndicadorComparacao(null);
+        if (tipo == TipoRegra.RAZAO_ENTRE_INDICADORES) {
+            // Alvo no formato numerador/denominador.
+            String[] partes = alvo.split("/", 2);
+            var numerador = indicadorRepository.findByCodigo(partes[0].trim()).orElse(null);
+            var denominador = partes.length == 2
+                    ? indicadorRepository.findByCodigo(partes[1].trim()).orElse(null) : null;
+            if (numerador == null || denominador == null) {
+                log.warn("Regra {} recusada: a razão '{}' precisa de dois indicadores do catálogo, "
+                        + "no formato numerador/denominador.", codigo, alvo);
+                return false;
+            }
+            regra.setIndicador(numerador);
+            regra.setIndicadorComparacao(denominador);
+            regra.setFonte(null);
+            return true;
+        }
         if (tipo.avaliaIndicador()) {
             var indicador = indicadorRepository.findByCodigo(alvo).orElse(null);
             if (indicador == null) {

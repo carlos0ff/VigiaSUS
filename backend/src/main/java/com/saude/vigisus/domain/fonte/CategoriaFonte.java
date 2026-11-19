@@ -76,14 +76,16 @@ public enum CategoriaFonte {
 
     private final String rotulo;
 
-    CategoriaFonte(String rotulo) {
+    CategoriaFonte(String rotulo) 
+    {
         this.rotulo = rotulo;
     }
 
     /**
      * @return nome legível da categoria, usado na interface
      */
-    public String getRotulo() {
+    public String getRotulo() 
+    {
         return rotulo;
     }
 }

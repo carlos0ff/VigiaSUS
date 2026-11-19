@@ -58,22 +58,24 @@ public class BuscaController {
      */
     @GetMapping
     @Transactional(readOnly = true)
-    public Resultado buscar(@RequestParam(defaultValue = "") String q) {
+    public Resultado buscar(@RequestParam(defaultValue = "") String q) 
+    {
         String termo = normalizar(q);
+
         if (termo.length() < TAMANHO_MINIMO) {
             return new Resultado(q, List.of(), List.of(), List.of());
         }
 
         List<MunicipioEncontrado> municipios = filtrar(
                 localidadeRepository.findByTipoOrderByNomeAsc("MUNICIPIO"),
+
                 Localidade::getNome, termo).stream()
                 // Entre homônimos, o mais populoso primeiro: é o mais provável.
                 .sorted(Comparator.comparing((Localidade l) -> !normalizar(l.getNome()).startsWith(termo))
                         .thenComparing(l -> -(l.getPopulacao() != null ? l.getPopulacao() : 0L)))
                 .limit(LIMITE_POR_GRUPO)
                 .map(l -> new MunicipioEncontrado(l.getCodigoIbge(), l.getNome(), l.getSiglaUf(),
-                        l.getPopulacao(), l.getAnoPopulacao()))
-                .toList();
+                        l.getPopulacao(), l.getAnoPopulacao())).toList();
 
         List<FonteEncontrada> fontes = filtrar(fonteRepository.findAllByOrderByCategoriaAscNomeAsc(),
                 f -> f.getNome() + " " + f.getOrgao() + " " + (f.getDescricao() != null ? f.getDescricao() : ""),
@@ -99,8 +101,12 @@ public class BuscaController {
                 .toList();
     }
 
-    /** Remove acentos e caixa, para "São Paulo" e "sao paulo" casarem. */
-    static String normalizar(String texto) {
+    /**
+     *  Remove acentos e caixa, para "São Paulo" e "sao paulo" casarem. 
+     *  @param texto 
+    */
+    static String normalizar(String texto) 
+    {
         if (texto == null) return "";
         return Normalizer.normalize(texto, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
@@ -149,6 +155,8 @@ public class BuscaController {
      * @param nome      nome do indicador
      * @param fonteNome base de origem
      */
-    public record IndicadorEncontrado(String codigo, String nome, String fonteNome) {
+    public record IndicadorEncontrado(String codigo, String nome, String fonteNome) 
+    {
+        
     }
 }

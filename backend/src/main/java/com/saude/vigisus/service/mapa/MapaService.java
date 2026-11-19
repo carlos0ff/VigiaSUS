@@ -140,7 +140,26 @@ public class MapaService {
     public record PainelMunicipio(Integer codigoIbge, String nome, String siglaUf, String regiao,
                                   Long populacao, Integer anoPopulacao,
                                   List<ItemPainel> saude, List<ItemPainel> financeiro, List<ItemPainel> economia,
-                                  List<SinalPainel> sinais, List<CamadaPlanejada> indisponiveis) {
+                                  List<SinalPainel> sinais, List<CamadaPlanejada> indisponiveis,
+                                  FinancasLocalidade.Financas financas) {
+    }
+
+    /**
+     * Painel de um estado: soma dos municípios dele.
+     *
+     * @param codigoIbge     código IBGE de 2 dígitos
+     * @param nome           nome do estado
+     * @param siglaUf        sigla
+     * @param regiao         região
+     * @param populacao      soma da população dos municípios
+     * @param municipios     quantos municípios o estado tem
+     * @param financas       despesa total e em saúde declaradas pelos municípios
+     * @param saude          unidades de saúde somadas, no período mais recente
+     * @param sinaisAbertos  sinais ainda abertos em municípios do estado
+     */
+    public record PainelUf(Integer codigoIbge, String nome, String siglaUf, String regiao, Long populacao,
+                           int municipios, FinancasLocalidade.Financas financas, List<ItemPainel> saude,
+                           long sinaisAbertos) {
     }
 
     /**
@@ -179,7 +198,9 @@ public class MapaService {
      * @param codigoFonte fonte do catálogo que a alimentaria
      * @param motivo      por que ainda não está disponível
      */
-    public record CamadaPlanejada(String codigo, String nome, String categoria, String codigoFonte, String motivo) {
+    public record CamadaPlanejada(String codigo, String nome, String categoria, String codigoFonte, String motivo)
+    {
+
     }
 
     // ─── Operações ──────────────────────────────────────────────────────────
@@ -196,10 +217,12 @@ public class MapaService {
                     || !"MUNICIPIO".equals(indicador.getNivelTerritorial().name())) continue;
             lista.add(camadaDe(indicador));
         }
+
         lista.add(camadaPopulacao());
 
         Map<String, FonteDados> fontes = fonteRepository.findAll().stream()
                 .collect(Collectors.toMap(FonteDados::getCodigo, Function.identity()));
+                
         for (CamadaPlanejada p : PLANEJADAS) {
             FonteDados fonte = fontes.get(p.codigoFonte());
             lista.add(new Camada(p.codigo(), p.nome(), p.categoria(), false, p.motivo(),
@@ -292,6 +315,9 @@ public class MapaService {
                     indicador.getFonte().getNome() + " (" + indicador.getFonte().getOrgao() + ")",
                     indicador.getFonte().getUltimaSincronizacao());
 
+            // Os valores do SICONFI vão para o bloco de finanças, que os organiza por exercício.
+            if (FinancasLocalidade.INDICADORES.contains(indicador.getCodigo())) continue;
+
             switch (categoriaDe(indicador.getFonte())) {
                 case "Unidades de saúde" -> saude.add(item);
                 case "Financeiro" -> financeiro.add(item);
@@ -305,7 +331,105 @@ public class MapaService {
                 .toList();
 
         return Optional.of(new PainelMunicipio(m.getCodigoIbge(), m.getNome(), m.getSiglaUf(), m.getRegiao(),
-                m.getPopulacao(), m.getAnoPopulacao(), saude, financeiro, economia, sinais, PLANEJADAS));
+                m.getPopulacao(), m.getAnoPopulacao(), saude, financeiro, economia, sinais, PLANEJADAS,
+                financas(List.of(m), false)));
+    }
+
+    /**
+     * Painel de um estado, somando os municípios dele.
+     *
+     * @param codigoUf código IBGE de 2 dígitos
+     * @return o painel, ou vazio se a UF não estiver na base territorial
+     */
+    @Transactional(readOnly = true)
+    public Optional<PainelUf> uf(Integer codigoUf) {
+        Optional<Localidade> encontrada = localidadeRepository.findById(codigoUf);
+        if (encontrada.isEmpty() || !"UF".equals(encontrada.get().getTipo())) return Optional.empty();
+        Localidade uf = encontrada.get();
+
+        List<Localidade> municipios = localidadeRepository
+                .findByTipoAndSiglaUfOrderByNomeAsc("MUNICIPIO", uf.getSiglaUf());
+        Long populacao = municipios.stream().map(Localidade::getPopulacao).filter(Objects::nonNull)
+                .reduce(Long::sum).orElse(null);
+        Set<Integer> codigos = municipios.stream().map(Localidade::getCodigoIbge).collect(Collectors.toSet());
+
+        // Unidades de saúde: soma do período mais recente de cada indicador do CNES.
+        List<ItemPainel> saude = new ArrayList<>();
+        List<Indicador> cnes = indicadorRepository.findAllByOrderByNomeAsc().stream()
+                .filter(i -> categoriaDe(i.getFonte()).equals("Unidades de saúde")).toList();
+        if (!cnes.isEmpty() && !codigos.isEmpty()) {
+            Map<Indicador, List<ValorIndicador>> porIndicador = valorRepository
+                    .deIndicadoresELocalidades(cnes, codigos).stream()
+                    .collect(Collectors.groupingBy(ValorIndicador::getIndicador));
+            for (Indicador indicador : cnes) {
+                List<ValorIndicador> valores = porIndicador.getOrDefault(indicador, List.of());
+                if (valores.isEmpty()) continue;
+                String ultimo = valores.stream().map(ValorIndicador::getPeriodo).max(String::compareTo).orElseThrow();
+                List<ValorIndicador> doPeriodo = valores.stream().filter(v -> v.getPeriodo().equals(ultimo)).toList();
+                BigDecimal soma = doPeriodo.stream().map(ValorIndicador::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
+                Long pop = doPeriodo.stream().map(ValorIndicador::getDenominadorPopulacional).filter(Objects::nonNull)
+                        .reduce(Long::sum).orElse(null);
+                saude.add(new ItemPainel(indicador.getCodigo(), indicador.getNome(), soma, indicador.getUnidade(),
+                        indicador.isAdmitePerCapita()
+                                ? TaxaPerCapita.calcular(soma, pop, indicador.getFatorEfetivo()) : null,
+                        indicador.getUnidadePerCapita(), ultimo,
+                        doPeriodo.stream().anyMatch(v -> v.getSituacao() == SituacaoValor.PRELIMINAR),
+                        indicador.getFonte().getNome() + " (" + indicador.getFonte().getOrgao() + ")",
+                        indicador.getFonte().getUltimaSincronizacao()));
+            }
+        }
+
+        long sinais = alertaRepository.buscar(SituacaoAlerta.ABERTO, null, uf.getSiglaUf(), null, null, null,
+                org.springframework.data.domain.PageRequest.of(0, 1)).getTotalElements();
+
+        return Optional.of(new PainelUf(uf.getCodigoIbge(), uf.getNome(), uf.getSiglaUf(), uf.getRegiao(),
+                populacao, municipios.size(), financas(municipios, true), saude, sinais));
+    }
+
+    /** Despesa total e em saúde declaradas ao SICONFI por um conjunto de municípios. */
+    private FinancasLocalidade.Financas financas(List<Localidade> municipios, boolean somaDeEstado) {
+        List<Indicador> indicadores = FinancasLocalidade.INDICADORES.stream()
+                .map(indicadorRepository::findByCodigo).flatMap(Optional::stream).toList();
+        FonteDados fonte = fonteRepository.findByCodigo("siconfi").orElse(null);
+        String nomeFonte = fonte != null ? fonte.getNome() + " (" + fonte.getOrgao() + ")" : "SICONFI";
+        Instant atualizacao = fonte != null ? fonte.getUltimaSincronizacao() : null;
+        String observacao = somaDeEstado
+                ? "Soma do que os municípios do estado declararam ao Tesouro na DCA. Não inclui a despesa do "
+                  + "governo estadual, que é declarada à parte. Valores declarados, não auditados."
+                : "Valores que o próprio município declarou ao Tesouro na Declaração de Contas Anuais (DCA). "
+                  + "Não auditados. Despesa total exclui operações entre órgãos do próprio município.";
+
+        if (indicadores.isEmpty() || municipios.isEmpty()) {
+            return new FinancasLocalidade.Financas(false, "Indicadores do SICONFI fora do catálogo.", List.of(),
+                    nomeFonte, atualizacao, observacao);
+        }
+
+        Map<Integer, Long> populacao = new HashMap<>();
+        municipios.forEach(m -> { if (m.getPopulacao() != null) populacao.put(m.getCodigoIbge(), m.getPopulacao()); });
+        List<FinancasLocalidade.Linha> linhas = valorRepository.deIndicadoresELocalidades(indicadores,
+                        municipios.stream().map(Localidade::getCodigoIbge).toList()).stream()
+                .map(v -> new FinancasLocalidade.Linha(v.getIndicador().getCodigo(), v.getCodigoLocalidade(),
+                        v.getPeriodo(), v.getValor(),
+                        v.getDenominadorPopulacional() != null ? v.getDenominadorPopulacional()
+                                : populacao.get(v.getCodigoLocalidade())))
+                .toList();
+
+        Map<String, String> nomes = new HashMap<>();
+        for (Indicador i : indicadores) {
+            nomes.put(i.getCodigo(), i.getNome().replaceFirst("^Saúde: ", "").replaceFirst(" \\(pago\\)$", "")
+                    .replaceFirst("^Repasse SUS da União: ", ""));
+        }
+
+        List<FinancasLocalidade.Exercicio> exercicios = FinancasLocalidade.agregar(linhas, municipios.size(), nomes);
+        String motivo = null;
+        if (exercicios.isEmpty()) {
+            motivo = atualizacao == null
+                    ? "O SICONFI ainda não foi sincronizado com sucesso."
+                    : somaDeEstado ? "Nenhum município do estado tem declaração importada."
+                                   : "O município não entregou a DCA nos exercícios importados.";
+        }
+        return new FinancasLocalidade.Financas(!exercicios.isEmpty(), motivo, exercicios, nomeFonte, atualizacao,
+                observacao);
     }
 
     /**

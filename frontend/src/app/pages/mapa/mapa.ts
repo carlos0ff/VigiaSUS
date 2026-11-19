@@ -2,10 +2,12 @@ import {
   Component, ElementRef, NgZone, OnDestroy, afterNextRender, computed, inject, signal, viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { BlocoFinancasComponent } from './bloco-financas';
 import { forkJoin } from 'rxjs';
 import maplibregl, { GeoJSONSource, MapGeoJSONFeature } from 'maplibre-gl';
 import {
-  CamadaMapa, DadosCamada, MalhaGeojson, MapaService, PainelMunicipio, ResumoNacional,
+  CamadaMapa, DadosCamada, MalhaGeojson, MapaService, PainelMunicipio, PainelUf, ResumoNacional,
 } from '../../services/mapa.service';
 import { Localidade } from '../../models';
 import {
@@ -13,6 +15,22 @@ import {
 } from './escala';
 
 type Caixa = [number, number, number, number];
+
+/** Situação de um município numa camada de cobertura. */
+export type SituacaoCobertura = 'sem-coleta' | 'sem-alertas' | 'com-alertas' | 'erro';
+/** Duas coberturas: a do monitoramento (indicadores) e a da coleta nacional de contratos do PNCP. */
+export type FonteCobertura = 'monitoramento' | 'contratos';
+const CORES_COBERTURA: Record<SituacaoCobertura, string> = {
+  'sem-coleta': COR_SEM_DADO, 'sem-alertas': '#60a5fa', 'com-alertas': '#fbbf24', 'erro': '#f87171',
+};
+const ROTULOS_COBERTURA: Record<SituacaoCobertura, string> = {
+  'sem-coleta': 'sem coleta', 'sem-alertas': 'coletado sem alertas', 'com-alertas': 'com alertas',
+  'erro': 'coletado, análise com erro',
+};
+const URL_COBERTURA: Record<FonteCobertura, string> = {
+  monitoramento: '/api/monitoramento/cobertura/municipios',
+  contratos: '/api/intelligence/public/nacional/municipios',
+};
 type Nivel = 'brasil' | 'regiao' | 'uf' | 'municipio';
 
 /** Resultado da busca por município, UF ou código IBGE. */
@@ -50,7 +68,7 @@ const LIMITES_BRASIL: Caixa = [-74.2, -33.9, -28.6, 5.4];
  */
 @Component({
   selector: 'app-mapa',
-  imports: [RouterLink],
+  imports: [RouterLink, BlocoFinancasComponent],
   templateUrl: './mapa.html',
 })
 export class MapaComponent implements OnDestroy {
@@ -65,6 +83,7 @@ export class MapaComponent implements OnDestroy {
   private rotulosUf: RotuloUf[] = [];
   private hoverId: string | null = null;
   private selecionadoId: string | null = null;
+  private ufSelecionadaId: string | null = null;
 
   carregando = signal(true);
   erro = signal<string | null>(null);
@@ -83,6 +102,10 @@ export class MapaComponent implements OnDestroy {
   ufAtual = signal<Localidade | null>(null);
   municipioAtual = signal<PainelMunicipio | null>(null);
   carregandoPainel = signal(false);
+  /** Painel do estado aberto, somando os municípios dele. */
+  ufPainel = signal<PainelUf | null>(null);
+  carregandoUf = signal(false);
+  private pedidoUf = 0;
 
   dica = signal<{ x: number; y: number; nome: string; detalhe: string; valor: string } | null>(null);
 
@@ -91,6 +114,44 @@ export class MapaComponent implements OnDestroy {
 
   readonly regioes = REGIOES;
   readonly corSemDado = COR_SEM_DADO;
+
+  // ─── Cobertura ──────────────────────────────────────────────────────────
+  private http = inject(HttpClient);
+  readonly coresCobertura = CORES_COBERTURA;
+  readonly rotulosCobertura = ROTULOS_COBERTURA;
+  readonly situacoesCobertura = Object.keys(CORES_COBERTURA) as SituacaoCobertura[];
+  /** Camada de cobertura ativa: pinta por situação, e não por valor. */
+  cobertura = signal<{ fonte: FonteCobertura; situacoes: Map<string, SituacaoCobertura>; ufs: Map<string, { total: number; coletados: number; comAlertas: number }> } | null>(null);
+  contagemCobertura = computed(() => {
+    const c = this.cobertura();
+    const n: Record<SituacaoCobertura, number> = { 'sem-coleta': 0, 'sem-alertas': 0, 'com-alertas': 0, 'erro': 0 };
+    if (c) for (const s of c.situacoes.values()) n[s]++;
+    return n;
+  });
+
+  mostrarCobertura(fonte: FonteCobertura): void {
+    this.camadaAtiva.set('cobertura-' + fonte);
+    this.http.get<{ codigo: number; uf: string; situacao: SituacaoCobertura }[]>(URL_COBERTURA[fonte]).subscribe({
+      next: lista => {
+        const situacoes = new Map<string, SituacaoCobertura>();
+        const ufs = new Map<string, { total: number; coletados: number; comAlertas: number }>();
+        for (const m of lista) {
+          situacoes.set(String(m.codigo), m.situacao);
+          const u = ufs.get(m.uf) ?? { total: 0, coletados: 0, comAlertas: 0 };
+          u.total++;
+          if (m.situacao !== 'sem-coleta') u.coletados++;
+          if (m.situacao === 'com-alertas') u.comAlertas++;
+          ufs.set(m.uf, u);
+        }
+        this.dados.set(null);
+        this.classes.set([]);
+        this.erro.set(null);
+        this.cobertura.set({ fonte, situacoes, ufs });
+        this.aplicarCores();
+      },
+      error: () => this.erro.set('O serviço de cobertura não respondeu. Nenhuma situação foi pintada.'),
+    });
+  }
 
   camadaInfo = computed(() => this.dados()?.camada ?? this.camadas().find(c => c.codigo === this.camadaAtiva()) ?? null);
 
@@ -160,7 +221,7 @@ export class MapaComponent implements OnDestroy {
       style: {
         version: 8,
         sources: {},
-        layers: [{ id: 'fundo', type: 'background', paint: { 'background-color': '#0b0f17' } }],
+        layers: [{ id: 'fundo', type: 'background', paint: { 'background-color': '#0f0e0d' } }],
       },
       bounds: LIMITES_BRASIL,
       fitBoundsOptions: { padding: 24 },
@@ -186,18 +247,35 @@ export class MapaComponent implements OnDestroy {
       });
       mapa.addLayer({
         id: 'municipios-limite', type: 'line', source: 'municipios',
-        paint: { 'line-color': '#0b0f17', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.15, 7, 0.6] },
+        paint: { 'line-color': '#0f0e0d', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.15, 7, 0.6] },
       });
       mapa.addLayer({
         id: 'ufs-limite', type: 'line', source: 'ufs',
-        paint: { 'line-color': '#cbd5e1', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.6, 7, 1.6] },
+        paint: { 'line-color': '#d6d3d1', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.6, 7, 1.6] },
+      });
+      // Destaques em duas camadas: um halo escuro por baixo e a linha branca por
+      // cima. Branco é a cor de maior contraste sobre toda a escala azul (do
+      // azul-marinho ao azul-claro), e o halo o separa até das classes mais claras.
+      const ufSelecionada: maplibregl.ExpressionSpecification = ['boolean', ['feature-state', 'selecionado'], false];
+      mapa.addLayer({
+        id: 'uf-destaque-halo', type: 'line', source: 'ufs',
+        paint: { 'line-color': '#0f0e0d', 'line-opacity': 0.85, 'line-width': ['case', ufSelecionada, 6, 0] },
+      });
+      mapa.addLayer({
+        id: 'uf-destaque', type: 'line', source: 'ufs',
+        paint: { 'line-color': '#ffffff', 'line-width': ['case', ufSelecionada, 2.6, 0] },
+      });
+      const municipioSelecionado: maplibregl.ExpressionSpecification = ['boolean', ['feature-state', 'selecionado'], false];
+      mapa.addLayer({
+        id: 'municipio-destaque-halo', type: 'line', source: 'municipios',
+        paint: { 'line-color': '#0f0e0d', 'line-opacity': 0.85, 'line-width': ['case', municipioSelecionado, 6, 0] },
       });
       mapa.addLayer({
         id: 'municipio-destaque', type: 'line', source: 'municipios',
         paint: {
           'line-color': '#ffffff',
-          'line-width': ['case', ['boolean', ['feature-state', 'selecionado'], false], 2.2,
-            ['boolean', ['feature-state', 'hover'], false], 1.2, 0],
+          'line-width': ['case', municipioSelecionado, 3,
+            ['boolean', ['feature-state', 'hover'], false], 1.4, 0],
         },
       });
 
@@ -238,6 +316,7 @@ export class MapaComponent implements OnDestroy {
 
   selecionarCamada(camada: CamadaMapa): void {
     if (!camada.disponivel) return;
+    this.cobertura.set(null);
     this.camadaAtiva.set(camada.codigo);
     this.service.dados(camada.codigo).subscribe(dados => {
       this.dados.set(dados);
@@ -263,6 +342,15 @@ export class MapaComponent implements OnDestroy {
     const dados = this.dados();
     if (!mapa || !mapa.getSource('municipios') || !this.malhaMunicipios) return;
 
+    const cobertura = this.cobertura();
+    if (cobertura) {
+      for (const f of this.malhaMunicipios.features) {
+        const id = f.properties.codarea;
+        mapa.setFeatureState({ source: 'municipios', id }, { cor: CORES_COBERTURA[cobertura.situacoes.get(id) ?? 'sem-coleta'] });
+      }
+      this.atualizarRotulosUf();
+      return;
+    }
     const classes = this.classes();
     for (const f of this.malhaMunicipios.features) {
       const id = f.properties.codarea;
@@ -275,7 +363,15 @@ export class MapaComponent implements OnDestroy {
 
   private atualizarRotulosUf(): void {
     const dados = this.dados();
+    const cobertura = this.cobertura();
     for (const r of this.rotulosUf) {
+      if (cobertura) {
+        // Na cobertura, o estado mostra a fração de municípios coletados.
+        const u = cobertura.ufs.get(r.sigla);
+        r.elemento.innerHTML = `<span class="rotulo-uf-sigla">${r.sigla}</span>` +
+          (u ? `<span class="rotulo-uf-valor">${Math.round((100 * u.coletados) / u.total)}%</span>` : '');
+        continue;
+      }
       const ponto = dados?.ufs[String(r.codigo)];
       const valor = ponto && dados ? (dados.camada.usaTaxa ? ponto.taxa : ponto.valor) : null;
       r.elemento.innerHTML =
@@ -304,11 +400,14 @@ export class MapaComponent implements OnDestroy {
     const p = dados?.municipios[id];
     const valor = p && dados ? (dados.camada.usaTaxa ? p.taxa : p.valor) : null;
 
+    const cobertura = this.cobertura();
     this.zona.run(() => this.dica.set({
       x: ponto.x, y: ponto.y,
       nome: base?.nome ?? id,
       detalhe: base ? `${base.siglaUf} · IBGE ${id}` : `IBGE ${id}`,
-      valor: valor === null || valor === undefined
+      valor: cobertura
+        ? ROTULOS_COBERTURA[cobertura.situacoes.get(id) ?? 'sem-coleta']
+        : valor === null || valor === undefined
         ? 'sem dado no período'
         : `${formatar(valor, dados!.camada.unidadeCor)} ${dados!.camada.unidadeCor ?? ''}`
           + (dados!.camada.usaTaxa && p ? ` · ${formatar(p.valor, dados!.camada.unidade)} no total` : ''),
@@ -344,6 +443,7 @@ export class MapaComponent implements OnDestroy {
     this.regiaoAtual.set(null);
     this.ufAtual.set(null);
     this.fecharPainel();
+    this.fecharUf();
     this.mapa?.fitBounds(LIMITES_BRASIL, { padding: 24, duration: 700 });
   }
 
@@ -358,6 +458,7 @@ export class MapaComponent implements OnDestroy {
     this.regiaoAtual.set(regiao);
     this.ufAtual.set(null);
     this.fecharPainel();
+    this.fecharUf();
     this.mapa?.fitBounds(unirCaixas(caixas), { padding: 32, duration: 700 });
   }
 
@@ -370,7 +471,50 @@ export class MapaComponent implements OnDestroy {
     this.regiaoAtual.set(uf.regiao);
     this.ufAtual.set(uf);
     this.fecharPainel();
-    this.mapa?.fitBounds(caixa, { padding: 40, duration: 700 });
+    this.mapa?.fitBounds(caixa, { padding: this.margemComPainel(40), duration: 700 });
+    this.carregarUf(codigoUf);
+  }
+
+  /** Busca o painel do estado; ignora respostas de cliques anteriores. */
+  private carregarUf(codigoUf: number): void {
+    this.marcarUf(codigoUf);
+    if (this.ufPainel()?.codigoIbge === codigoUf) return;
+    const pedido = ++this.pedidoUf;
+    this.ufPainel.set(null);
+    this.carregandoUf.set(true);
+    this.service.uf(codigoUf).subscribe(painel => {
+      if (pedido !== this.pedidoUf) return;
+      this.ufPainel.set(painel);
+      this.carregandoUf.set(false);
+    });
+  }
+
+  /**
+   * Margem do enquadramento descontando o painel de detalhe, que se sobrepõe
+   * ao mapa: à direita no desktop, embaixo no celular.
+   */
+  private margemComPainel(base: number): maplibregl.PaddingOptions {
+    const largura = this.container()?.nativeElement.clientWidth ?? 0;
+    const altura = this.container()?.nativeElement.clientHeight ?? 0;
+    if (window.innerWidth <= 768) {
+      return { top: base / 2, left: base / 2, right: base / 2, bottom: Math.min(altura * 0.62, altura - base) };
+    }
+    return { top: base, bottom: base, left: base, right: Math.min(base + 368, Math.max(base, largura - 200)) };
+  }
+
+  /** Destaca o contorno do estado aberto (ou nenhum, com nulo). */
+  private marcarUf(codigoUf: number | null): void {
+    if (!this.mapa?.getSource('ufs')) return;
+    if (this.ufSelecionadaId) this.mapa.setFeatureState({ source: 'ufs', id: this.ufSelecionadaId }, { selecionado: false });
+    this.ufSelecionadaId = codigoUf === null ? null : String(codigoUf);
+    if (this.ufSelecionadaId) this.mapa.setFeatureState({ source: 'ufs', id: this.ufSelecionadaId }, { selecionado: true });
+  }
+
+  fecharUf(): void {
+    this.marcarUf(null);
+    this.pedidoUf++;
+    this.ufPainel.set(null);
+    this.carregandoUf.set(false);
   }
 
   irParaMunicipio(codigo: number): void {
@@ -382,12 +526,13 @@ export class MapaComponent implements OnDestroy {
     this.nivel.set('municipio');
     this.regiaoAtual.set(base.regiao);
     this.ufAtual.set(uf);
+    if (uf) this.carregarUf(uf.codigoIbge);
 
     if (this.mapa) {
       if (this.selecionadoId) this.mapa.setFeatureState({ source: 'municipios', id: this.selecionadoId }, { selecionado: false });
       this.selecionadoId = String(codigo);
       this.mapa.setFeatureState({ source: 'municipios', id: this.selecionadoId }, { selecionado: true });
-      if (caixa) this.mapa.fitBounds(caixa, { padding: 120, maxZoom: 9, duration: 700 });
+      if (caixa) this.mapa.fitBounds(caixa, { padding: this.margemComPainel(120), maxZoom: 9, duration: 700 });
     }
 
     this.carregandoPainel.set(true);

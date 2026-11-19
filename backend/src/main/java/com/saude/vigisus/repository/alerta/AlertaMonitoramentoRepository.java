@@ -31,19 +31,85 @@ public interface AlertaMonitoramentoRepository extends JpaRepository<AlertaMonit
      * @param pageable   paginação e ordenação
      * @return página de alertas
      */
-    @Query("""
-            select a from AlertaMonitoramento a
-            where (:situacao is null or a.situacao = :situacao)
-              and (:severidade is null or a.severidade = :severidade)
-              and (:siglaUf is null or a.siglaUf = :siglaUf)
-              and (:codigoRegra is null or a.regra.codigo = :codigoRegra)
-            """)
-    @EntityGraph(attributePaths = "regra")
+    /**
+     * Predicado comum da listagem e de todos os agrupamentos do resumo: os
+     * números do painel e a lista saem sempre do mesmo recorte.
+     */
+    String FILTRO = """
+             where (:situacao is null or a.situacao = :situacao)
+               and (:severidade is null or a.severidade = :severidade)
+               and (:siglaUf is null or a.siglaUf = :siglaUf)
+               and (:codigoLocalidade is null or a.codigoLocalidade = :codigoLocalidade)
+               and (:codigoRegra is null or a.regra.codigo = :codigoRegra)
+               and (:periodo is null or a.periodo = :periodo)
+            """;
+
+    @Query("select a from AlertaMonitoramento a" + FILTRO)
+    @EntityGraph(attributePaths = {"regra", "regra.indicadorComparacao"})
     Page<AlertaMonitoramento> buscar(@Param("situacao") SituacaoAlerta situacao,
                                      @Param("severidade") SeveridadeAlerta severidade,
                                      @Param("siglaUf") String siglaUf,
+                                     @Param("codigoLocalidade") Integer codigoLocalidade,
                                      @Param("codigoRegra") String codigoRegra,
+                                     @Param("periodo") String periodo,
                                      Pageable pageable);
+
+    // ─── Agrupamentos do resumo: cada um devolve [chave..., quantidade] ──────
+
+    @Query("select a.situacao, count(a) from AlertaMonitoramento a" + FILTRO + " group by a.situacao")
+    java.util.List<Object[]> contarPorSituacao(@Param("situacao") SituacaoAlerta situacao,
+            @Param("severidade") SeveridadeAlerta severidade, @Param("siglaUf") String siglaUf,
+            @Param("codigoLocalidade") Integer codigoLocalidade, @Param("codigoRegra") String codigoRegra,
+            @Param("periodo") String periodo);
+
+    @Query("select a.severidade, count(a) from AlertaMonitoramento a" + FILTRO + " group by a.severidade")
+    java.util.List<Object[]> contarPorSeveridade(@Param("situacao") SituacaoAlerta situacao,
+            @Param("severidade") SeveridadeAlerta severidade, @Param("siglaUf") String siglaUf,
+            @Param("codigoLocalidade") Integer codigoLocalidade, @Param("codigoRegra") String codigoRegra,
+            @Param("periodo") String periodo);
+
+    @Query("select a.siglaUf, count(a) from AlertaMonitoramento a" + FILTRO
+            + " and a.siglaUf is not null group by a.siglaUf order by count(a) desc")
+    java.util.List<Object[]> contarPorUf(@Param("situacao") SituacaoAlerta situacao,
+            @Param("severidade") SeveridadeAlerta severidade, @Param("siglaUf") String siglaUf,
+            @Param("codigoLocalidade") Integer codigoLocalidade, @Param("codigoRegra") String codigoRegra,
+            @Param("periodo") String periodo);
+
+    @Query("select a.codigoLocalidade, a.nomeLocalidade, a.siglaUf, count(a) from AlertaMonitoramento a" + FILTRO
+            + " and a.codigoLocalidade is not null group by a.codigoLocalidade, a.nomeLocalidade, a.siglaUf"
+            + " order by count(a) desc, a.nomeLocalidade asc")
+    java.util.List<Object[]> contarPorMunicipio(@Param("situacao") SituacaoAlerta situacao,
+            @Param("severidade") SeveridadeAlerta severidade, @Param("siglaUf") String siglaUf,
+            @Param("codigoLocalidade") Integer codigoLocalidade, @Param("codigoRegra") String codigoRegra,
+            @Param("periodo") String periodo, Pageable limite);
+
+    @Query("select a.regra.codigo, a.regra.nome, a.regra.tipo, count(a) from AlertaMonitoramento a" + FILTRO
+            + " group by a.regra.codigo, a.regra.nome, a.regra.tipo order by count(a) desc")
+    java.util.List<Object[]> contarPorRegra(@Param("situacao") SituacaoAlerta situacao,
+            @Param("severidade") SeveridadeAlerta severidade, @Param("siglaUf") String siglaUf,
+            @Param("codigoLocalidade") Integer codigoLocalidade, @Param("codigoRegra") String codigoRegra,
+            @Param("periodo") String periodo);
+
+    @Query("select a.periodo, count(a) from AlertaMonitoramento a" + FILTRO
+            + " and a.periodo is not null group by a.periodo order by a.periodo desc")
+    java.util.List<Object[]> contarPorPeriodo(@Param("situacao") SituacaoAlerta situacao,
+            @Param("severidade") SeveridadeAlerta severidade, @Param("siglaUf") String siglaUf,
+            @Param("codigoLocalidade") Integer codigoLocalidade, @Param("codigoRegra") String codigoRegra,
+            @Param("periodo") String periodo);
+
+    @Query("select a.codigoFonte, count(a) from AlertaMonitoramento a" + FILTRO
+            + " and a.codigoFonte is not null group by a.codigoFonte order by count(a) desc")
+    java.util.List<Object[]> contarPorFonte(@Param("situacao") SituacaoAlerta situacao,
+            @Param("severidade") SeveridadeAlerta severidade, @Param("siglaUf") String siglaUf,
+            @Param("codigoLocalidade") Integer codigoLocalidade, @Param("codigoRegra") String codigoRegra,
+            @Param("periodo") String periodo);
+
+    /** Quantos sinais do recorte se apoiam em valor preliminar (ainda em validação pela fonte). */
+    @Query("select count(a) from AlertaMonitoramento a" + FILTRO + " and a.baseadoEmPreliminar = true")
+    long contarPreliminares(@Param("situacao") SituacaoAlerta situacao,
+            @Param("severidade") SeveridadeAlerta severidade, @Param("siglaUf") String siglaUf,
+            @Param("codigoLocalidade") Integer codigoLocalidade, @Param("codigoRegra") String codigoRegra,
+            @Param("periodo") String periodo);
 
     /**
      * Chaves de deduplicação já registradas, para o motor não recriar alertas.

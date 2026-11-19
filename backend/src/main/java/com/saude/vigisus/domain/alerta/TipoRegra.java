@@ -16,6 +16,20 @@ public enum TipoRegra {
     /** Valor absoluto acima ou abaixo de um limiar configurado. */
     LIMIAR_ABSOLUTO("Valor fora do limiar configurado"),
 
+    /**
+     * Razão percentual entre dois indicadores da mesma localidade e período,
+     * como transferências do SUS recebidas sobre despesa em saúde paga. É o
+     * cruzamento básico de auditoria: o que entrou contra o que foi aplicado.
+     */
+    RAZAO_ENTRE_INDICADORES("Razão entre dois indicadores"),
+
+    /**
+     * Distância do valor de um município em relação aos municípios do mesmo
+     * estado, em desvios robustos (mediana e MAD). Compara com os pares em vez
+     * de um limiar fixo, que não serve para realidades tão diferentes.
+     */
+    DESVIO_DOS_PARES("Desvio em relação aos municípios do mesmo estado"),
+
     /** Última sincronização da fonte terminou em erro. */
     FALHA_INGESTAO("Falha na atualização da fonte"),
 
@@ -40,6 +54,7 @@ public enum TipoRegra {
      *         {@code false} quando avalia o estado da ingestão
      */
     public boolean avaliaIndicador() {
-        return this == VARIACAO_PERCENTUAL || this == LIMIAR_ABSOLUTO;
+        return this == VARIACAO_PERCENTUAL || this == LIMIAR_ABSOLUTO
+                || this == RAZAO_ENTRE_INDICADORES || this == DESVIO_DOS_PARES;
     }
 }

@@ -1,10 +1,10 @@
 <div class="flex flex-col h-screen overflow-hidden" style="background: var(--bg);">
 
   <!-- ─── BARRA SUPERIOR ─── -->
-  <header class="flex items-center gap-4 px-4 h-12 shrink-0"
+  <header class="barra relative z-40 grid items-center gap-3 px-4 h-12 shrink-0"
           style="background: var(--surface); border-bottom: 1px solid var(--border);">
 
-    <a routerLink="/" class="flex items-center gap-2 shrink-0" style="text-decoration: none;">
+    <a routerLink="/app" class="flex items-center gap-2 shrink-0 justify-self-start" style="text-decoration: none;">
       <div class="w-7 h-7 rounded flex items-center justify-center"
            style="background: var(--accent-glow); border: 1px solid var(--accent-borda);">
         <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none">
@@ -17,42 +17,65 @@
       </span>
     </a>
 
-    <!-- Navegação centralizada. "safe center" mantém o centro quando há espaço e
-         alinha ao início quando a barra precisa rolar: com "center" puro, numa tela
-         estreita os primeiros itens ficariam cortados à esquerda, sem como alcançá-los. -->
-    <nav class="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto barra-nav"
-         style="justify-content: safe center;">
-      @for (item of navItems; track item.path) {
-        <a [routerLink]="item.path"
-           routerLinkActive="nav-ativo"
-           [routerLinkActiveOptions]="{ exact: !!item.exact }"
-           class="nav-item flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" [attr.d]="item.iconPath"/>
-          </svg>
-          {{ item.label }}
-        </a>
+    <!-- Três menus no centro da barra -->
+    <nav class="menus flex items-center justify-center gap-0.5 min-w-0" aria-label="Navegação principal">
+      @for (g of grupos; track g.id) {
+        <div class="relative">
+          <button type="button" class="gatilho flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs whitespace-nowrap"
+                  [class.gatilho-ativo]="grupoAtivo() === g.id"
+                  [class.gatilho-aberto]="aberto() === g.id"
+                  aria-haspopup="menu" [attr.aria-expanded]="aberto() === g.id"
+                  [attr.aria-controls]="'menu-' + g.id"
+                  (click)="alternar(g.id)">
+            {{ g.label }}
+            <svg class="w-3 h-3 seta" [class.seta-aberta]="aberto() === g.id" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          @if (aberto() === g.id) {
+            <div [id]="'menu-' + g.id" role="menu"
+                 class="painel absolute left-0 top-full mt-1.5 w-72 rounded-lg p-1.5">
+              @for (item of g.itens; track item.path) {
+                <a role="menuitem" [routerLink]="item.path"
+                   routerLinkActive="item-ativo" [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                   class="item flex items-start gap-2.5 px-2.5 py-2 rounded-md">
+                  <span class="icone w-7 h-7 rounded-md flex items-center justify-center shrink-0">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" [attr.d]="item.iconPath"/>
+                    </svg>
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-medium rotulo">{{ item.label }}</span>
+                    <span class="block text-[11px] leading-snug" style="color: var(--text-muted);">{{ item.descricao }}</span>
+                  </span>
+                </a>
+              }
+            </div>
+          }
+        </div>
       }
     </nav>
 
     <!-- Status do backend -->
-    <div class="shrink-0">
+    <div class="shrink-0 justify-self-end">
       @if (backendOnline() === null) {
-        <span class="flex items-center gap-1.5 text-xs mono px-2 py-1 rounded"
-              style="background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border);">
+        <span class="status flex items-center gap-2 text-xs mono px-2 py-1 rounded-md" style="color: var(--text-muted);">
           <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background: var(--text-muted);"></span>
-          verificando...
+          verificando…
         </span>
       } @else if (backendOnline()) {
-        <span class="flex items-center gap-1.5 text-xs mono px-2 py-1 rounded"
-              style="background: var(--accent-glow); color: var(--accent); border: 1px solid var(--accent-borda);">
-          <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent);"></span>
+        <span class="status flex items-center gap-2 text-xs mono px-2 py-1 rounded-md" style="color: var(--text-dim);">
+          <span class="relative flex w-2 h-2" aria-hidden="true">
+            <span class="absolute inline-flex w-full h-full rounded-full opacity-60 animate-ping" style="background: #22c55e;"></span>
+            <span class="relative inline-flex w-2 h-2 rounded-full" style="background: #22c55e;"></span>
+          </span>
           backend online
         </span>
       } @else {
-        <span class="flex items-center gap-1.5 text-xs mono px-2 py-1 rounded"
-              style="background: rgba(239,68,68,0.08); color: #ef4444; border: 1px solid rgba(239,68,68,0.25);">
-          <span class="w-1.5 h-1.5 rounded-full" style="background: #ef4444;"></span>
+        <span class="status flex items-center gap-2 text-xs mono px-2 py-1 rounded-md"
+              style="color: #f87171; border-color: rgba(239,68,68,0.3);">
+          <span class="w-2 h-2 rounded-full" style="background: #ef4444;"></span>
           backend offline
         </span>
       }
@@ -66,19 +89,35 @@
 </div>
 
 <style>
-.nav-item {
+/* Logo | menus | status: as colunas laterais iguais mantêm os menus no centro exato. */
+.barra { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.gatilho {
   color: var(--text-muted);
-  text-decoration: none;
+  background: transparent;
+  border: none;
   transition: background 0.15s, color 0.15s;
 }
-.nav-item:hover {
-  background: var(--surface-3);
-  color: var(--text);
+.gatilho:hover, .gatilho-aberto { background: var(--surface-3); color: var(--text); }
+.gatilho-ativo { color: var(--text); }
+.gatilho-ativo::after {
+  content: ''; position: absolute; left: 10px; right: 10px; bottom: -9px; height: 2px;
+  border-radius: 2px; background: var(--accent);
 }
-.nav-ativo {
-  background: var(--accent-glow) !important;
-  color: var(--accent) !important;
+.seta { transition: transform 0.15s; opacity: 0.7; }
+.seta-aberta { transform: rotate(180deg); }
+.painel {
+  background: var(--surface-2);
+  border: 1px solid var(--border-2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+  animation: menuEntra 0.12s ease-out;
 }
-.barra-nav { scrollbar-width: none; }
-.barra-nav::-webkit-scrollbar { display: none; }
+@keyframes menuEntra { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.item { text-decoration: none; transition: background 0.12s; }
+.item:hover { background: var(--surface-3); }
+.item .rotulo { color: var(--text); }
+.icone { background: var(--surface-3); border: 1px solid var(--border); color: var(--text-dim); }
+.item-ativo .icone { background: var(--accent-glow); border-color: var(--accent-borda); color: var(--accent); }
+.item-ativo .rotulo { color: var(--accent); }
+.status { border: 1px solid var(--border); background: var(--surface-2); }
+@media (max-width: 520px) { .status { font-size: 0; gap: 0; padding: 6px; } }
 </style>

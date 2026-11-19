@@ -57,3 +57,43 @@ integrada quando existe código capaz de importá-la.
 
 As demais 97 fontes do catálogo estão cadastradas como *pendentes de
 integração*, com órgão, método e descrição já documentados.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+O que foi orçado 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

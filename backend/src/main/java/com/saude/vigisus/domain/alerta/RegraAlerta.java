@@ -43,6 +43,11 @@ public class RegraAlerta {
     @JoinColumn(name = "indicador_id")
     private Indicador indicador;
 
+    /** Denominador das regras de razão entre indicadores; nulo nas demais. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "indicador_comparacao_id")
+    private Indicador indicadorComparacao;
+
     /** Fonte vigiada; nulo nas regras que avaliam valores de indicador. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fonte_id")

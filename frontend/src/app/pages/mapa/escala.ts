@@ -10,10 +10,10 @@
 export const PALETA = ['#1e3a8a', '#1d4ed8', '#3b82f6', '#60a5fa', '#bfdbfe'];
 
 /** Cor dos municípios sem valor no período: distinta de qualquer classe. */
-export const COR_SEM_DADO = '#1c2536';
+export const COR_SEM_DADO = '#26221f';
 
 /** Cor reservada ao zero, quando ele ocorre: "nenhuma unidade" não é "pouca". */
-export const COR_ZERO = '#0f172a';
+export const COR_ZERO = '#14120f';
 
 /** Uma faixa da legenda. */
 export interface Classe {

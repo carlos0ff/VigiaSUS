@@ -24,13 +24,16 @@ public class AsyncConfig {
      * @return executor usado pelas sincronizações de fontes
      */
     @Bean("ingestaoExecutor")
-    public Executor ingestaoExecutor() {
+    public Executor ingestaoExecutor() 
+    {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+
         executor.setCorePoolSize(2);
         executor.setMaxPoolSize(4);
         executor.setQueueCapacity(50);
         executor.setThreadNamePrefix("ingestao-");
         executor.initialize();
+
         return executor;
     }
 }

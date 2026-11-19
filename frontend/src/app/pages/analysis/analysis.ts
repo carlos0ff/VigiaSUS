@@ -164,7 +164,7 @@ export class AnalysisComponent implements OnInit {
     this.tcu.set(tcuDto ?? null);
 
     this.connections = [
-      { id: 'uf',   label: `Estado — ${uf}`, type: 'Estado',  typeColor: '#94a3b8', rel: 'Unidade federativa' },
+      { id: 'uf',   label: `Estado — ${uf}`, type: 'Estado',  typeColor: '#a8a29e', rel: 'Unidade federativa' },
       { id: 'gest', label: gestao,            type: 'Gestão',  typeColor: '#fb923c', rel: 'Tipo de gestão' },
       { id: 'tipo', label: tipo,              type: 'Tipo',    typeColor: '#a78bfa', rel: 'Tipo de unidade' },
       ...estoque.slice(0, 5).map((m, i) => ({
@@ -181,7 +181,7 @@ export class AnalysisComponent implements OnInit {
     const centerLabel = (est.nome_fantasia || est.nome_razao_social).split(' ').slice(0, 3).join(' ');
     const nodes: cytoscape.NodeDefinition[] = [
       { data: { id: 'center', label: centerLabel, size: 40, color: '#6ea8fe', border: '#a5c8ff', nodeType: 'hospital' }, classes: 'center' },
-      { data: { id: 'uf',   label: uf,                                         size: 18, color: '#94a3b8', border: '#cbd5e1', nodeType: 'estado' } },
+      { data: { id: 'uf',   label: uf,                                         size: 18, color: '#a8a29e', border: '#d6d3d1', nodeType: 'estado' } },
       { data: { id: 'gest', label: gestao.split(' ').slice(0, 2).join(' '),    size: 20, color: '#fb923c', border: '#fdba74', nodeType: 'gestao' } },
       { data: { id: 'tipo', label: tipo.split(' ').slice(0, 3).join(' '),      size: 18, color: '#a78bfa', border: '#c4b5fd', nodeType: 'tipo' } },
     ];

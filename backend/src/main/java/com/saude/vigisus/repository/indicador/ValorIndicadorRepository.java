@@ -120,4 +120,18 @@ public interface ValorIndicadorRepository extends JpaRepository<ValorIndicador, 
      */
     @Query("select count(distinct v.codigoLocalidade) from ValorIndicador v where v.indicador = :indicador")
     long contarLocalidades(@Param("indicador") Indicador indicador);
+
+    /**
+     * Valores de vários indicadores para um conjunto de localidades, em todos os períodos.
+     *
+     * @param indicadores indicadores desejados
+     * @param codigos     códigos IBGE das localidades
+     * @return os valores encontrados, com o indicador carregado
+     */
+    @Query("""
+            select v from ValorIndicador v join fetch v.indicador
+            where v.indicador in :indicadores and v.codigoLocalidade in :codigos
+            """)
+    List<ValorIndicador> deIndicadoresELocalidades(@Param("indicadores") java.util.Collection<Indicador> indicadores,
+                                                   @Param("codigos") java.util.Collection<Integer> codigos);
 }

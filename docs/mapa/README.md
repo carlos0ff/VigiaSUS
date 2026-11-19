@@ -1,7 +1,8 @@
 # Mapa nacional
 
 Mapa interativo do Brasil com os 5.570 municípios da malha oficial do IBGE e
-camadas de dados por município. Rota `/app/mapa`.
+camadas de dados por município. Rota `/app`, a tela inicial; o endereço antigo
+`/app/mapa` redireciona para ela.
 
 ## Decisões
 
