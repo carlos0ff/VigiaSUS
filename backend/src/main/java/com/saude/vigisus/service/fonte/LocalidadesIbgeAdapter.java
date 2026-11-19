@@ -85,6 +85,11 @@ public class LocalidadesIbgeAdapter implements FonteAdapter {
         for (JsonNode municipio : municipios) {
             int codigo = municipio.path("id").asInt();
             JsonNode uf = municipio.path("microrregiao").path("mesorregiao").path("UF");
+            if (uf.isMissingNode() || uf.isNull() || !uf.has("sigla")) {
+                // Municípios recentes (Boa Esperança do Norte/MT, 2023) vêm sem microrregião;
+                // a UF fica na região geográfica imediata.
+                uf = municipio.path("regiao-imediata").path("regiao-intermediaria").path("UF");
+            }
 
             localidades.add(Localidade.builder()
                     .codigoIbge(codigo)
