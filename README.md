@@ -183,6 +183,37 @@ npm run build
 
 ---
 
+## Desenvolvimento local no estado da demo
+
+O [`docker-compose.estado-vps.yml`](docker-compose.estado-vps.yml) sobe localmente uma cópia fiel da demo pública: mesmos artefatos, mesmos dados e as mesmas versões de dependências.
+
+```bash
+cp deploy/vps/.env.example .env      # ou copie o .env real do VPS (necessário para os dados cifrados do intelligence)
+VPS=root@<ip-do-vps> ./scripts/baixar-estado-vps.sh   # snapshot para dados-vps/ (~950 MB, sem parar a demo)
+./scripts/restaurar-estado-vps.sh                     # recria os volumes e sobe tudo
+```
+
+| Serviço | URL local | Origem |
+|---------|-----------|--------|
+| Frontend | http://localhost:4200 | build copiado do VPS ([`frontend/build-vps/`](frontend/build-vps/)) |
+| Backend | http://localhost:8080 | `dados-vps/app.jar` (jar exato do VPS) |
+| Intelligence | http://localhost:8091 | código em [`intelligence/`](intelligence/) |
+| Neo4j / Postgres | localhost:7474 · 5432 | volumes restaurados do snapshot |
+
+Sobre o código:
+
+- **`intelligence/`** é o código-fonte original que estava no VPS. As versões das dependências estão fixadas em `constraints.txt`.
+- **`backend/src`** foi reconstruído a partir do `app.jar` do VPS. As 25 classes que não mudaram desde o último commit mantêm o código original com Javadoc. As demais (117 novas e `AppConfig`) foram descompiladas e corrigidas para compilar, por isso não têm comentários. O `pom.xml` é o original embutido no jar. Para rodar o backend compilado do código no lugar do jar do VPS:
+  ```bash
+  (cd backend && ./mvnw -DskipTests package)
+  BACKEND_JAR=backend/target/vigisus-0.0.1-SNAPSHOT.jar docker compose -f docker-compose.estado-vps.yml up -d backend
+  ```
+- **`frontend/src` está desatualizado** em relação à demo: o código TypeScript do build publicado não estava no VPS, que não tinha sourcemaps. O build pronto fica em `frontend/build-vps/` e o `frontend/nginx.conf` é o da demo.
+
+`dados-vps/` e `.env` estão no `.gitignore` e nunca vão para o repositório.
+
+---
+
 ## Deploy em VPS (demo pública)
 
 A demo em **https://carlos0ff.dev/demo/vigiasus/** roda num VPS Ubuntu 24.04 com Docker, a partir dos arquivos em [`deploy/vps/`](deploy/vps/):
