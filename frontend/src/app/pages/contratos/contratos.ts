@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { DomSanitizer } from '@angular/platform-browser';
 import { urlApi } from '../../api-base';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -138,7 +137,6 @@ const INSTRUMENTOS_PNCP = [
 ];
 const CHAVE_COLUNAS = 'vigiasus.contratos.colunas';
 /** Investigação de contratos trabalhada pela equipe de agentes (a mesma do painel injetado antes pelo nginx). */
-const INVESTIGACAO_IA = 'contratos-dez-2025';
 const CHAVE_TEMA = 'vigiasus.tema';
 const SERIES_VALOR: Serie[] = [
   { id: 'valor', nome: 'Valor contratado (global)', cor: 'var(--ci-serie-1)' },
@@ -339,26 +337,44 @@ export class ContratosComponent {
   selecionado = signal<Item | null>(null);
   mostrarFiltros = signal(false);
   mostrarColeta = signal(false);
-  /** Painel da equipe de agentes de IA (serviço intelligence) para a investigação de contratos. */
+  /** Análises publicadas pela equipe de agentes de IA: versão pública, pseudonimizada, sem login. */
   mostrarIa = signal(false);
-  readonly investigacaoIa = INVESTIGACAO_IA;
-  readonly urlPainelIa = urlApi('/api/intelligence/ia/painel?investigacao=' + INVESTIGACAO_IA);
-  // URL fixa, do próprio domínio: o painel do serviço de inteligência (antes injetado pelo nginx).
-  readonly painelIa = inject(DomSanitizer).bypassSecurityTrustResourceUrl(
-    urlApi('/api/intelligence/ia/painel?embutido=1&investigacao=' + INVESTIGACAO_IA));
-  alturaIa = signal(640);
-  /** Ajusta a altura do painel embutido ao conteúdo (mesma origem). */
-  ajustarIa(quadro: HTMLIFrameElement) {
-    const medir = () => {
-      try {
-        const h = quadro.contentDocument?.documentElement.scrollHeight;
-        if (h && Math.abs(h - this.alturaIa()) > 8) this.alturaIa.set(Math.max(520, h));
-      } catch {
-        /* conteúdo de outra origem: mantém a altura */
-      }
+  analisesPublicas = signal<AnalisePublica[] | null>(null);
+  erroAnalises = signal(false);
+  alternarIa() {
+    const abrir = !this.mostrarIa();
+    this.mostrarIa.set(abrir);
+    if (abrir) this.carregarAnalisesPublicas();
+  }
+  carregarAnalisesPublicas() {
+    this.erroAnalises.set(false);
+    this.analisesPublicas.set(null);
+    this.dados.analisesPublicas().subscribe({
+      next: (lista) => this.analisesPublicas.set(lista),
+      error: () => {
+        this.erroAnalises.set(true);
+        this.analisesPublicas.set([]);
+      },
+    });
+  }
+  urlRelatorioPublico(id: string) {
+    return urlApi('/api/intelligence/ia/painel?publico=1&analise=' + encodeURIComponent(id));
+  }
+  focoAnalise(a: AnalisePublica) {
+    const nomes: Record<string, string> = {
+      investigacao: 'Investigação inteira', pessoa: 'Pessoa', empresa: 'Empresa', orgao: 'Órgão', contrato: 'Contrato',
     };
-    medir();
-    const relogio = setInterval(() => (document.body.contains(quadro) ? medir() : clearInterval(relogio)), 700);
+    return (nomes[a.foco?.tipo] || a.foco?.tipo || '—') + (a.foco?.rotulo ? ' · ' + a.foco.rotulo : '');
+  }
+  situacaoAnalise(a: AnalisePublica) {
+    if (a.status === 'concluida') return 'Concluída';
+    if (a.status === 'concluida_com_falhas') return 'Concluída com falhas';
+    if (a.status === 'falhou') return 'Falhou';
+    return (a.etapa || 'Na fila') + (a.progresso ? ' · ' + a.progresso + '%' : '');
+  }
+  dataAnalise(a: AnalisePublica) {
+    const s = a.finalizadoEm || a.criadoEm;
+    return s ? new Date(s * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
   }
   menuExportar = signal(false);
   menuColunas = signal(false);
@@ -705,7 +721,7 @@ export class ContratosComponent {
     return { valor: v - vi, texto: (v - vi >= 0 ? '+' : '') + porcentagem(v - vi, vi) };
   }
   urlPdfAnalise(id: string) {
-    return this.dados.urlPdfAnalise(id);
+    return urlApi(this.dados.urlPdfAnalise(id));
   }
 
   campos: { id: Filtro; nome: string }[] = [

@@ -140,7 +140,7 @@
           <span class="estado-dados estatico"><app-icone nome="clock" [tamanho]="13" />Consulta de {{ ultimaSincronizacaoTexto() }}</span>
         }
         <button type="button" class="botao secundario" [attr.aria-expanded]="mostrarIa()" aria-controls="painel-ia"
-          (click)="mostrarIa.set(!mostrarIa())"><app-icone nome="sparkles" [tamanho]="14" />Agentes de IA</button>
+          (click)="alternarIa()"><app-icone nome="sparkles" [tamanho]="14" />Agentes de IA</button>
         <button type="button" class="botao icone-so" (click)="alternarTema()"
           [attr.aria-label]="tema() === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro'" [attr.title]="tema() === 'escuro' ? 'Tema claro' : 'Tema escuro'">
           <app-icone [nome]="tema() === 'escuro' ? 'sun' : 'moon'" [tamanho]="15" />
@@ -258,13 +258,46 @@
       <section id="painel-ia" class="painel-ia" data-ia-nativo aria-labelledby="titulo-ia">
         <header class="cartao-topo">
           <div>
-            <h2 id="titulo-ia">Investigação com a equipe de agentes de IA</h2>
-            <p>Investigação {{ investigacaoIa }}: escolha o alvo, solicite a análise e acompanhe os seis agentes. Requer login da equipe de análise; o relatório completo, com nomes e documentos, fica restrito a ela.</p>
+            <h2 id="titulo-ia">Análises dos agentes de IA</h2>
+            <p>Relatórios dos seis agentes sobre os contratos. Pessoas e empresas aparecem por rótulos (EMPRESA_001); são indícios para análise, não conclusões.</p>
           </div>
-          <a class="botao fantasma pequeno" [href]="urlPainelIa" target="_blank" rel="noopener">
-            <app-icone nome="external-link" [tamanho]="13" />Abrir em tela cheia<span class="sr-only"> (abre em nova aba)</span></a>
+          <button type="button" class="botao fantasma pequeno" (click)="mostrarIa.set(false)" aria-label="Fechar análises dos agentes de IA">
+            <app-icone nome="x" [tamanho]="14" /></button>
         </header>
-        <iframe #quadroIa [src]="painelIa" title="Painel da equipe de agentes de IA" [style.height.px]="alturaIa()" (load)="ajustarIa(quadroIa)"></iframe>
+        @if (analisesPublicas() === null) {
+          <p class="discreto" role="status">Carregando análises…</p>
+        } @else if (erroAnalises()) {
+          <p class="discreto" role="alert">O serviço de análises não respondeu.
+            <button type="button" class="botao fantasma pequeno" (click)="carregarAnalisesPublicas()">Tentar de novo</button></p>
+        } @else {
+          <ul class="lista-analises">
+            @for (a of analisesPublicas(); track a.id) {
+              <li class="analise-ia">
+                <div class="analise-ia-texto">
+                  <strong>{{ focoAnalise(a) }}</strong>
+                  <span class="discreto">{{ a.objeto.trim() }}</span>
+                  <span class="analise-ia-meta">
+                    <span class="etiqueta">{{ situacaoAnalise(a) }}</span>
+                    <span>{{ dataAnalise(a) }}</span>
+                    @if (a.porClasse; as c) {
+                      <span>{{ c['fato'] || 0 }} fatos · {{ c['indicio'] || 0 }} indícios · {{ c['hipotese'] || 0 }} hipóteses</span>
+                    }
+                  </span>
+                </div>
+                @if (a.status.startsWith('concluida')) {
+                  <div class="analise-ia-acoes">
+                    <a class="botao secundario pequeno" [href]="urlRelatorioPublico(a.id)" target="_blank" rel="noopener">
+                      <app-icone nome="external-link" [tamanho]="13" />Ver relatório<span class="sr-only"> (abre em nova aba)</span></a>
+                    <a class="botao fantasma pequeno" [href]="urlPdfAnalise(a.id)" target="_blank" rel="noopener">
+                      <app-icone nome="file-text" [tamanho]="13" />PDF</a>
+                  </div>
+                }
+              </li>
+            } @empty {
+              <li class="discreto">Nenhuma análise publicada ainda.</li>
+            }
+          </ul>
+        }
       </section>
     }
 
