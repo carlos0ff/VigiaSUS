@@ -1,7 +1,23 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { Localidade } from '../models';
+
+const API_FISCALIZACAO = '/api/intelligence/public/nacional/fiscalizacao';
+/** Camadas que o serviço de inteligência calcula; o backend só as lista como planejadas. */
+export const CAMADAS_FISCALIZACAO = new Set(['contratos', 'sancoes', 'fornecedores']);
+
+/** Um valor de fiscalização num município (serviço de inteligência). */
+export interface ItemFiscalizacao {
+  codigo: string;
+  nome: string;
+  disponivel: boolean;
+  valor: number;
+  taxa: number | null;
+  unidade: string;
+  fonte: string;
+  periodo: string | null;
+}
 
 /** Uma camada selecionável no mapa, disponível ou ainda sem fonte. */
 export interface CamadaMapa {
@@ -217,12 +233,38 @@ export class MapaService {
       .pipe(catchError(() => of(null)));
   }
 
+  /**
+   * Camadas do backend, com as de fiscalização (contratos, sanções, fornecedores)
+   * trocadas pelas calculadas no serviço de inteligência a partir do PNCP e do CEIS/CNEP.
+   */
   camadas(): Observable<CamadaMapa[]> {
-    return this.http.get<CamadaMapa[]>('/api/mapa/camadas').pipe(catchError(() => of([])));
+    return forkJoin({
+      backend: this.http.get<CamadaMapa[]>('/api/mapa/camadas').pipe(catchError(() => of([] as CamadaMapa[]))),
+      fiscal: this.http.get<CamadaMapa[]>(API_FISCALIZACAO + '/camadas').pipe(catchError(() => of([] as CamadaMapa[]))),
+    }).pipe(map(({ backend, fiscal }) => {
+      const porCodigo = new Map(fiscal.map(c => [c.codigo, c]));
+      const lista = backend.map(c => porCodigo.get(c.codigo) ?? c);
+      for (const c of fiscal) if (!backend.some(b => b.codigo === c.codigo)) lista.push(c);
+      return lista;
+    }));
   }
 
   dados(codigo: string): Observable<DadosCamada | null> {
-    return this.http.get<DadosCamada>(`/api/mapa/camadas/${codigo}`).pipe(catchError(() => of(null)));
+    const url = CAMADAS_FISCALIZACAO.has(codigo) ? `${API_FISCALIZACAO}/camadas/${codigo}` : `/api/mapa/camadas/${codigo}`;
+    return this.http.get<DadosCamada>(url).pipe(catchError(() => of(null)));
+  }
+
+  /** Contratos coletados do PNCP pelo serviço de inteligência; nulo se ele não responder. */
+  contratosMonitorados(): Observable<number | null> {
+    return this.http.get<{ contratos: number }>('/api/intelligence/public/nacional/cobertura').pipe(
+      map(c => (typeof c?.contratos === 'number' ? c.contratos : null)),
+      catchError(() => of(null)),
+    );
+  }
+
+  /** Valores de fiscalização de um município, para o painel lateral. */
+  fiscalizacaoMunicipio(codigo: number): Observable<ItemFiscalizacao[]> {
+    return this.http.get<ItemFiscalizacao[]>(`${API_FISCALIZACAO}/municipios/${codigo}`).pipe(catchError(() => of([])));
   }
 
   uf(codigo: number): Observable<PainelUf | null> {

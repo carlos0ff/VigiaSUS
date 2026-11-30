@@ -2,12 +2,13 @@ import {
   Component, ElementRef, NgZone, OnDestroy, afterNextRender, computed, inject, signal, viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { BlocoFinancasComponent } from './bloco-financas';
 import { forkJoin } from 'rxjs';
 import maplibregl, { GeoJSONSource, MapGeoJSONFeature } from 'maplibre-gl';
 import {
-  CamadaMapa, DadosCamada, MalhaGeojson, MapaService, PainelMunicipio, PainelUf, ResumoNacional,
+  CamadaMapa, DadosCamada, ItemFiscalizacao, MalhaGeojson, MapaService, PainelMunicipio, PainelUf, ResumoNacional,
 } from '../../services/mapa.service';
 import { Localidade } from '../../models';
 import {
@@ -93,6 +94,7 @@ export class MapaComponent implements OnDestroy {
   dados = signal<DadosCamada | null>(null);
   classes = signal<Classe[]>([]);
   resumo = signal<ResumoNacional | null>(null);
+  contratosMonitorados = toSignal(this.service.contratosMonitorados(), { initialValue: null });
 
   municipiosBase = new Map<number, Localidade>();
   ufsBase = signal<Localidade[]>([]);
@@ -537,10 +539,29 @@ export class MapaComponent implements OnDestroy {
 
     this.carregandoPainel.set(true);
     this.municipioAtual.set(null);
+    this.fiscalizacao.set([]);
+    this.municipioPedido = codigo;
     this.service.municipio(codigo).subscribe(painel => {
       this.municipioAtual.set(painel);
       this.carregandoPainel.set(false);
     });
+    this.service.fiscalizacaoMunicipio(codigo).subscribe(itens => {
+      if (this.municipioPedido === codigo) this.fiscalizacao.set(itens.filter(i => i.disponivel));
+    });
+  }
+
+  /** Contratos, sanções e fornecedores do município selecionado (serviço de inteligência). */
+  fiscalizacao = signal<ItemFiscalizacao[]>([]);
+  private municipioPedido: number | null = null;
+  /** Itens ainda sem fonte, sem os que a fiscalização já cobre. */
+  indisponiveis(m: PainelMunicipio) {
+    const cobertos = new Set(this.fiscalizacao().map(i => i.codigo));
+    return m.indisponiveis.filter(p => !cobertos.has(p.codigo));
+  }
+  formatarFiscal(i: ItemFiscalizacao): string {
+    const n = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+    const base = `${n.format(i.valor)} ${i.unidade.toLowerCase()}`;
+    return i.taxa !== null ? `${base} · ${n.format(i.taxa)} por 10 mil hab.` : base;
   }
 
   fecharPainel(): void {

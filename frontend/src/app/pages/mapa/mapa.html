@@ -28,15 +28,19 @@
         <p class="text-xs mt-1" style="color: var(--text-muted);">aguardando a sincronização do SICONFI</p>
       }
     </div>
-    @for (card of [
-      { rotulo: 'Transferências fundo a fundo', fonte: 'FNS' },
-      { rotulo: 'Contratos monitorados', fonte: 'compras públicas' },
-    ]; track card.rotulo) {
-      <div class="px-3 py-2.5 rounded-lg" style="background: var(--surface); border: 1px dashed var(--border-2);">
-        <p class="text-xs" style="color: var(--text-muted);">{{ card.rotulo }}</p>
-        <p class="text-xs mt-1" style="color: var(--text-dim);">Fonte não integrada ({{ card.fonte }})</p>
-      </div>
-    }
+    <div class="px-3 py-2.5 rounded-lg" style="background: var(--surface); border: 1px dashed var(--border-2);">
+      <p class="text-xs" style="color: var(--text-muted);">Transferências fundo a fundo</p>
+      <p class="text-xs mt-1" style="color: var(--text-dim);">Fonte não integrada (FNS)</p>
+    </div>
+    <a routerLink="/app/investigacao/contratos" class="px-3 py-2.5 rounded-lg block" style="background: var(--surface); border: 1px solid var(--border);">
+      <p class="text-xs" style="color: var(--text-muted);">Contratos monitorados</p>
+      @if (contratosMonitorados() !== null) {
+        <p class="text-lg font-bold" style="color: var(--accent);">{{ fmtNumero(contratosMonitorados()) }}</p>
+        <p class="text-xs mono" style="color: var(--text-muted);">PNCP · desde 2023</p>
+      } @else {
+        <p class="text-xs mt-1" style="color: var(--text-muted);">consultando a coleta do PNCP</p>
+      }
+    </a>
   </div>
 
   <div class="relative flex flex-1 min-h-0 gap-3 p-4">
@@ -272,7 +276,17 @@
           <a routerLink="/app/alertas" class="text-xs inline-block mt-1" style="color: var(--accent);">ver monitoramento →</a>
 
           <p class="text-xs font-semibold mt-4 mb-1.5" style="color: var(--text);">Financeiro e fiscalização</p>
-          @for (p of m.indisponiveis; track p.codigo) {
+          @for (i of fiscalizacao(); track i.codigo) {
+            <div class="text-xs py-1.5" style="border-bottom: 1px solid var(--border);">
+              <p style="color: var(--text-dim);">{{ i.nome }}</p>
+              <p style="color: var(--text);">{{ formatarFiscal(i) }}</p>
+              <p style="color: var(--text-muted);">{{ i.fonte }}{{ i.periodo ? ' · ' + i.periodo : '' }}</p>
+            </div>
+          }
+          @if (fiscalizacao().length) {
+            <a routerLink="/app/investigacao/contratos" [queryParams]="{ municipio: m.codigoIbge }" class="text-xs inline-block mt-1" style="color: var(--accent);">ver contratos do município →</a>
+          }
+          @for (p of indisponiveis(m); track p.codigo) {
             <div class="text-xs py-1.5" style="border-bottom: 1px solid var(--border);">
               <p style="color: var(--text-dim);">{{ p.nome }}</p>
               <p style="color: var(--text-muted);">Indisponível — {{ p.motivo }}</p>
