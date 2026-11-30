@@ -79,7 +79,7 @@ def collect(store,case,request,actor,*,snapshot=False):
     if not pages and not requested:
         raise ValueError("Selecione uma fonte ou inclua documentos")
     with store.transaction():
-        store.db.execute("INSERT OR IGNORE INTO cases VALUES(?,unixepoch())",(case,))
+        store.db.execute("INSERT OR IGNORE INTO cases(id,created,updated) VALUES(?,unixepoch(),unixepoch())",(case,))
         for source,origin,raw,rows in pages:
             ref=store.evidence(case,origin,raw)
             evidence.setdefault(ref["id"],ref)

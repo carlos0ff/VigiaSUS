@@ -20,8 +20,55 @@ from public_queries import public_api
 from registros import FonteIndisponivel
 
 ROLES=("leitor","analista","revisor")
+ESTATICOS={"/ia/painel":("painel-ia.html","text/html; charset=utf-8"),
+           "/ia/publico/agentes.js":("agentes-widget.js","text/javascript; charset=utf-8"),
+           "/ia/chat":("chat-ia.html","text/html; charset=utf-8"),
+           "/ia/chat.js":("chat.js","text/javascript; charset=utf-8"),
+           "/ia/chat.css":("chat.css","text/css; charset=utf-8"),
+           "/ia/painel.js":("painel.js","text/javascript; charset=utf-8"),
+           "/ia/painel.css":("painel.css","text/css; charset=utf-8")}
+PURGE_INTERVAL=3600
+_last_purge={}
 PREFIX="/api/intelligence"
 MAX_BODY=4_000_000
+
+class Arquivo:
+    """Resposta que não é JSON: o PDF do relatório e a página da equipe de agentes."""
+    # A página só carrega o próprio script e estilo; nada de fora, nada embutido executável.
+    CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+    def __init__(self,corpo,tipo,nome=None,cache="no-store"):
+        self.corpo,self.tipo,self.nome,self.cache=corpo,tipo,nome,cache
+    def cabecalhos(self):
+        h=[("Content-Type",self.tipo),("Cache-Control",self.cache),("X-Content-Type-Options","nosniff"),
+           ("Content-Security-Policy",self.CSP),("Referrer-Policy","no-referrer")]
+        if self.nome:
+            h.append(("Content-Disposition",f'attachment; filename="{self.nome}"'))
+        return h
+
+class Fluxo:
+    """Resposta em linhas JSON (NDJSON) enviadas à medida que o servidor trabalha: as etapas do
+    chat com os agentes. Sem buffer no nginx, para os eventos chegarem na hora."""
+    def __init__(self,eventos):
+        self.eventos=eventos
+    def cabecalhos(self):
+        return [("Content-Type","application/x-ndjson; charset=utf-8"),("Cache-Control","no-store"),
+                ("X-Content-Type-Options","nosniff"),("X-Accel-Buffering","no")]
+    def __iter__(self):
+        try:
+            for evento in self.eventos:
+                yield encode(evento)+b"\n"
+        except GeneratorExit:
+            raise
+        except Exception as e:
+            logging.exception("Falha no chat em etapas")
+            erro="O modelo de IA não respondeu agora. Tente de novo em instantes." if isinstance(e,requests.RequestException) \
+                else (str(e)[:240] if isinstance(e,SourceError) else "Falha interna ao gerar a resposta.")
+            yield encode(dict(erro=erro))+b"\n"
+    def close(self):
+        # O cliente cancelou ou saiu: fecha o gerador, que fecha a conexão com o modelo.
+        close=getattr(self.eventos,"close",None)
+        if close:
+            close()
 
 class HTTP(Exception):
     def __init__(self,status,message):
@@ -87,6 +134,116 @@ def visible_report(state,role):
             section["conteudo"]="Detalhamento disponível aos perfis de análise e revisão."
     return report
 
+def conversa(db,d,perfil,ator):
+    """Pergunta a um dos seis agentes sobre uma análise concluída (chat_ia.py)."""
+    import analises_ia as ia
+    from chat_ia import JANELA, LIMITE_EQUIPE, LIMITE_PUBLICO, responder, validar_pedido
+    agente,analise,mensagens=validar_pedido(d)
+    limite=LIMITE_PUBLICO if perfil=="publico" else LIMITE_EQUIPE
+    with db.transaction():
+        usados=db.db.execute("SELECT COUNT(*) FROM audit WHERE actor=? AND event='chat ia' AND ts>unixepoch()-?",
+                             (ator,JANELA)).fetchone()[0]
+        if usados>=limite:
+            raise HTTP("429 Too Many Requests","Limite de perguntas atingido. Tente de novo em alguns minutos.")
+        db.log(ator,"chat ia","")
+    rel=exibicao=None
+    if analise:
+        try:
+            if perfil=="publico":
+                _,rel=ia.publico_obter(db,analise)
+            else:
+                pedido=ia.obter(db,analise)
+                if pedido["status"] not in ("concluida","concluida_com_falhas"):
+                    raise KeyError("Relatório ainda não disponível")
+                dados=ia.resultado(db,analise)
+                rel=ia.visao(dados,"leitor")  # o modelo só vê a versão pseudonimizada
+                if perfil!="leitor":
+                    exibicao=dados["exibicao"]
+        except KeyError as e:
+            raise HTTP("404 Not Found",str(e)) from e
+    if d.get("progresso") is True:
+        # Etapas reais (contexto, geração no modelo, verificação) e a resposta verificada no fim.
+        from chat_ia import responder_em_etapas
+        def eventos():
+            for ev in responder_em_etapas(rel,agente,mensagens):
+                if exibicao and "resposta" in ev:
+                    from dossie import reidentificar
+                    ev["resposta"]["texto"]=reidentificar(ev["resposta"]["texto"],exibicao)
+                yield ev
+        return Fluxo(eventos())
+    resposta=responder(rel,agente,mensagens)
+    if exibicao:
+        from dossie import reidentificar
+        resposta["texto"]=reidentificar(resposta["texto"],exibicao)
+    return resposta
+
+def equipe_ia_publica(db,path):
+    """Análises da equipe de agentes sem login, só na versão pseudonimizada (perfil leitor)."""
+    import analises_ia as ia
+    if path=="/agentes.js":
+        arquivo,tipo=ESTATICOS["/ia/publico/agentes.js"]
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"static",arquivo),"rb") as f:
+            return Arquivo(f.read(),tipo,cache="no-cache")
+    if path=="/analises":
+        return ia.publico_listar(db)
+    if path=="/estado":
+        # Situação real do modelo de IA, para o status dos agentes no chat.
+        from chat_ia import estado_modelo
+        return estado_modelo()
+    match=re.fullmatch(r"/analises/([a-f0-9]{24})(/pdf)?",path)
+    if not match:
+        raise HTTP("404 Not Found","Recurso inexistente")
+    try:
+        pedido,rel=ia.publico_obter(db,match[1])
+    except KeyError as e:
+        raise HTTP("404 Not Found",str(e)) from e
+    if match[2]:
+        from relatorio_pdf import gerar
+        return Arquivo(gerar(pedido,rel),"application/pdf",f"vigiasus-analise-{match[1][:12]}.pdf")
+    return dict(pedido,relatorio=rel)
+
+def equipe_ia(env,db,path,method,name,role):
+    """Equipe de agentes investigativos (agentes.py), processada em fila (analises_ia.py)."""
+    import analises_ia as ia
+    params={k:v[-1] for k,v in parse_qs(env.get("QUERY_STRING","")).items()}
+    if path=="/analises" and method=="POST":
+        require(role,"analista","revisor")
+        d=body(env)
+        case=d.get("investigacao","")
+        if not isinstance(case,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",case):
+            raise ValueError("Identificador da investigação inválido")
+        return ia.solicitar(db,case,d.get("foco"),name)
+    if path=="/analises" and method=="GET":
+        case=params.get("investigacao")
+        if case is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",case):
+            raise ValueError("Identificador da investigação inválido")
+        return ia.listar(db,case)
+    if path=="/chat" and method=="POST":
+        return conversa(db,body(env),role,name)
+    if path=="/alvos" and method=="GET":
+        # Lista documentos de pessoas e empresas: só perfis que trabalham os casos.
+        require(role,"analista","revisor")
+        return ia.alvos(db.version(params.get("investigacao","")))
+    match=re.fullmatch(r"/analises/([a-f0-9]{24})(/envio|/pdf)?",path)
+    if match and method=="GET":
+        pedido=ia.obter(db,match[1])
+        if match[2]=="/pdf":
+            if pedido["status"] not in ("concluida","concluida_com_falhas"):
+                raise HTTP("409 Conflict","A análise ainda não terminou")
+            from relatorio_pdf import gerar
+            with db.transaction():
+                db.log(name,"pdf analise ia",pedido["investigacao"])
+            return Arquivo(gerar(pedido,ia.visao(ia.resultado(db,match[1]),role)),"application/pdf",
+                           f"vigiasus-analise-{match[1][:12]}.pdf")
+        if match[2]:
+            # O que foi enviado ao modelo (pseudonimizado), para auditoria do prompt.
+            require(role,"analista","revisor")
+            return dict(pedido,envio=ia.resultado(db,match[1])["envio"])
+        if pedido["status"] in ("concluida","concluida_com_falhas"):
+            pedido["relatorio"]=ia.visao(ia.resultado(db,match[1]),role)
+        return pedido
+    raise HTTP("404 Not Found","Recurso inexistente")
+
 def dispatch(env,db,key,headers):
     method=env["REQUEST_METHOD"]
     path=env["PATH_INFO"].removeprefix(PREFIX)
@@ -98,20 +255,37 @@ def dispatch(env,db,key,headers):
             return public_api(path[7:],method,db,lambda:body(env),params)
         except KeyError as err:
             raise HTTP("404 Not Found","Consulta ou recurso indisponível") from err
+    if path=="/ia/publico/chat" and method=="POST":
+        # Chat sem login: só o relatório pseudonimizado, com limite por cliente.
+        client=env.get("HTTP_X_REAL_IP") or env.get("REMOTE_ADDR","local")
+        return conversa(db,body(env),"publico","chat:"+hashlib.sha256(client.encode()).hexdigest()[:24])
+    if path.startswith("/ia/publico/") and method=="GET":
+        return equipe_ia_publica(db,path[len("/ia/publico"):])
+    if path in ESTATICOS and method=="GET":
+        # Página da equipe de agentes: arquivos fixos; os dados vêm das rotas autenticadas.
+        arquivo,tipo=ESTATICOS[path]
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"static",arquivo),"rb") as f:
+            return Arquivo(f.read(),tipo,cache="no-cache")
     if path=="/login" and method=="POST":
         d=body(env)
         name=str(d.get("usuario",""))
-        # Limita tentativas por endereço, incluindo usuários inexistentes.
-        addr=hashlib.sha256(env.get("REMOTE_ADDR","local").encode()).hexdigest()[:24]
+        # Limita falhas por endereço do cliente, incluindo usuários inexistentes.
+        # Atrás do nginx, REMOTE_ADDR é o do proxy (igual para todos); o nginx
+        # repassa o IP do cliente em X-Real-IP e sobrescreve o que vier de fora.
+        # O serviço só escuta na rede interna, então o cabeçalho é confiável.
+        client=env.get("HTTP_X_REAL_IP") or env.get("REMOTE_ADDR","local")
+        addr=hashlib.sha256(client.encode()).hexdigest()[:24]
         with db.transaction():
-            attempts=db.db.execute("SELECT COUNT(*) FROM audit WHERE actor=? AND event='tentativa' AND ts>unixepoch()-60",(addr,)).fetchone()[0]
-            if attempts>=20:
+            failures=db.db.execute("SELECT COUNT(*) FROM audit WHERE actor=? AND event='falha login' AND ts>unixepoch()-60",(addr,)).fetchone()[0]
+            if failures>=20:
                 raise HTTP("429 Too Many Requests","Aguarde um minuto")
-            db.log(addr,"tentativa","")
         u=users().get(name,{})
         salt=bytes.fromhex(u.get("salt","00"*16))
         digest=hashlib.pbkdf2_hmac("sha256",str(d.get("senha","")).encode(),salt,600000).hex()
         if not hmac.compare_digest(digest,u.get("hash","")) or u.get("role") not in ROLES:
+            # Só falhas contam: logins bem-sucedidos não consomem o limite.
+            with db.transaction():
+                db.log(addr,"falha login","")
             raise HTTP("401 Unauthorized","Credenciais inválidas")
         ttl=3600
         payload=base64.urlsafe_b64encode(encode([name,int(time.time())+ttl,hashlib.sha256(u["hash"].encode()).hexdigest()])).decode()
@@ -181,6 +355,8 @@ def dispatch(env,db,key,headers):
             if key_id in filters:
                 filters[key_id]=identifier(filters[key_id])
         return dashboard(states,filters)
+    if path.startswith("/ia/"):
+        return equipe_ia(env,db,path[3:],method,name,role)
     if path=="/analyze" and method=="POST":
         require(role,"analista","revisor")
         d=body(env)
@@ -227,6 +403,8 @@ def application(env,start_response):
     iniciar_atualizacao_periodica()
     from nacional import iniciar
     iniciar()
+    from analises_ia import iniciar_worker
+    iniciar_worker()
     headers=[("Content-Type","application/json; charset=utf-8"),("Cache-Control","no-store"),("X-Content-Type-Options","nosniff")]
     status="200 OK"
     db=None
@@ -244,7 +422,10 @@ def application(env,start_response):
         days=int(os.getenv("INTELLIGENCE_RETENTION_DAYS","365"))
         if days<1:
             raise HTTP("503 Service Unavailable","Retenção inválida")
-        db.purge(days)
+        # Expurgo no máximo uma vez por hora por banco e processo, não a cada requisição.
+        if time.time()-_last_purge.get(path,0)>=PURGE_INTERVAL:
+            db.purge(days)
+            _last_purge[path]=time.time()
         data=dispatch(env,db,hmac.digest(key,b"sessao-v1","sha256"),headers)
     except HTTP as e:
         status,data=e.status,{"erro":str(e)}
@@ -262,5 +443,13 @@ def application(env,start_response):
     finally:
         if db:
             db.close()
+    if isinstance(data,Arquivo):
+        headers=[h for h in headers if h[0]=="Set-Cookie"]+data.cabecalhos()
+        start_response(status,headers)
+        return [data.corpo]
+    if isinstance(data,Fluxo):
+        headers=[h for h in headers if h[0]=="Set-Cookie"]+data.cabecalhos()
+        start_response(status,headers)
+        return data
     start_response(status,headers)
     return [encode(data)]

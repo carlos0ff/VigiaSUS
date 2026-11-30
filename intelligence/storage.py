@@ -11,7 +11,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY, created INTEGER NOT NULL, updated INTEGER);
 CREATE TABLE IF NOT EXISTS versions(case_id TEXT, version INTEGER, payload BLOB NOT NULL,
  PRIMARY KEY(case_id,version), FOREIGN KEY(case_id) REFERENCES cases(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS evidence(case_id TEXT, id TEXT, payload BLOB NOT NULL,
@@ -19,6 +19,13 @@ CREATE TABLE IF NOT EXISTS evidence(case_id TEXT, id TEXT, payload BLOB NOT NULL
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, ts INTEGER, actor TEXT, event TEXT, case_id TEXT);
 CREATE TABLE IF NOT EXISTS cache(scope TEXT PRIMARY KEY, ts INTEGER, payload BLOB);
 CREATE TABLE IF NOT EXISTS throttle(source TEXT PRIMARY KEY, next REAL);
+CREATE TABLE IF NOT EXISTS ia_analises(
+ id TEXT PRIMARY KEY, case_id TEXT NOT NULL, versao INTEGER NOT NULL, foco TEXT NOT NULL, status TEXT NOT NULL,
+ etapa TEXT, progresso INTEGER NOT NULL DEFAULT 0, criado INTEGER NOT NULL, iniciado INTEGER, finalizado INTEGER,
+ heartbeat INTEGER, tentativas INTEGER NOT NULL DEFAULT 0, erro TEXT, ator TEXT, modelo TEXT, resultado BLOB,
+ FOREIGN KEY(case_id) REFERENCES cases(id) ON DELETE CASCADE);
+CREATE INDEX IF NOT EXISTS idx_ia_analises_status ON ia_analises(status, criado);
+CREATE INDEX IF NOT EXISTS idx_ia_analises_caso ON ia_analises(case_id, criado);
 CREATE TABLE IF NOT EXISTS response_history(
  id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, source TEXT NOT NULL, scope TEXT NOT NULL, status INTEGER NOT NULL);
 """
@@ -32,7 +39,20 @@ class Store:
         self.db = sqlite3.connect(path, timeout=20)
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.executescript(SCHEMA)
+        if "updated" not in self._colunas_cases():
+            # Bancos anteriores só tinham a data de criação, e o expurgo apagava casos
+            # ativos. Sem saber a última alteração dos casos existentes, conta-se a partir
+            # de agora: nenhum caso é apagado por causa da migração.
+            # Vários processos abrem o banco ao mesmo tempo: a checagem se repete dentro
+            # da transação (BEGIN IMMEDIATE), e só o primeiro altera a tabela.
+            with self.transaction():
+                if "updated" not in self._colunas_cases():
+                    self.db.execute("ALTER TABLE cases ADD COLUMN updated INTEGER")
+                    self.db.execute("UPDATE cases SET updated=unixepoch()")
         self.cipher = AESGCM(base64.b64decode(key, validate=True))
+
+    def _colunas_cases(self):
+        return {c[1] for c in self.db.execute("PRAGMA table_info(cases)")}
 
     def close(self):
         self.db.close()
@@ -81,7 +101,9 @@ class Store:
         current = self.db.execute("SELECT MAX(version) FROM versions WHERE case_id=?", (case,)).fetchone()[0] or 0
         if current != expected:
             raise Conflict("A investigação mudou. Recarregue a versão atual.")
-        self.db.execute("INSERT OR IGNORE INTO cases VALUES(?,?)", (case,int(time.time())))
+        now = int(time.time())
+        self.db.execute("INSERT OR IGNORE INTO cases(id,created,updated) VALUES(?,?,?)", (case,now,now))
+        self.db.execute("UPDATE cases SET updated=? WHERE id=?", (now,case))
         n = current + 1
         obj.update(versao=n, atualizadoEm=int(time.time()))
         self.db.execute("INSERT INTO versions VALUES(?,?,?)", (case,n,self.seal(f"{case}/{n}",encode(obj))))
@@ -114,7 +136,8 @@ class Store:
         cutoff = int(time.time()) - days*86400
         with self.transaction():
             self.db.execute("DELETE FROM cache WHERE ts<?",(int(time.time())-3600,))
-            self.db.execute("DELETE FROM cases WHERE created<?",(cutoff,))
+            # Pela última versão salva, não pela criação: caso em andamento não expira.
+            self.db.execute("DELETE FROM cases WHERE COALESCE(updated,created)<?",(cutoff,))
             self.db.execute("DELETE FROM audit WHERE ts<?",(cutoff,))
             self.db.execute("DELETE FROM response_history WHERE ts<?",(cutoff,))
 
