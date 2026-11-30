@@ -65,6 +65,12 @@ services:
       INTELLIGENCE_RETENTION_DAYS: ${INTELLIGENCE_RETENTION_DAYS:-365}
       TRANSPARENCIA_API_KEY: ${TRANSPARENCIA_API_KEY:-}
       DATAJUD_API_KEY: ${DATAJUD_API_KEY:-}
+      # Equipe de agentes investigativos (intelligence/agentes.py): Ollama local.
+      # Ex.: INTELLIGENCE_AI_URL=http://host.docker.internal:11434 e INTELLIGENCE_AI_MODEL=qwen2.5:14b
+      INTELLIGENCE_AI_URL: ${INTELLIGENCE_AI_URL:-}
+      INTELLIGENCE_AI_MODEL: ${INTELLIGENCE_AI_MODEL:-}
+      INTELLIGENCE_AI_CTX: ${INTELLIGENCE_AI_CTX:-16384}
+      INTELLIGENCE_AI_CHARS: ${INTELLIGENCE_AI_CHARS:-36000}
     volumes:
       - intelligence_data:/data
     mem_limit: 384m

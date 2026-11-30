@@ -8,3 +8,6 @@ idna==3.20
 pycparser==3.12
 requests==2.34.2
 urllib3==2.8.0
+fpdf2==2.9.0
+fonttools==4.68.0
+pillow==13.0.0
