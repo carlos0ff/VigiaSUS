@@ -160,6 +160,14 @@ export class ContratosDados {
     );
   }
 
+  /** Todas as análises públicas, concluídas primeiro e mais recentes antes. */
+  analisesPublicas(): Observable<AnalisePublica[]> {
+    const concluida = (a: AnalisePublica) => (a.status.startsWith('concluida') ? 0 : 1);
+    return this.http.get<AnalisePublica[]>(API_IA_PUBLICA).pipe(
+      map((lista) => [...lista].sort((a, b) => concluida(a) - concluida(b) || (b.finalizadoEm || b.criadoEm) - (a.finalizadoEm || a.criadoEm))),
+    );
+  }
+
   urlPdfAnalise(id: string) {
     return API_IA_PUBLICA + '/' + id + '/pdf';
   }
