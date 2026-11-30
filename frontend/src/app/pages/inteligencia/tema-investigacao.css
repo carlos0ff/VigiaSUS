@@ -1,0 +1,57 @@
+:host {
+  --text-muted: var(--text-dim);
+  --link: var(--accent);
+  --orgao: #f59e0b;
+  --contrato: #34d399;
+  --fornecedor: #60a5fa;
+  --alerta: #f87171;
+  --atencao: #fbbf24;
+  display: block;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  color-scheme: dark;
+}
+button,
+a,
+summary,
+input,
+select {
+  font: inherit;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+a {
+  color: var(--link);
+}
+:is(button, a, input, summary, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.mono,
+time,
+.numero {
+  font-variant-numeric: tabular-nums;
+}
+input,
+select {
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 8px;
+  min-width: 0;
+}
+label {
+  font-size: 0.79rem;
+  color: var(--text-muted);
+}

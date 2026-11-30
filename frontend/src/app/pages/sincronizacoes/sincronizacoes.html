@@ -1,0 +1,122 @@
+<div class="p-6 max-w-7xl mx-auto">
+
+  <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+    <div>
+      <h1 class="text-2xl font-bold mb-1" style="color: var(--text);">Histórico de sincronizações</h1>
+      <p class="text-sm" style="color: var(--text-muted);">
+        Todas as execuções de ingestão, da mais recente para a mais antiga,
+        com o que cada uma leu, gravou e descartou.
+      </p>
+    </div>
+    <button (click)="carregar()"
+            class="px-3 py-2 rounded-lg text-xs transition-all duration-150"
+            style="background: var(--surface); color: var(--text-muted);
+                   border: 1px solid var(--border); cursor: pointer;">
+      Atualizar
+    </button>
+  </div>
+
+  @if (backendOffline()) {
+    <div class="flex items-start gap-3 p-4 rounded-xl mb-6"
+         style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25);">
+      <svg class="w-4 h-4 mt-0.5 shrink-0" style="color: #ef4444;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.48 0L3.16 16.25A2 2 0 005 19z"/>
+      </svg>
+      <div>
+        <p class="text-sm font-medium" style="color: var(--text);">Nenhuma execução registrada</p>
+        <p class="text-xs mt-0.5" style="color: var(--text-muted);">
+          Ou o backend está fora do ar, ou nenhuma fonte foi sincronizada ainda.
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- Resumo -->
+  @if (execucoes().length) {
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid var(--border);">
+        <p class="text-xs mb-1" style="color: var(--text-muted);">Execuções</p>
+        <p class="text-2xl font-bold" style="color: var(--text);">{{ totais().total }}</p>
+      </div>
+      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid rgba(96, 165, 250,0.25);">
+        <p class="text-xs mb-1" style="color: var(--text-muted);">Concluídas</p>
+        <p class="text-2xl font-bold" style="color: var(--accent);">{{ totais().concluidas }}</p>
+      </div>
+      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid rgba(248,113,113,0.25);">
+        <p class="text-xs mb-1" style="color: var(--text-muted);">Com falha</p>
+        <p class="text-2xl font-bold" style="color: #f87171;">{{ totais().falhas }}</p>
+      </div>
+      <div class="p-4 rounded-xl" style="background: var(--surface); border: 1px solid var(--border);">
+        <p class="text-xs mb-1" style="color: var(--text-muted);">Registros gravados</p>
+        <p class="text-2xl font-bold" style="color: var(--text);">{{ formatarNumero(totais().registros) }}</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 mb-4">
+      @for (f of filtros; track f.value) {
+        <button (click)="statusAtivo.set(f.value)"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150"
+                [style.background]="statusAtivo() === f.value ? 'var(--accent-glow)' : 'var(--surface)'"
+                [style.color]="statusAtivo() === f.value ? 'var(--accent)' : 'var(--text-muted)'"
+                [style.border]="statusAtivo() === f.value ? '1px solid rgba(96, 165, 250,0.35)' : '1px solid var(--border)'">
+          {{ f.label }}
+        </button>
+      }
+    </div>
+  }
+
+  <!-- Tabela -->
+  @if (carregando()) {
+    <div class="p-10 text-center text-sm" style="color: var(--text-muted);">Carregando histórico...</div>
+  } @else if (execucoes().length && !execucoesFiltradas().length) {
+    <div class="p-10 rounded-xl text-center"
+         style="background: var(--surface); border: 1px solid var(--border);">
+      <p class="text-sm" style="color: var(--text);">Nenhuma execução com este desfecho</p>
+    </div>
+  } @else if (execucoesFiltradas().length) {
+    <div class="rounded-xl overflow-x-auto" style="background: var(--surface); border: 1px solid var(--border);">
+      <table class="w-full text-sm">
+        <thead>
+          <tr style="background: var(--surface-3); color: var(--text-muted);">
+            <th class="text-left font-normal px-4 py-2.5 text-xs">Início</th>
+            <th class="text-left font-normal px-4 py-2.5 text-xs">Fonte</th>
+            <th class="text-left font-normal px-4 py-2.5 text-xs">Desfecho</th>
+            <th class="text-left font-normal px-4 py-2.5 text-xs">Disparo</th>
+            <th class="text-right font-normal px-4 py-2.5 text-xs">Lidos</th>
+            <th class="text-right font-normal px-4 py-2.5 text-xs">Gravados</th>
+            <th class="text-right font-normal px-4 py-2.5 text-xs">Sem mudança</th>
+            <th class="text-right font-normal px-4 py-2.5 text-xs">Duração</th>
+            <th class="text-left font-normal px-4 py-2.5 text-xs">Observação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of execucoesFiltradas(); track e.id) {
+            <tr style="border-top: 1px solid var(--border);">
+              <td class="px-4 py-2.5 mono text-xs" style="color: var(--text-dim);">{{ formatarData(e.iniciadoEm) }}</td>
+              <td class="px-4 py-2.5" style="color: var(--text);">{{ e.fonteNome }}</td>
+              <td class="px-4 py-2.5">
+                <span class="text-xs px-1.5 py-0.5 rounded"
+                      [style.color]="corStatus(e.status)"
+                      style="background: var(--surface-2);">{{ e.status }}</span>
+              </td>
+              <td class="px-4 py-2.5 text-xs" style="color: var(--text-muted);">{{ e.disparo }}</td>
+              <td class="px-4 py-2.5 text-right mono text-xs" style="color: var(--text-dim);">{{ formatarNumero(e.registrosLidos) }}</td>
+              <td class="px-4 py-2.5 text-right mono text-xs" style="color: var(--text);">{{ formatarNumero(e.registrosPersistidos) }}</td>
+              <td class="px-4 py-2.5 text-right mono text-xs" style="color: var(--text-muted);">{{ formatarNumero(e.registrosIgnorados) }}</td>
+              <td class="px-4 py-2.5 text-right mono text-xs" style="color: var(--text-dim);">{{ formatarDuracao(e.duracaoSegundos) }}</td>
+              <td class="px-4 py-2.5 text-xs" style="color: var(--text-muted);">
+                {{ e.mensagemErro ?? e.periodoReferencia ?? '—' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-xs mt-3" style="color: var(--text-muted);">
+      "Sem mudança" conta os registros que a origem devolveu idênticos aos já gravados —
+      é o sinal de que a ingestão é idempotente e não está duplicando dados.
+    </p>
+  }
+</div>

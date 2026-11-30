@@ -1,0 +1,264 @@
+<div class="flex flex-col lg:flex-row h-full min-h-0">
+
+  <!-- ─── GRAFO ─── -->
+  <section class="relative flex-1 min-h-[420px] lg:min-h-0 overflow-hidden"
+           style="background-color: var(--bg);">
+    <div class="absolute top-3 left-3 flex gap-2 z-10">
+      @for (n of niveis; track n) {
+        <button type="button" (click)="alternarNivel(n)"
+                class="w-11 h-9 rounded-lg text-sm font-semibold transition-opacity"
+                [ngStyle]="selo(corNivel[n])"
+                [style.opacity]="niveisVisiveis().has(n) ? 1 : 0.35"
+                [attr.aria-pressed]="niveisVisiveis().has(n)"
+                [title]="'Mostrar ou ocultar o nível ' + n">L{{ n }}</button>
+      }
+    </div>
+
+    <div class="absolute top-3 right-3 flex flex-col gap-2 z-10">
+      <button type="button" class="controle" (click)="aproximar(1.25)" title="Aproximar">+</button>
+      <button type="button" class="controle" (click)="aproximar(0.8)" title="Afastar">−</button>
+      <button type="button" class="controle text-xs" (click)="ajustar()" title="Enquadrar tudo">FIT</button>
+    </div>
+
+    <svg #svg class="absolute inset-0 w-full h-full select-none" [attr.viewBox]="viewBox()"
+         preserveAspectRatio="xMidYMid meet" role="img" aria-label="Grafo de vínculos do exemplo"
+         [style.cursor]="'grab'"
+         (wheel)="aoRolar($event)" (pointerdown)="iniciarArraste($event)" (pointermove)="arrastar($event)"
+         (pointerup)="terminarArraste()" (pointerleave)="terminarArraste()">
+      <defs>
+        <radialGradient id="brilho-alvo">
+          <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/>
+        </radialGradient>
+        @for (k of naturezas; track k) {
+          <marker [attr.id]="'seta-' + k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+                  orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" [attr.fill]="natureza[k].cor"/>
+          </marker>
+        }
+      </defs>
+
+      <!-- Brilho do alvo, atrás de tudo -->
+      <circle cx="0" cy="0" r="46" fill="url(#brilho-alvo)"/>
+
+      @for (a of arestas(); track a.origem + a.destino) {
+        <g class="ligacao" [style.opacity]="ativo(a.origem) && ativo(a.destino) ? 1 : 0.12">
+          <line [attr.x1]="a.x1" [attr.y1]="a.y1" [attr.x2]="a.x2" [attr.y2]="a.y2"
+                [attr.stroke]="a.cor" [attr.stroke-opacity]="a.natureza === 'legitimo' ? 0.55 : 0.95"
+                [attr.stroke-width]="a.natureza === 'legitimo' ? 1 : 1.8"
+                [attr.stroke-dasharray]="a.traco" [attr.marker-end]="'url(#seta-' + a.natureza + ')'"/>
+          @if (ligacaoEmFoco(a.origem, a.destino)) {
+            <text [attr.transform]="'translate(' + a.mx + ',' + a.my + ') rotate(' + a.angulo + ')'"
+                  y="-5" text-anchor="middle" font-size="9" class="mono rotulo"
+                  [attr.fill]="a.natureza === 'legitimo' ? 'var(--text-dim)' : a.cor">{{ a.relacao }}</text>
+          }
+        </g>
+      }
+
+      @for (n of nos(); track n.id) {
+        <g class="no" [attr.transform]="'translate(' + n.x + ',' + n.y + ')'"
+           (click)="clicarNo(n.id)" (mouseenter)="emFoco.set(n.id)" (mouseleave)="emFoco.set(null)"
+           [style.opacity]="ativo(n.id) ? 1 : 0.25">
+          <title>{{ n.nome }}</title>
+          @if (selecionada() === n.id && aba() === 'detalhe') {
+            <circle [attr.r]="n.raio + 7" fill="none" [attr.stroke]="tipo[n.tipo].cor" stroke-width="1.5"
+                    stroke-dasharray="3 3"/>
+          }
+          @if (n.tipo === 'empresa') {
+            <polygon class="forma" [attr.points]="losango(n.raio + 2)" [attr.fill]="tipo[n.tipo].cor + '33'"
+                     [attr.stroke]="tipo[n.tipo].cor" stroke-width="1.6"/>
+          } @else {
+            <circle class="forma" [attr.r]="n.raio" [attr.fill]="tipo[n.tipo].cor + (n.nivel === 0 ? '' : '33')"
+                    [attr.stroke]="tipo[n.tipo].cor" stroke-width="1.6"/>
+          }
+          <text [attr.y]="n.raio + 14" text-anchor="middle" class="mono rotulo"
+                [attr.font-size]="n.nivel === 0 ? 11 : 9.5" [attr.font-weight]="n.nivel === 0 ? 600 : 400"
+                [attr.fill]="n.nivel === 0 ? 'var(--text)' : 'var(--text-dim)'">{{ n.rotulo }}</text>
+        </g>
+      }
+    </svg>
+
+    <!-- Legenda -->
+    <div class="absolute bottom-3 left-3 rounded-lg p-3 text-[11px] z-10"
+         style="background: rgba(23,21,19,0.92); border: 1px solid var(--border);">
+      <p class="mb-1.5" style="color: var(--text-muted);">legenda</p>
+      @for (t of tiposLegenda; track t) {
+        <div class="flex items-center gap-2 py-0.5">
+          @if (t === 'empresa') {
+            <span class="w-2.5 h-2.5 rotate-45" [style.background]="tipo[t].cor"></span>
+          } @else {
+            <span class="w-2.5 h-2.5 rounded-full" [style.background]="tipo[t].cor"></span>
+          }
+          <span style="color: var(--text-dim);">{{ tipo[t].rotulo }}</span>
+        </div>
+      }
+      <div class="my-1.5" style="border-top: 1px solid var(--border);"></div>
+      @for (k of naturezas; track k) {
+        <div class="flex items-center gap-2 py-0.5">
+          <svg width="18" height="4"><line x1="0" y1="2" x2="18" y2="2" [attr.stroke]="natureza[k].cor"
+               stroke-width="2" [attr.stroke-dasharray]="natureza[k].traco"/></svg>
+          <span style="color: var(--text-dim);">{{ natureza[k].rotulo }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="absolute bottom-3 right-3 text-[10px] tracking-wider mono" style="color: var(--text-muted);">
+      scroll para zoom · arrastar para mover · clique num nó para o detalhe
+    </div>
+  </section>
+
+  <!-- ─── PAINEL ─── -->
+  <aside class="w-full lg:w-[440px] shrink-0 flex flex-col min-h-0"
+         style="background: var(--surface); border-left: 1px solid var(--border);">
+    <div class="flex shrink-0" style="border-bottom: 1px solid var(--border);">
+      <button type="button" class="aba" [class.aba-ativa]="aba() === 'insights'" (click)="aba.set('insights')">
+        INSIGHTS <span style="color: var(--accent);">{{ contagem().todos }}</span>
+      </button>
+      <button type="button" class="aba" [class.aba-ativa]="aba() === 'detalhe'" (click)="aba.set('detalhe')">
+        DETALHE
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4">
+      @if (aba() === 'insights') {
+        <div class="rounded-lg p-4 mb-4 flex items-end justify-between gap-3"
+             style="background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--accent);">
+          <div>
+            <div class="text-[10px] tracking-[0.2em]" style="color: var(--accent);">EXPOSIÇÃO TOTAL (EXEMPLO)</div>
+            <div class="text-3xl font-semibold mt-1" style="color: var(--text);">{{ valorCurto(exposicao) }}</div>
+          </div>
+          <div class="text-right text-xs" style="color: var(--text-dim);">
+            {{ contagem().todos }} sinais<br>
+            <span style="color: var(--text-muted);">{{ totalFontes }} fontes</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-4">
+          @for (f of filtros; track f) {
+            <button type="button" class="filtro" [class.filtro-ativo]="filtro() === f" (click)="filtro.set(f)">
+              {{ rotuloFiltro(f) }} <span style="color: var(--text-muted);">{{ contagem()[f] }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="flex flex-col gap-3">
+          @for (i of insights(); track i.id) {
+            <article class="rounded-lg cursor-pointer transition-colors"
+                     [style.background]="insightAberto() === i.id ? 'var(--surface-3)' : 'var(--surface-2)'"
+                     style="border: 1px solid var(--border);"
+                     [style.border-left]="'3px solid ' + severidade[i.severidade].cor"
+                     (click)="alternarInsight(i.id)">
+              <div class="p-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] tracking-[0.15em] px-2 py-1 rounded uppercase"
+                        [ngStyle]="selo(severidade[i.severidade].cor)">{{ severidade[i.severidade].rotulo }}</span>
+                  <span class="flex items-center gap-2 text-xs" [style.color]="severidade[i.severidade].cor"
+                        title="Grau de coincidência entre as fontes">
+                    <span class="h-1 w-12 rounded-full" style="background: var(--border-2);">
+                      <span class="block h-1 rounded-full" [style.width.%]="i.confianca"
+                            [style.background]="severidade[i.severidade].cor"></span>
+                    </span>
+                    {{ i.confianca }}%
+                  </span>
+                </div>
+                <h3 class="text-sm font-semibold mt-3" style="color: var(--text);">{{ i.titulo }}</h3>
+                @if (i.valor > 0) {
+                  <div class="text-sm mt-1" style="color: var(--accent);">{{ valorCurto(i.valor) }}{{ i.sufixoValor ?? '' }}</div>
+                }
+
+                @if (insightAberto() === i.id) {
+                  <p class="text-xs leading-relaxed mt-3" style="color: var(--text-dim);">{{ i.descricao }}</p>
+                  <div class="rounded-md p-3 mt-3" style="background: var(--bg); border-left: 2px solid var(--accent-borda);">
+                    <div class="text-[10px] tracking-[0.2em]" style="color: var(--text-muted);">PADRÃO</div>
+                    <div class="text-xs mt-1 uppercase" style="color: var(--accent);">{{ i.padrao.join(' → ') }}</div>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 mt-3">
+                    @for (f of i.fontes; track f) {
+                      <span class="text-[10px] px-1.5 py-0.5 rounded"
+                            style="background: var(--surface-3); color: var(--text-muted);">{{ f }}</span>
+                    }
+                  </div>
+                  <p class="text-[10px] mt-3" style="color: var(--text-muted);">
+                    Sinal para verificação, não conclusão. Na versão real, cada vínculo terá link para o registro na fonte.
+                  </p>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        @if (atual(); as e) {
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] tracking-[0.2em] px-2 py-1 rounded uppercase" [ngStyle]="selo(tipo[e.tipo].cor)">
+              {{ tipo[e.tipo].rotulo }}
+            </span>
+            <span class="text-xs" [style.color]="corNivel[e.nivel]">L{{ e.nivel }}</span>
+          </div>
+          <h2 class="text-xl font-semibold mt-3" style="color: var(--text);">{{ e.nome }}</h2>
+          @if (e.documento || e.complemento) {
+            <div class="rounded-md p-3 mt-3 text-sm"
+                 style="background: var(--bg); color: var(--text-dim);" [style.border-left]="'2px solid ' + tipo[e.tipo].cor">
+              {{ e.documento }} {{ e.complemento }}
+            </div>
+          }
+
+          <div class="text-[10px] tracking-[0.2em] mt-6 mb-2" style="color: var(--text-muted);">INSIGHTS RELACIONADOS</div>
+          @for (i of insightsDaAtual(); track i.id) {
+            <button type="button" class="w-full text-left flex items-center gap-3 p-2 rounded mb-1.5"
+                    style="background: var(--surface-2);" [style.border-left]="'2px solid ' + severidade[i.severidade].cor"
+                    (click)="insightAberto.set(i.id); aba.set('insights')">
+              <span class="text-[10px] tracking-widest px-1.5 py-0.5 rounded uppercase shrink-0"
+                    [ngStyle]="selo(severidade[i.severidade].cor)">{{ severidade[i.severidade].rotulo }}</span>
+              <span class="text-xs" style="color: var(--text);">{{ i.titulo }}</span>
+            </button>
+          } @empty {
+            <p class="text-xs" style="color: var(--text-muted);">Nenhum insight envolve esta entidade.</p>
+          }
+
+          <div class="text-[10px] tracking-[0.2em] mt-6 mb-2" style="color: var(--text-muted);">CONEXÕES</div>
+          @for (c of conexoesDaAtual(); track c.outra.id + c.relacao) {
+            <button type="button" class="w-full flex items-center gap-3 py-2 text-left conexao"
+                    (click)="abrirEntidade(c.outra.id)">
+              <span class="w-2 h-2 rounded-full shrink-0" [style.background]="corNivel[c.outra.nivel]"></span>
+              <span class="text-sm flex-1 min-w-0 truncate" style="color: var(--text);">{{ c.outra.nome }}</span>
+              <span class="text-xs shrink-0" style="color: var(--text-muted);">{{ c.relacao }}</span>
+            </button>
+          }
+        }
+      }
+    </div>
+  </aside>
+</div>
+
+<style>
+  .grade {
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-position: center;
+  }
+  .controle {
+    width: 40px; height: 36px; border-radius: 8px; font-weight: 600;
+    background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border);
+  }
+  .controle:hover { color: var(--text); background: var(--surface-3); }
+  .aba {
+    flex: 1; padding: 14px 0; font-size: 12px; letter-spacing: 0.2em;
+    color: var(--text-muted); border-bottom: 2px solid transparent;
+  }
+  .aba-ativa { color: var(--text); border-bottom-color: var(--accent); }
+  .filtro {
+    font-size: 12px; padding: 5px 12px; border-radius: 6px;
+    background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border);
+  }
+  .filtro-ativo { background: var(--accent-glow); color: var(--accent); border-color: var(--accent-borda); }
+  .no { cursor: pointer; transition: opacity .2s; }
+  .no .forma { transition: stroke-width .15s; }
+  .no:hover .forma { stroke-width: 3; }
+  .ligacao { transition: opacity .2s; }
+  /* Contorno da cor do fundo atrás do texto: o rótulo fica legível sobre linhas e nós. */
+  .rotulo { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+  .conexao { border-bottom: 1px solid var(--border); }
+  .conexao:hover span { color: var(--accent) !important; }
+</style>
