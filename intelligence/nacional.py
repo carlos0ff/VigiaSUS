@@ -1024,6 +1024,15 @@ def api(caminho, metodo, ler_corpo, params):
             return contratos(base, params)
         if caminho == "/resumo" and metodo == "GET":
             return resumo(base, params)
+        if caminho.startswith("/fiscalizacao") and metodo == "GET":
+            import fiscalizacao
+            resto = caminho[len("/fiscalizacao"):]
+            if resto in ("", "/camadas"):
+                return fiscalizacao.camadas(base)
+            if resto.startswith("/camadas/"):
+                return fiscalizacao.dados_camada(base, resto[len("/camadas/"):])
+            if resto.startswith("/municipios/") and resto[12:].isdigit():
+                return fiscalizacao.municipio(base, int(resto[12:]))
         if caminho in ("/coletar", "/pausar", "/cancelar") and metodo == "POST":
             corpo = ler_corpo() if caminho == "/coletar" else {}
             uf = corpo.get("uf") if isinstance(corpo, dict) else None
