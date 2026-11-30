@@ -129,7 +129,7 @@ export class AnalysisComponent implements OnInit {
     this.entity.set({
       id:      String(est.codigo_cnes),
       name:    est.nome_fantasia || est.nome_razao_social,
-      type:    tipo, typeColor: '#60a5fa',
+      type:    tipo, typeColor: '#5b6bff',
       code:    `CNES ${est.codigo_cnes}`,
       cnpj:    est.numero_cnpj
         ? est.numero_cnpj.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')
@@ -164,7 +164,7 @@ export class AnalysisComponent implements OnInit {
     this.tcu.set(tcuDto ?? null);
 
     this.connections = [
-      { id: 'uf',   label: `Estado — ${uf}`, type: 'Estado',  typeColor: '#a8a29e', rel: 'Unidade federativa' },
+      { id: 'uf',   label: `Estado — ${uf}`, type: 'Estado',  typeColor: '#a3a3a3', rel: 'Unidade federativa' },
       { id: 'gest', label: gestao,            type: 'Gestão',  typeColor: '#fb923c', rel: 'Tipo de gestão' },
       { id: 'tipo', label: tipo,              type: 'Tipo',    typeColor: '#a78bfa', rel: 'Tipo de unidade' },
       ...estoque.slice(0, 5).map((m, i) => ({
@@ -181,7 +181,7 @@ export class AnalysisComponent implements OnInit {
     const centerLabel = (est.nome_fantasia || est.nome_razao_social).split(' ').slice(0, 3).join(' ');
     const nodes: cytoscape.NodeDefinition[] = [
       { data: { id: 'center', label: centerLabel, size: 40, color: '#6ea8fe', border: '#a5c8ff', nodeType: 'hospital' }, classes: 'center' },
-      { data: { id: 'uf',   label: uf,                                         size: 18, color: '#a8a29e', border: '#d6d3d1', nodeType: 'estado' } },
+      { data: { id: 'uf',   label: uf,                                         size: 18, color: '#a3a3a3', border: '#d4d4d4', nodeType: 'estado' } },
       { data: { id: 'gest', label: gestao.split(' ').slice(0, 2).join(' '),    size: 20, color: '#fb923c', border: '#fdba74', nodeType: 'gestao' } },
       { data: { id: 'tipo', label: tipo.split(' ').slice(0, 3).join(' '),      size: 18, color: '#a78bfa', border: '#c4b5fd', nodeType: 'tipo' } },
     ];
@@ -218,7 +218,7 @@ export class AnalysisComponent implements OnInit {
     return { alto: 'ALTO', medio: 'MÉDIO', baixo: 'BAIXO' }[s];
   }
   statusColor(s?: Transfer['status']): string {
-    return { normal: '#60a5fa', suspeito: '#f97316', desviado: '#ef4444' }[s ?? 'normal'];
+    return { normal: '#5b6bff', suspeito: '#f97316', desviado: '#ef4444' }[s ?? 'normal'];
   }
   statusLabel(s?: Transfer['status']): string {
     return { normal: 'Normal', suspeito: 'Suspeito', desviado: 'Desviado' }[s ?? 'normal'];
@@ -254,8 +254,8 @@ export class AnalysisComponent implements OnInit {
         {
           selector: 'node.center',
           style: {
-            'background-color': '#60a5fa',
-            'border-color': '#93c5fd',
+            'background-color': '#5b6bff',
+            'border-color': '#8b97ff',
             'border-width': 3,
             'font-size': '11px',
             'font-weight': 'bold',
@@ -285,7 +285,7 @@ export class AnalysisComponent implements OnInit {
           selector: 'edge',
           style: {
             'width': 1.5,
-            'line-color': 'rgba(96, 165, 250,0.25)',
+            'line-color': 'rgba(91, 107, 255,0.25)',
             'curve-style': 'bezier',
             'label': 'data(label)',
             'color': '#52635a',
@@ -294,7 +294,7 @@ export class AnalysisComponent implements OnInit {
             'text-rotation': 'autorotate',
             'text-margin-y': -8,
             'target-arrow-shape': 'triangle',
-            'target-arrow-color': 'rgba(96, 165, 250,0.25)',
+            'target-arrow-color': 'rgba(91, 107, 255,0.25)',
             'arrow-scale': 0.8,
           },
         },
@@ -321,9 +321,9 @@ export class AnalysisComponent implements OnInit {
         {
           selector: ':selected',
           style: {
-            'border-color': '#60a5fa',
+            'border-color': '#5b6bff',
             'border-width': 3,
-            'line-color': 'rgba(96, 165, 250,0.6)',
+            'line-color': 'rgba(91, 107, 255,0.6)',
           },
         },
       ],

@@ -40,10 +40,10 @@ const FILTROS_PADRAO: Filtros = {
 
 /** Cor de cada classificação de confiabilidade. */
 const COR_CLASSIFICACAO: Record<Classificacao, string> = {
-  OFICIAL: '#60a5fa',
+  OFICIAL: '#5b6bff',
   INTEGRADO: '#a78bfa',
   EM_VALIDACAO: '#facc15',
-  DEMONSTRATIVO: '#a8a29e',
+  DEMONSTRATIVO: '#a3a3a3',
 };
 
 /**
@@ -462,16 +462,16 @@ export class AlertasComponent implements OnInit, OnDestroy {
       case 'MEDIA':
         return '#facc15';
       default:
-        return '#a8a29e';
+        return '#a3a3a3';
     }
   }
 
   corSituacao(situacao: SituacaoAlerta): string {
     switch (situacao) {
       case 'CONFIRMADO':
-        return '#60a5fa';
+        return '#5b6bff';
       case 'DESCARTADO':
-        return '#a8a29e';
+        return '#a3a3a3';
       case 'EM_ANALISE':
         return '#a78bfa';
       default:
@@ -480,7 +480,7 @@ export class AlertasComponent implements OnInit, OnDestroy {
   }
 
   corClassificacao(classificacao: string): string {
-    return COR_CLASSIFICACAO[classificacao as Classificacao] ?? '#a8a29e';
+    return COR_CLASSIFICACAO[classificacao as Classificacao] ?? '#a3a3a3';
   }
 
   /** Largura da barra de um grupo em relação ao maior da lista. */

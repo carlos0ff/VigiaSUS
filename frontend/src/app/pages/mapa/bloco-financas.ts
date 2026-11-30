@@ -161,7 +161,7 @@ export function variacao(atual: number | null, anterior: number | null): number 
             <span class="mono shrink-0" style="color: var(--text);">{{ reais(s.valor) }}</span>
           </div>
           <div class="h-1 rounded-full mt-0.5" style="background: var(--surface-3);">
-            <div class="h-1 rounded-full" [style.width.%]="limitar(s.percentual)" style="background: #3b82f6;"></div>
+            <div class="h-1 rounded-full" [style.width.%]="limitar(s.percentual)" style="background: #5b6bff;"></div>
           </div>
         </div>
       }

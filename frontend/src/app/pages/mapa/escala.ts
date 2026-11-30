@@ -6,14 +6,14 @@
  * leitura do mapa e por isso precisa de teste.
  */
 
-/** Azul sequencial, do escuro (menor) para o claro (maior). */
-export const PALETA = ['#1e3a8a', '#1d4ed8', '#3b82f6', '#60a5fa', '#bfdbfe'];
+/** Índigo sequencial (identidade da demo publicada), do escuro (menor) para o claro (maior). */
+export const PALETA = ['#1e1b6b', '#2a32a8', '#3f4fe0', '#5b6bff', '#a5adff'];
 
 /** Cor dos municípios sem valor no período: distinta de qualquer classe. */
-export const COR_SEM_DADO = '#26221f';
+export const COR_SEM_DADO = '#1c1c1c';
 
 /** Cor reservada ao zero, quando ele ocorre: "nenhuma unidade" não é "pouca". */
-export const COR_ZERO = '#14120f';
+export const COR_ZERO = '#0b0b0b';
 
 /** Uma faixa da legenda. */
 export interface Classe {

@@ -68,6 +68,11 @@ export const routes: Routes = [
           import('./pages/inteligencia/inteligencia').then(m => m.InteligenciaComponent)
       },
       {
+        // VigiaSUS Intelligence: agente autônomo de coleta e monitoramento (recuperado do build publicado).
+        path: 'agente',
+        loadComponent: () => import('./pages/agente/agente').then(m => m.AgenteComponent)
+      },
+      {
         path: 'dashboard',
         loadComponent: () =>
           import('./pages/dashboard/dashboard').then(m => m.DashboardComponent)

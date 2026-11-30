@@ -6,37 +6,37 @@ import {
 /** Cores e rótulos das telas de exemplo, na paleta principal do VigiaSUS (destaque azul, sem verde nem laranja). */
 
 export const COR_NIVEL: Record<Nivel, string> = {
-  0: '#60a5fa',
-  1: '#3b82f6',
-  2: '#93c5fd',
+  0: '#5b6bff',
+  1: '#5b6bff',
+  2: '#8b97ff',
   3: '#a78bfa',
-  4: '#a8a29e',
+  4: '#a3a3a3',
 };
 
 /** Severidade sem vermelho: âmbar para o que pede atenção primeiro, violeta e cinza abaixo. */
 export const SEVERIDADE: Record<Severidade, { rotulo: string; cor: string }> = {
   critico: { rotulo: 'Crítico', cor: '#facc15' },
   alto: { rotulo: 'Alto', cor: '#a78bfa' },
-  medio: { rotulo: 'Médio', cor: '#a8a29e' },
+  medio: { rotulo: 'Médio', cor: '#a3a3a3' },
 };
 
 export const TIPO: Record<TipoEntidade, { rotulo: string; cor: string }> = {
-  unidade: { rotulo: 'Unidade de saúde', cor: '#60a5fa' },
+  unidade: { rotulo: 'Unidade de saúde', cor: '#5b6bff' },
   pessoa: { rotulo: 'Pessoa', cor: '#bfdbfe' },
   empresa: { rotulo: 'Empresa', cor: '#a78bfa' },
-  orgao: { rotulo: 'Órgão', cor: '#93c5fd' },
+  orgao: { rotulo: 'Órgão', cor: '#8b97ff' },
   contrato: { rotulo: 'Contrato', cor: '#818cf8' },
-  financeiro: { rotulo: 'Financeiro', cor: '#3b82f6' },
-  processo: { rotulo: 'Processo', cor: '#d6d3d1' },
-  patrimonio: { rotulo: 'Patrimônio', cor: '#a8a29e' },
+  financeiro: { rotulo: 'Financeiro', cor: '#5b6bff' },
+  processo: { rotulo: 'Processo', cor: '#d4d4d4' },
+  patrimonio: { rotulo: 'Patrimônio', cor: '#a3a3a3' },
 };
 
 export const CATEGORIA: Record<CategoriaEvento, { rotulo: string; cor: string }> = {
   juridico: { rotulo: 'Jurídico', cor: '#facc15' },
   empresa: { rotulo: 'Empresa', cor: '#a78bfa' },
-  pessoa: { rotulo: 'Pessoa', cor: '#60a5fa' },
-  financeiro: { rotulo: 'Financeiro', cor: '#3b82f6' },
-  regulatorio: { rotulo: 'Regulatório', cor: '#93c5fd' },
+  pessoa: { rotulo: 'Pessoa', cor: '#5b6bff' },
+  financeiro: { rotulo: 'Financeiro', cor: '#5b6bff' },
+  regulatorio: { rotulo: 'Regulatório', cor: '#8b97ff' },
   saude: { rotulo: 'Saúde', cor: '#bfdbfe' },
   contrato: { rotulo: 'Contrato', cor: '#818cf8' },
 };

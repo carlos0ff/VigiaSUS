@@ -3,8 +3,8 @@ import { CasoStore } from './caso.store';
 
 /** Cor de cada tipo de registro na linha do tempo. */
 const COR_TIPO: Record<string, string> = {
-  CONTRATO: '#818cf8', EMPENHO: '#3b82f6', PAGAMENTO: '#60a5fa', LIQUIDACAO: '#93c5fd',
-  PROCESSO: '#facc15', CERTIDAO: '#bfdbfe', AUDITORIA: '#facc15', DISTRITO: '#a8a29e',
+  CONTRATO: '#818cf8', EMPENHO: '#5b6bff', PAGAMENTO: '#5b6bff', LIQUIDACAO: '#8b97ff',
+  PROCESSO: '#facc15', CERTIDAO: '#bfdbfe', AUDITORIA: '#facc15', DISTRITO: '#a3a3a3',
 };
 
 /**
@@ -85,7 +85,7 @@ export class PainelCasoTempoComponent {
   });
 
   cor(tipo: string): string {
-    return COR_TIPO[tipo] ?? '#a8a29e';
+    return COR_TIPO[tipo] ?? '#a3a3a3';
   }
 
   rotulo(tipo: string): string {

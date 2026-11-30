@@ -21,7 +21,7 @@ export type SituacaoCobertura = 'sem-coleta' | 'sem-alertas' | 'com-alertas' | '
 /** Duas coberturas: a do monitoramento (indicadores) e a da coleta nacional de contratos do PNCP. */
 export type FonteCobertura = 'monitoramento' | 'contratos';
 const CORES_COBERTURA: Record<SituacaoCobertura, string> = {
-  'sem-coleta': COR_SEM_DADO, 'sem-alertas': '#60a5fa', 'com-alertas': '#fbbf24', 'erro': '#f87171',
+  'sem-coleta': COR_SEM_DADO, 'sem-alertas': '#5b6bff', 'com-alertas': '#fbbf24', 'erro': '#f87171',
 };
 const ROTULOS_COBERTURA: Record<SituacaoCobertura, string> = {
   'sem-coleta': 'sem coleta', 'sem-alertas': 'coletado sem alertas', 'com-alertas': 'com alertas',
@@ -221,7 +221,7 @@ export class MapaComponent implements OnDestroy {
       style: {
         version: 8,
         sources: {},
-        layers: [{ id: 'fundo', type: 'background', paint: { 'background-color': '#0f0e0d' } }],
+        layers: [{ id: 'fundo', type: 'background', paint: { 'background-color': '#000000' } }],
       },
       bounds: LIMITES_BRASIL,
       fitBoundsOptions: { padding: 24 },
@@ -247,11 +247,11 @@ export class MapaComponent implements OnDestroy {
       });
       mapa.addLayer({
         id: 'municipios-limite', type: 'line', source: 'municipios',
-        paint: { 'line-color': '#0f0e0d', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.15, 7, 0.6] },
+        paint: { 'line-color': '#000000', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.15, 7, 0.6] },
       });
       mapa.addLayer({
         id: 'ufs-limite', type: 'line', source: 'ufs',
-        paint: { 'line-color': '#d6d3d1', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.6, 7, 1.6] },
+        paint: { 'line-color': '#d4d4d4', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.6, 7, 1.6] },
       });
       // Destaques em duas camadas: um halo escuro por baixo e a linha branca por
       // cima. Branco é a cor de maior contraste sobre toda a escala azul (do
@@ -259,7 +259,7 @@ export class MapaComponent implements OnDestroy {
       const ufSelecionada: maplibregl.ExpressionSpecification = ['boolean', ['feature-state', 'selecionado'], false];
       mapa.addLayer({
         id: 'uf-destaque-halo', type: 'line', source: 'ufs',
-        paint: { 'line-color': '#0f0e0d', 'line-opacity': 0.85, 'line-width': ['case', ufSelecionada, 6, 0] },
+        paint: { 'line-color': '#000000', 'line-opacity': 0.85, 'line-width': ['case', ufSelecionada, 6, 0] },
       });
       mapa.addLayer({
         id: 'uf-destaque', type: 'line', source: 'ufs',
@@ -268,7 +268,7 @@ export class MapaComponent implements OnDestroy {
       const municipioSelecionado: maplibregl.ExpressionSpecification = ['boolean', ['feature-state', 'selecionado'], false];
       mapa.addLayer({
         id: 'municipio-destaque-halo', type: 'line', source: 'municipios',
-        paint: { 'line-color': '#0f0e0d', 'line-opacity': 0.85, 'line-width': ['case', municipioSelecionado, 6, 0] },
+        paint: { 'line-color': '#000000', 'line-opacity': 0.85, 'line-width': ['case', municipioSelecionado, 6, 0] },
       });
       mapa.addLayer({
         id: 'municipio-destaque', type: 'line', source: 'municipios',

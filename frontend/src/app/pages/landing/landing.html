@@ -5,11 +5,11 @@
     <!-- Logo -->
     <div class="flex items-center gap-2.5">
       <div class="w-7 h-7 rounded flex items-center justify-center"
-           style="background: var(--accent-glow); border: 1px solid rgba(96, 165, 250,0.3);">
+           style="background: var(--accent-glow); border: 1px solid rgba(91, 107, 255,0.3);">
         <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none">
           <path d="M8 2L2 5v4c0 3.3 2.5 5.8 6 6 3.5-.2 6-2.7 6-6V5L8 2z"
-                fill="none" stroke="#60a5fa" stroke-width="1.2"/>
-          <path d="M8 5v6M5.5 7.5h5" stroke="#60a5fa" stroke-width="1.2" stroke-linecap="round"/>
+                fill="none" stroke="#5b6bff" stroke-width="1.2"/>
+          <path d="M8 5v6M5.5 7.5h5" stroke="#5b6bff" stroke-width="1.2" stroke-linecap="round"/>
         </svg>
       </div>
       <span class="text-sm font-semibold tracking-tight" style="color: var(--text);">
@@ -48,7 +48,7 @@
     <a routerLink="/app"
        class="text-sm font-medium px-4 py-1.5 rounded-md transition-all duration-200"
        style="background: var(--accent); color: #0d1a0e;"
-       onmouseover="this.style.background='#93c5fd'" onmouseout="this.style.background='var(--accent)'">
+       onmouseover="this.style.background='#8b97ff'" onmouseout="this.style.background='var(--accent)'">
       Explorar dados →
     </a>
   </div>
@@ -66,7 +66,7 @@
   <div class="absolute inset-0 pointer-events-none"
        style="background: radial-gradient(ellipse 60% 60% at 70% 50%, transparent 0%, var(--bg) 70%);"></div>
   <div class="absolute inset-0 pointer-events-none"
-       style="background: radial-gradient(ellipse 50% 80% at 50% 100%, rgba(96, 165, 250,0.04) 0%, transparent 70%);"></div>
+       style="background: radial-gradient(ellipse 50% 80% at 50% 100%, rgba(91, 107, 255,0.04) 0%, transparent 70%);"></div>
 
   <div class="relative z-10 max-w-7xl mx-auto px-6 py-20 w-full">
     <div class="max-w-2xl">
@@ -97,7 +97,7 @@
         <a routerLink="/app"
            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200"
            style="background: var(--accent); color: #0d1a0e;"
-           onmouseover="this.style.background='#93c5fd'; this.style.transform='translateY(-1px)'"
+           onmouseover="this.style.background='#8b97ff'; this.style.transform='translateY(-1px)'"
            onmouseout="this.style.background='var(--accent)'; this.style.transform='translateY(0)'">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -158,11 +158,11 @@
       @for (feat of features; track feat.title) {
         <div class="group p-5 rounded-xl transition-all duration-300 cursor-default"
              style="background: var(--surface-2); border: 1px solid var(--border);"
-             onmouseover="this.style.borderColor='rgba(96, 165, 250,0.3)'; this.style.background='var(--surface-3)'"
+             onmouseover="this.style.borderColor='rgba(91, 107, 255,0.3)'; this.style.background='var(--surface-3)'"
              onmouseout="this.style.borderColor='var(--border)'; this.style.background='var(--surface-2)'">
           <div class="flex items-start justify-between mb-4">
             <div class="w-9 h-9 rounded-lg flex items-center justify-center"
-                 style="background: var(--accent-glow); border: 1px solid rgba(96, 165, 250,0.2);">
+                 style="background: var(--accent-glow); border: 1px solid rgba(91, 107, 255,0.2);">
               <svg class="w-4.5 h-4.5" style="color: var(--accent);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" [attr.d]="feat.iconPath"/>
               </svg>
@@ -217,11 +217,11 @@
   <div class="max-w-7xl mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4">
     <div class="flex items-center gap-2">
       <div class="w-5 h-5 rounded flex items-center justify-center"
-           style="background: var(--accent-glow); border: 1px solid rgba(96, 165, 250,0.2);">
+           style="background: var(--accent-glow); border: 1px solid rgba(91, 107, 255,0.2);">
         <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none">
           <path d="M8 2L2 5v4c0 3.3 2.5 5.8 6 6 3.5-.2 6-2.7 6-6V5L8 2z"
-                fill="none" stroke="#60a5fa" stroke-width="1.2"/>
-          <path d="M8 5v6M5.5 7.5h5" stroke="#60a5fa" stroke-width="1.2" stroke-linecap="round"/>
+                fill="none" stroke="#5b6bff" stroke-width="1.2"/>
+          <path d="M8 5v6M5.5 7.5h5" stroke="#5b6bff" stroke-width="1.2" stroke-linecap="round"/>
         </svg>
       </div>
       <span class="text-xs mono" style="color: var(--text-muted);">

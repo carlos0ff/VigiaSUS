@@ -118,7 +118,7 @@
             <p class="font-semibold mono mb-2" style="color: var(--text-muted);">legenda</p>
             @for (item of [
               { color: '#6ea8fe', label: 'Estabelecimento pesquisado',  shape: 'circle' },
-              { color: '#a8a29e', label: 'Unidade federativa',          shape: 'circle' },
+              { color: '#a3a3a3', label: 'Unidade federativa',          shape: 'circle' },
               { color: '#fb923c', label: 'Tipo de gestão',              shape: 'circle' },
               { color: '#a78bfa', label: 'Tipo de unidade',             shape: 'circle' },
               { color: '#facc15', label: 'Programa de medicamento',     shape: 'circle' },
@@ -134,7 +134,7 @@
             }
             <div class="mt-2 pt-2" style="border-top: 1px solid var(--border);">
               @for (edge of [
-                { color: 'rgba(96, 165, 250,0.5)', label: 'Relação cadastral', dashed: false },
+                { color: 'rgba(91, 107, 255,0.5)', label: 'Relação cadastral', dashed: false },
               ]; track edge.label) {
                 <div class="flex items-center gap-2 mb-1">
                   <span class="w-5 h-0.5 shrink-0" [style.background]="edge.color"
@@ -291,16 +291,16 @@
           <!-- TCU status card -->
           @if (tcu()) {
             <div class="flex items-center gap-3 p-4 rounded-xl mb-4"
-                 [style.background]="tcu()!.sancionado ? 'rgba(220,38,38,0.08)' : tcu()!.status === 'indisponivel' ? 'rgba(100,100,100,0.08)' : 'rgba(96, 165, 250,0.07)'"
-                 [style.border]="tcu()!.sancionado ? '1px solid rgba(220,38,38,0.3)' : tcu()!.status === 'indisponivel' ? '1px solid var(--border)' : '1px solid rgba(96, 165, 250,0.25)'">
+                 [style.background]="tcu()!.sancionado ? 'rgba(220,38,38,0.08)' : tcu()!.status === 'indisponivel' ? 'rgba(100,100,100,0.08)' : 'rgba(91, 107, 255,0.07)'"
+                 [style.border]="tcu()!.sancionado ? '1px solid rgba(220,38,38,0.3)' : tcu()!.status === 'indisponivel' ? '1px solid var(--border)' : '1px solid rgba(91, 107, 255,0.25)'">
               <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-sm font-bold"
-                   [style.background]="tcu()!.sancionado ? 'rgba(220,38,38,0.15)' : tcu()!.status === 'indisponivel' ? 'var(--surface-3)' : 'rgba(96, 165, 250,0.15)'"
-                   [style.color]="tcu()!.sancionado ? '#dc2626' : tcu()!.status === 'indisponivel' ? 'var(--text-muted)' : '#60a5fa'">
+                   [style.background]="tcu()!.sancionado ? 'rgba(220,38,38,0.15)' : tcu()!.status === 'indisponivel' ? 'var(--surface-3)' : 'rgba(91, 107, 255,0.15)'"
+                   [style.color]="tcu()!.sancionado ? '#dc2626' : tcu()!.status === 'indisponivel' ? 'var(--text-muted)' : '#5b6bff'">
                 TCU
               </div>
               <div class="flex-1">
                 <p class="text-xs font-semibold"
-                   [style.color]="tcu()!.sancionado ? '#dc2626' : tcu()!.status === 'indisponivel' ? 'var(--text-muted)' : '#60a5fa'">
+                   [style.color]="tcu()!.sancionado ? '#dc2626' : tcu()!.status === 'indisponivel' ? 'var(--text-muted)' : '#5b6bff'">
                   @if (tcu()!.sancionado) { CNPJ sancionado — {{ tcu()!.totalOcorrencias }} ocorrência(s) registrada(s) no TCU }
                   @else if (tcu()!.status === 'indisponivel') { TCU indisponível no momento }
                   @else { CNPJ sem restrições no TCU (APF) }

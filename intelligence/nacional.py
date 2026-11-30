@@ -649,15 +649,58 @@ def municipio(base, codigo):
 # Por valor, os implausíveis vão sempre para o fim, nos dois sentidos.
 ORDENS = {"data": "c.dia", "valor": "(c.valor_suspeito IS NOT NULL), CAST(c.valor AS REAL)", "fornecedor": "c.fornecedor_nome",
           "orgao": "c.orgao_nome", "numero": "c.controle", "objeto": "c.objeto", "modalidade": "c.categoria",
-          "alertas": "(SELECT COUNT(*) FROM contrato_alerta a WHERE a.controle=c.controle)"}
+          "alertas": "(SELECT COUNT(*) FROM contrato_alerta a WHERE a.controle=c.controle)",
+          "vigencia": "c.vigencia_fim", "situacao": "c.tipo"}
+ORDENS["risco"] = ORDENS["alertas"]
+
+
+# ── Pontuação de risco ────────────────────────────────────────────────────────
+# Um contrato não tem "risco" próprio na fonte: a pontuação resume os alertas
+# (indícios) vinculados a ele, para ordenar e filtrar a fila de análise. Não é
+# juízo de irregularidade. A mesma fórmula está no frontend em
+# frontend/src/app/pages/contratos/risco.ts; as duas precisam continuar iguais.
+PESO_CONFIANCA = {"alto": 45, "alta": 45, "moderado": 30, "moderada": 30, "baixo": 15, "baixa": 15}
+NIVEIS_RISCO = (("baixo", 1), ("moderado", 25), ("elevado", 50), ("alto", 70), ("critico", 90))
+# Alertas que estimam diferença de preço ou pagamento: a soma do valor deles é o "possível sobrepreço".
+TIPOS_SOBREPRECO = ("PRECO_ATIPICO", "PRECO_ACIMA_REFERENCIA", "PAGAMENTO_ACIMA_MEDICAO", "PAGO_ACIMA_")
+
+
+def pontuacao_risco(alertas):
+    """0 a 100: soma dos pesos por confiança e +10 por categoria distinta além da primeira."""
+    if not alertas:
+        return 0
+    soma = sum(PESO_CONFIANCA.get(str(a.get("confianca") or "").lower(), 30) for a in alertas)
+    categorias = {a.get("categoria") or "outros" for a in alertas}
+    return min(100, soma + 10 * (len(categorias) - 1))
+
+
+def nivel_risco(pontos):
+    nivel = "sem"
+    for nome, minimo in NIVEIS_RISCO:
+        if pontos >= minimo:
+            nivel = nome
+    return nivel
+
+
+def _alertas_por_contrato(base):
+    """controle -> alertas vinculados, a partir do resultado guardado de cada município."""
+    por_id = {}
+    for (texto,) in base.db.execute("SELECT alertas_json FROM municipio_status WHERE alertas>0"):
+        for a in json.loads(texto or "[]"):
+            por_id[a["id"]] = a
+    vinculos = {}
+    for controle, alerta in base.db.execute("SELECT controle, alerta FROM contrato_alerta ORDER BY controle, alerta"):
+        if alerta in por_id:
+            vinculos.setdefault(controle, []).append(por_id[alerta])
+    return vinculos
 
 
 def _digitos(texto):
     return "".join(ch for ch in str(texto) if ch.isalnum()).upper()
 
 
-def contratos(base, params):
-    """Contratos filtrados, ordenados e paginados no servidor, com os totais do recorte inteiro."""
+def _filtros(params):
+    """Condições comuns à lista e ao resumo (tudo menos alertas e risco)."""
     onde, args = [], []
     municipio = str(params.get("municipio") or "").strip()
     if municipio.isdigit():
@@ -687,14 +730,46 @@ def contratos(base, params):
         onde.append("c.dia<=?"); args.append(date.fromisoformat(params["fim"]).isoformat())
     if params.get("modalidade"):
         onde.append("(COALESCE(c.categoria,'')||' '||COALESCE(c.tipo,'')) LIKE ?"); args.append("%" + params["modalidade"][:60] + "%")
+    if params.get("situacao"):
+        onde.append("c.tipo LIKE ?"); args.append("%" + params["situacao"][:60] + "%")
     if params.get("busca") or params.get("q"):
         termo = "%" + str(params.get("busca") or params.get("q")).strip()[:80] + "%"
         onde.append("(c.objeto LIKE ? OR c.fornecedor_nome LIKE ? OR c.orgao_nome LIKE ? OR c.controle LIKE ?"
                     " OR c.fornecedor_ni LIKE ?)")
         args += [termo] * 5
+    return onde, args
+
+
+def _risco_param(params):
+    risco = str(params.get("risco") or "").strip().lower()
+    if risco and risco != "sem" and risco not in dict(NIVEIS_RISCO):
+        raise ValueError("Nível de risco desconhecido")
+    return risco
+
+
+def _com_alertas(vinculos, risco=""):
+    """Controles com alertas, opcionalmente só os de um nível de risco."""
+    return sorted(c for c, alertas in vinculos.items()
+                  if not risco or nivel_risco(pontuacao_risco(alertas)) == risco)
+
+
+def contratos(base, params):
+    """Contratos filtrados, ordenados e paginados no servidor, com os totais do recorte inteiro."""
+    onde, args = _filtros(params)
+    risco = _risco_param(params)
     base_where = list(onde)
-    if params.get("alertas"):
-        onde.append("EXISTS (SELECT 1 FROM contrato_alerta a WHERE a.controle=c.controle)")
+    vinculos = _alertas_por_contrato(base)
+    todos_com_alerta = json.dumps(sorted(vinculos))
+    # Os contratos com alertas são poucos: as consultas partem deles (json_each) e buscam o contrato
+    # pela chave, em vez de varrer milhões de linhas com EXISTS.
+    so_alertas = bool(params.get("alertas")) or (risco and risco != "sem")
+    if risco == "sem":
+        onde.append("c.controle NOT IN (SELECT controle FROM contrato_alerta)")
+    origem = "contratos c"
+    args_origem = []
+    if so_alertas:
+        origem = "json_each(?) a CROSS JOIN contratos c ON c.controle=a.value"
+        args_origem = [json.dumps(_com_alertas(vinculos, risco if risco != "sem" else ""))]
     where = ("WHERE " + " AND ".join(onde)) if onde else ""
     where_base = ("WHERE " + " AND ".join(base_where)) if base_where else ""
     pagina = max(1, int(params.get("pagina", 1)))
@@ -702,8 +777,8 @@ def contratos(base, params):
     direcao = "ASC" if str(params.get("direcao", "desc")).lower() == "asc" else "DESC"
     ordem = ORDENS.get(params.get("ordem", "data"), ORDENS["data"])
     com_alertas = base.db.execute(
-        f"SELECT COUNT(*) FROM contratos c {where_base}{' AND' if where_base else ' WHERE'} "
-        "EXISTS (SELECT 1 FROM contrato_alerta a WHERE a.controle=c.controle)", args).fetchone()[0]
+        f"SELECT COUNT(*) FROM json_each(?) a CROSS JOIN contratos c ON c.controle=a.value {where_base}",
+        [todos_com_alerta] + args).fetchone()[0]
     if where_base:
         total_recorte, soma, suspeitos = base.db.execute(
             f"SELECT COUNT(*), SUM(CASE WHEN c.valor_suspeito IS NULL THEN CAST(c.valor AS REAL) END),"
@@ -712,16 +787,17 @@ def contratos(base, params):
         # Sem filtro, a contagem vem do checkpoint: varrer milhões de linhas a cada página seria lento.
         total_recorte, soma = base.db.execute("SELECT COALESCE(SUM(registros),0) FROM dias").fetchone()[0], None
         suspeitos = base.db.execute("SELECT COUNT(*) FROM contratos WHERE valor_suspeito IS NOT NULL").fetchone()[0]
-    total = com_alertas if params.get("alertas") else total_recorte
-    if params.get("alertas"):
-        soma = base.db.execute(f"SELECT SUM(CASE WHEN c.valor_suspeito IS NULL THEN CAST(c.valor AS REAL) END) FROM contratos c {where}", args).fetchone()[0]
+    total = total_recorte
+    if so_alertas or risco == "sem":
+        total, soma_filtrada = base.db.execute(
+            f"SELECT COUNT(*), SUM(CASE WHEN c.valor_suspeito IS NULL THEN CAST(c.valor AS REAL) END)"
+            f" FROM {origem} {where}", args_origem + args).fetchone()
+        if so_alertas or where_base:
+            soma = soma_filtrada
     linhas = base.db.execute(
-        f"SELECT c.*, p.url, p.sha256, p.coletado_em FROM contratos c JOIN paginas p ON p.id=c.pagina_ref {where}"
-        f" ORDER BY {ordem} {direcao}, c.controle LIMIT ? OFFSET ?", args + [tamanho, (pagina - 1) * tamanho]).fetchall()
-    alertas_por_municipio = {}
-    for ibge in {r["ibge"] for r in linhas if r["ibge"]}:
-        s = base.db.execute("SELECT alertas_json FROM municipio_status WHERE codigo=?", (ibge,)).fetchone()
-        alertas_por_municipio[ibge] = json.loads((s and s[0]) or "[]")
+        f"SELECT c.*, p.url, p.sha256, p.coletado_em FROM {origem} JOIN paginas p ON p.id=c.pagina_ref {where}"
+        f" ORDER BY {ordem} {direcao}, c.controle LIMIT ? OFFSET ?",
+        args_origem + args + [tamanho, (pagina - 1) * tamanho]).fetchall()
     itens = []
     for r in linhas:
         registro = {k: v for k, v in dict(
@@ -731,15 +807,204 @@ def contratos(base, params):
             municipio=str(r["ibge"]) if r["ibge"] else None, uf=r["uf"], modalidade=r["categoria"],
             situacao=r["tipo"], inicioVigencia=r["assinatura"], fimVigencia=r["vigencia_fim"],
             valorSuspeito=r["valor_suspeito"]).items() if v is not None}
-        alertas = [a for a in alertas_por_municipio.get(r["ibge"], []) if r["controle"] in a.get("documentos", [])]
+        alertas = vinculos.get(r["controle"], [])
+        pontos = pontuacao_risco(alertas)
         itens.append(dict(registro=registro, unidade=r["unidade"], esfera=r["esfera"], processo=r["processo"],
                           valorInicial=r["valor_inicial"],
                           evidencia=dict(id=r["pagina_ref"], origem=r["url"], sha256=r["sha256"],
                                          coletadoEm=r["coletado_em"]),
-                          alertas=alertas))
+                          alertas=alertas, risco=dict(pontuacao=pontos, nivel=nivel_risco(pontos))))
     return dict(total=total, totalRecorte=total_recorte, comAlertas=com_alertas, valorTotal=None if soma is None else f"{soma:.2f}",
                 valoresSuspeitos=suspeitos,
                 pagina=pagina, tamanho=tamanho, itens=itens)
+
+
+# ── Resumo analítico do recorte ───────────────────────────────────────────────
+# Somar milhões de linhas leva de segundos a minutos. O resumo é calculado numa
+# linha de execução à parte e guardado por recorte e versão dos dados; enquanto
+# isso a API responde {"estado": "calculando"} (ou o último resumo, marcado como
+# desatualizado) e a tela consulta de novo.
+CAMPOS_RESUMO = ("busca", "municipio", "uf", "orgao", "fornecedor", "min", "max", "inicio", "fim", "modalidade",
+                 "situacao", "alertas", "risco")
+RESUMO_VALIDADE_DIAS = 7
+RESUMO_CALCULO_MAXIMO = 15 * 60  # segundos até outro processo assumir um cálculo interrompido
+RESUMO_RECALCULO_MINIMO = 30 * 60  # durante a coleta os dados mudam a cada dia baixado; não recalcula a cada um
+_calculando = set()
+_trava_resumo = threading.Lock()
+
+
+def _versao_dados(base):
+    registros, ultima = base.db.execute("SELECT COALESCE(SUM(registros),0), MAX(coletado_em) FROM dias").fetchone()
+    vinculos = base.db.execute("SELECT COUNT(*) FROM contrato_alerta").fetchone()[0]
+    return f"{registros}:{ultima}:{vinculos}"
+
+
+def _chave_resumo(params):
+    filtros = {k: str(params.get(k)).strip() for k in CAMPOS_RESUMO if str(params.get(k) or "").strip()}
+    return "resumo:" + hashlib.sha256(json.dumps(filtros, sort_keys=True).encode()).hexdigest()[:32], filtros
+
+
+def calcular_resumo(base, params):
+    """Agregados do recorte: totais, série mensal, modalidade, instrumento, UF, fornecedores e indícios."""
+    onde, args = _filtros(params)
+    risco = _risco_param(params)
+    vinculos = _alertas_por_contrato(base)
+    origem, args_origem = "contratos c", []
+    if params.get("alertas") or (risco and risco != "sem"):
+        origem = "json_each(?) a CROSS JOIN contratos c ON c.controle=a.value"
+        args_origem = [json.dumps(_com_alertas(vinculos, risco if risco != "sem" else ""))]
+    elif risco == "sem":
+        onde.append("c.controle NOT IN (SELECT controle FROM contrato_alerta)")
+    where = ("WHERE " + " AND ".join(onde)) if onde else ""
+    valor = "CASE WHEN c.valor_suspeito IS NULL THEN CAST(c.valor AS REAL) END"
+    inicial = "CASE WHEN c.valor_suspeito IS NULL THEN CAST(c.valor_inicial AS REAL) END"
+    acrescimo = (f"CASE WHEN c.valor_suspeito IS NULL AND CAST(c.valor AS REAL) > CAST(c.valor_inicial AS REAL)"
+                 f" AND CAST(c.valor_inicial AS REAL) > 0 THEN CAST(c.valor AS REAL) - CAST(c.valor_inicial AS REAL) END")
+    # Uma única varredura do recorte para série, modalidade, instrumento e UF.
+    grupos = base.db.execute(
+        f"SELECT substr(c.dia,1,7), COALESCE(c.categoria,''), COALESCE(c.tipo,''), COALESCE(c.uf,''), COUNT(*),"
+        f" SUM({valor}), SUM({inicial}), SUM({acrescimo}), COUNT(c.valor_suspeito)"
+        f" FROM {origem} {where} GROUP BY 1,2,3,4", args_origem + args).fetchall()
+
+    def somar(indice):
+        acc = {}
+        for g in grupos:
+            a = acc.setdefault(g[indice], [0, 0.0])
+            a[0] += g[4]
+            a[1] += g[5] or 0.0
+        return acc
+
+    meses = {}
+    for g in grupos:
+        m = meses.setdefault(g[0], [0, 0.0, 0.0])
+        m[0] += g[4]; m[1] += g[5] or 0.0; m[2] += g[6] or 0.0
+    total = sum(g[4] for g in grupos)
+    fornecedores = base.db.execute(
+        f"SELECT c.fornecedor_ni, MAX(c.fornecedor_nome), COUNT(*), SUM({valor}) s FROM {origem} {where}"
+        f"{' AND' if where else ' WHERE'} c.fornecedor_ni IS NOT NULL GROUP BY c.fornecedor_ni ORDER BY s DESC LIMIT 10",
+        args_origem + args).fetchall()
+    # Indícios do recorte: os contratos com alertas são poucos, a consulta parte deles.
+    no_recorte = [r[0] for r in base.db.execute(
+        f"SELECT c.controle FROM json_each(?) a CROSS JOIN contratos c ON c.controle=a.value {where}",
+        [json.dumps(_com_alertas(vinculos, risco if risco != "sem" else ""))] + args)] if risco != "sem" else []
+    niveis = {nome: 0 for nome, _ in NIVEIS_RISCO}
+    alertas_recorte, contratos_por_alerta = {}, {}
+    for controle in no_recorte:
+        alertas = vinculos.get(controle, [])
+        niveis[nivel_risco(pontuacao_risco(alertas))] += 1
+        for a in alertas:
+            alertas_recorte[a["id"]] = a
+            contratos_por_alerta[a["id"]] = contratos_por_alerta.get(a["id"], 0) + 1
+    categorias = {}
+    for a in alertas_recorte.values():
+        c = categorias.setdefault(a.get("tipo") or "OUTRO", dict(tipo=a.get("tipo") or "OUTRO",
+                                                                categoria=a.get("categoria") or "outros",
+                                                                alertas=0, contratos=0))
+        c["alertas"] += 1
+        c["contratos"] += contratos_por_alerta[a["id"]]
+    sobrepreco = sum(float(a["valor"]) for a in alertas_recorte.values()
+                     if a.get("valor") and str(a.get("tipo", "")).startswith(TIPOS_SOBREPRECO))
+    ordenar = lambda acc: sorted(({"nome": k or "Não informado", "contratos": v[0], "valor": round(v[1], 2)}
+                                  for k, v in acc.items()), key=lambda x: -x["contratos"])
+    return dict(
+        totais=dict(contratos=total, valor=round(sum(g[5] or 0.0 for g in grupos), 2),
+                    valorInicial=round(sum(g[6] or 0.0 for g in grupos), 2),
+                    acrescimo=round(sum(g[7] or 0.0 for g in grupos), 2),
+                    valoresSuspeitos=sum(g[8] for g in grupos), comAlertas=len(no_recorte),
+                    indicios=len(alertas_recorte),
+                    riscoElevado=sum(niveis[n] for n in ("elevado", "alto", "critico")),
+                    sobrepreco=round(sobrepreco, 2) if sobrepreco else None),
+        porMes=[dict(mes=k, contratos=v[0], valor=round(v[1], 2), valorInicial=round(v[2], 2))
+                for k, v in sorted(meses.items()) if k],
+        porModalidade=ordenar(somar(1)), porInstrumento=ordenar(somar(2)),
+        porUf=[dict(uf=x["nome"], contratos=x["contratos"], valor=x["valor"]) for x in ordenar(somar(3))
+               if x["nome"] != "Não informado"],
+        fornecedores=[dict(documento=f[0], nome=f[1] or f[0], contratos=f[2], valor=round(f[3] or 0.0, 2))
+                      for f in fornecedores],
+        risco=[dict(nivel="sem", contratos=max(0, total - len(no_recorte)))] +
+              [dict(nivel=n, contratos=niveis[n]) for n, _ in NIVEIS_RISCO],
+        indicios=sorted(categorias.values(), key=lambda c: (-c["contratos"], c["tipo"])))
+
+
+def _guardar_resumo(base, chave, valor):
+    base.db.execute("INSERT OR REPLACE INTO controle VALUES(?,?)", (chave, json.dumps(valor, ensure_ascii=False)))
+
+
+def _calcular_em_segundo_plano(chave, filtros, versao, caminho=None):
+    try:
+        base = Base(caminho)
+        try:
+            dados = calcular_resumo(base, filtros)
+            _guardar_resumo(base, chave, dict(versao=versao, calculadoEm=int(time.time()), filtros=filtros, dados=dados))
+            # Limpa resumos de recortes que ninguém consulta há dias.
+            limite = time.time() - RESUMO_VALIDADE_DIAS * 86400
+            for k, v in base.db.execute("SELECT chave, valor FROM controle WHERE chave LIKE 'resumo:%'").fetchall():
+                if (json.loads(v).get("calculadoEm") or 0) < limite:
+                    base.db.execute("DELETE FROM controle WHERE chave=?", (k,))
+        finally:
+            base.close()
+    except Exception:
+        log.exception("Falha ao calcular o resumo %s", filtros)
+        try:
+            base = Base(caminho)
+            try:
+                base.db.execute("DELETE FROM controle WHERE chave=?", (chave + ":calculando",))
+                _guardar_resumo(base, chave + ":erro", dict(em=int(time.time()), versao=versao))
+            finally:
+                base.close()
+        except Exception:
+            log.exception("Falha ao registrar o erro do resumo")
+    finally:
+        with _trava_resumo:
+            _calculando.discard(chave)
+
+
+def resumo(base, params, sincrono=False):
+    """Resumo do recorte. Responde na hora com o que houver guardado e calcula o que faltar em segundo plano."""
+    _risco_param(params)
+    chave, filtros = _chave_resumo(params)
+    versao = _versao_dados(base)
+    guardado = base.get(chave)
+    if guardado and guardado.get("versao") == versao:
+        return dict(estado="pronto", desatualizado=False, calculadoEm=guardado["calculadoEm"], **guardado["dados"])
+    erro = base.get(chave + ":erro")
+    if erro and erro.get("versao") == versao and not sincrono:
+        return dict(estado="erro", mensagem="Não foi possível calcular o resumo deste recorte.")
+    if sincrono:
+        dados = calcular_resumo(base, filtros)
+        _guardar_resumo(base, chave, dict(versao=versao, calculadoEm=int(time.time()), filtros=filtros, dados=dados))
+        return dict(estado="pronto", desatualizado=False, calculadoEm=int(time.time()), **dados)
+    agora = int(time.time())
+    if guardado and agora - guardado.get("calculadoEm", 0) < RESUMO_RECALCULO_MINIMO:
+        return dict(estado="pronto", desatualizado=True, calculadoEm=guardado["calculadoEm"], **guardado["dados"])
+    # Um cálculo por recorte entre os processos: marca no banco, com prazo para o caso de o processo morrer.
+    marca = base.get(chave + ":calculando")
+    with _trava_resumo:
+        iniciar = chave not in _calculando and not (marca and marca.get("versao") == versao
+                                                    and agora - marca.get("desde", 0) < RESUMO_CALCULO_MAXIMO)
+        if iniciar:
+            _calculando.add(chave)
+    if iniciar:
+        _guardar_resumo(base, chave + ":calculando", dict(versao=versao, desde=agora))
+        caminho = base.db.execute("PRAGMA database_list").fetchone()[2] or None
+
+        def tarefa():
+            try:
+                _calcular_em_segundo_plano(chave, filtros, versao, caminho)
+            finally:
+                try:
+                    b = Base(caminho)
+                    try:
+                        b.db.execute("DELETE FROM controle WHERE chave=?", (chave + ":calculando",))
+                    finally:
+                        b.close()
+                except Exception:
+                    log.exception("Falha ao liberar o cálculo do resumo")
+
+        threading.Thread(target=tarefa, name="resumo-nacional", daemon=True).start()
+    if guardado:
+        return dict(estado="pronto", desatualizado=True, calculadoEm=guardado["calculadoEm"], **guardado["dados"])
+    return dict(estado="calculando")
 
 
 def api(caminho, metodo, ler_corpo, params):
@@ -757,6 +1022,8 @@ def api(caminho, metodo, ler_corpo, params):
             return municipio(base, int(caminho[12:]))
         if caminho == "/contratos" and metodo == "GET":
             return contratos(base, params)
+        if caminho == "/resumo" and metodo == "GET":
+            return resumo(base, params)
         if caminho in ("/coletar", "/pausar", "/cancelar") and metodo == "POST":
             corpo = ler_corpo() if caminho == "/coletar" else {}
             uf = corpo.get("uf") if isinstance(corpo, dict) else None

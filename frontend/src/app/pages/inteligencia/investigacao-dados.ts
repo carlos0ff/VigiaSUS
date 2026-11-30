@@ -93,7 +93,7 @@ export function desenhar(registros: Registro[], vinculos: Vinculo[], posicionar 
     if (!no) {
       let tipo = 'Entidade',
         nome = id,
-        cor = '#60a5fa';
+        cor = '#5b6bff';
       if (isolado) {
         tipo = r.tipo;
         nome = r.descricao || r.registro;
@@ -108,7 +108,7 @@ export function desenhar(registros: Registro[], vinculos: Vinculo[], posicionar 
       } else if (id === r.fornecedor) {
         tipo = 'Fornecedor';
         nome = r.nome || id;
-        cor = '#60a5fa';
+        cor = '#5b6bff';
       }
       no = { id, nome, tipo, cor, registros: [], x: 0, y: 0, nivel: -1 };
       nos.set(id, no);

@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ApiService } from '../../services/api.service';
+import { AvisoIrregularidadeComponent } from './aviso-irregularidade';
 
 interface NavItem {
   path: string;
@@ -15,24 +16,29 @@ interface NavItem {
 interface NavGrupo {
   id: string;
   label: string;
-  /** Rotas que acendem o grupo, inclusive telas fora do menu (fichas territoriais, orçamento). */
+  /** Rotas que acendem o menu, inclusive telas fora dele. */
   prefixos: string[];
   itens: NavItem[];
 }
 
+interface NavLink {
+  path: string;
+  label: string;
+  exact: boolean;
+  /** Outras rotas que acendem o link (fichas territoriais e orçamento acendem o Dashboard). */
+  prefixos: string[];
+}
+
 /**
- * Estrutura das telas internas: barra superior com a navegação e o conteúdo
- * em largura total.
- *
- * A navegação fica no topo, e não numa barra lateral, para que o mapa
- * nacional e as tabelas largas aproveitem a largura da tela inteira. Os
- * destinos ficam agrupados em três menus, para a barra caber em telas
- * estreitas sem rolagem horizontal.
+ * Estrutura das telas internas, no desenho da demo publicada (build-vps/):
+ * marca, busca central e situação do backend na primeira linha; links diretos
+ * e o menu "Monitoramento e dados" na segunda; conteúdo em largura total.
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
-  templateUrl: './app-shell.html'
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AvisoIrregularidadeComponent],
+  templateUrl: './app-shell.html',
+  styleUrl: './app-shell.css',
 })
 export class AppShellComponent implements OnInit {
   private apiService = inject(ApiService);
@@ -40,80 +46,51 @@ export class AppShellComponent implements OnInit {
   private host: ElementRef<HTMLElement> = inject(ElementRef);
 
   backendOnline = signal<boolean | null>(null);
-  /** Grupo com o menu aberto, ou nulo. */
+  /** Menu aberto ("menu") ou nulo. */
   aberto = signal<string | null>(null);
+  termo = signal('');
 
   private url = toSignal(
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)),
     { initialValue: this.router.url },
   );
 
+  links: NavLink[] = [
+    { path: '/app', label: 'Dashboard', exact: true, prefixos: ['/app/mapa', '/app/orcamento'] },
+    { path: '/app/dashboard', label: 'Informações por fonte', exact: false, prefixos: [] },
+    { path: '/app/alertas', label: 'Alertas', exact: false, prefixos: [] },
+    { path: '/app/agente', label: 'VigiaSUS Intelligence', exact: false, prefixos: [] },
+    { path: '/app/relatorios', label: 'Relatórios', exact: false, prefixos: [] },
+    { path: '/app/fontes', label: 'Fontes de dados', exact: false, prefixos: [] },
+  ];
+
   grupos: NavGrupo[] = [
-    {
-      id: 'explorar',
-      label: 'Explorar',
-      prefixos: ['/app', '/app/mapa', '/app/orcamento', '/app/search', '/app/dashboard', '/app/analysis'],
-      itens: [
-        {
-          // O mapa nacional é a tela inicial, em /app.
-          path: '/app', label: 'Mapa nacional', exact: true,
-          descricao: 'Municípios e estados com os dados importados',
-          iconPath: 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7',
-        },
-        {
-          path: '/app/search', label: 'Busca',
-          descricao: 'Estabelecimentos, municípios e fornecedores',
-          iconPath: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z',
-        },
-        {
-          path: '/app/dashboard', label: 'Informações',
-          descricao: 'Panorama da plataforma',
-          iconPath: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
-        },
-      ],
-    },
     {
       id: 'monitoramento',
       label: 'Monitoramento',
-      prefixos: ['/app/alertas', '/app/investigacao', '/app/inteligencia', '/app/painel', '/app/relatorios'],
+      prefixos: ['/app/investigacao', '/app/inteligencia', '/app/painel'],
       itens: [
-        {
-          path: '/app/alertas', label: 'Alertas',
-          descricao: 'Sinais gerados pelas regras de monitoramento',
-          iconPath: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9',
-        },
         {
           path: '/app/investigacao', label: 'Investigação',
           descricao: 'Contratos, fornecedores e vínculos',
           iconPath: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
         },
         {
-          // Painel de investigação com dados oficiais (antiga tela de exemplo).
           path: '/app/painel', label: 'Painel do caso',
           descricao: 'Grafo e linha do tempo de um caso',
           iconPath: 'M13 10V3L4 14h7v7l9-11h-7z',
-        },
-        {
-          path: '/app/relatorios', label: 'Relatórios',
-          descricao: 'Exportação em CSV, XLSX e PDF',
-          iconPath: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
         },
       ],
     },
     {
       id: 'dados',
       label: 'Dados',
-      prefixos: ['/app/explorador', '/app/fontes', '/app/sincronizacoes', '/app/metodos'],
+      prefixos: ['/app/explorador', '/app/sincronizacoes', '/app/metodos'],
       itens: [
         {
           path: '/app/explorador', label: 'Explorador de dados',
           descricao: 'Séries dos indicadores por localidade',
           iconPath: 'M9 17V7m4 10V11m4 6V9M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z',
-        },
-        {
-          path: '/app/fontes', label: 'Fontes de dados',
-          descricao: 'Catálogo e situação de cada integração',
-          iconPath: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4',
         },
         {
           path: '/app/sincronizacoes', label: 'Sincronizações',
@@ -129,17 +106,32 @@ export class AppShellComponent implements OnInit {
     },
   ];
 
-  /** Grupo que contém a tela atual; "/app" só acende com correspondência exata. */
+  /** Busca da barra superior: leva à tela de busca com o termo. */
+  buscar(evento: Event): void {
+    evento.preventDefault();
+    const q = this.termo().trim();
+    void this.router.navigate(['/app/search'], { queryParams: q ? { q } : {} });
+  }
+
+  private caminho(): string {
+    return this.url().split(/[?#]/)[0].replace(/\/$/, '');
+  }
+
+  linkAtivo(link: NavLink): boolean {
+    const url = this.caminho();
+    return url === link.path
+      || (link.path !== '/app' && url.startsWith(link.path + '/'))
+      || link.prefixos.some(p => url === p || url.startsWith(p + '/'));
+  }
+
+  /** Menu que contém a tela atual. */
   grupoAtivo = computed(() => {
-    const url = this.url().split(/[?#]/)[0].replace(/\/$/, '');
-    return this.grupos.find(g => g.prefixos.some(p =>
-      url === p || (p !== '/app' && url.startsWith(p + '/'))))?.id ?? null;
+    const url = this.caminho();
+    return this.grupos.find(g => g.prefixos.some(p => url === p || url.startsWith(p + '/')))?.id ?? null;
   });
 
   ngOnInit(): void {
-    this.apiService.getDashboardStats().subscribe(stats => {
-      this.backendOnline.set(stats !== null);
-    });
+    this.apiService.getDashboardStats().subscribe(stats => this.backendOnline.set(stats !== null));
     this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => this.aberto.set(null));
   }
 
@@ -147,13 +139,14 @@ export class AppShellComponent implements OnInit {
     this.aberto.update(atual => (atual === id ? null : id));
   }
 
-  @HostListener('document:click', ['$event'])
+  /** Fecha o menu ao clicar fora da navegação. */
+  @HostListener('click', ['$event'])
   fecharFora(evento: MouseEvent): void {
     const menus = this.host.nativeElement.querySelector('.menus');
     if (this.aberto() && menus && !menus.contains(evento.target as Node)) this.aberto.set(null);
   }
 
-  @HostListener('document:keydown.escape')
+  @HostListener('keydown.escape')
   fecharEsc(): void {
     this.aberto.set(null);
   }
