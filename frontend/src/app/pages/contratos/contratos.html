@@ -1,108 +1,94 @@
-<main>
-  <nav aria-label="Caminho de navegação">
-    <a routerLink="/">Início</a> ›
-    <a routerLink="/app/investigacao/contratos" [queryParams]="{ caso: casoId() }">Contratos públicos</a>
-    @if (detalhe() && atual(); as i) {
-      › {{ i.ficha.numero }}
-    }
-  </nav>
+<main class="pagina">
   @if (detalhe()) {
+    <!-- ───────── Ficha (dossiê) do contrato ───────── -->
+    <nav class="trilha" aria-label="Caminho de navegação">
+      <span>Investigação</span><app-icone nome="chevron-right" [tamanho]="12" />
+      <a routerLink="/app/investigacao/contratos" [queryParams]="{ caso: casoId() }">Contratos</a>
+      @if (atual(); as i) { <app-icone nome="chevron-right" [tamanho]="12" /><span aria-current="page">{{ i.ficha.numero }}</span> }
+    </nav>
     @if (estado() === 'carregando') {
-      <h1>Contrato</h1>
-      <div class="skeleton" role="status" aria-label="Carregando contrato"></div>
+      <h1 class="titulo">Contrato</h1>
+      <div class="osso osso-bloco" role="status" aria-label="Carregando contrato"></div>
     } @else if (estado() === 'erro') {
-      <h1>Não foi possível carregar o contrato</h1>
-      <button class="botao primario" (click)="tentar()">Tentar novamente</button>
+      <div class="estado-erro" role="alert">
+        <app-icone nome="triangle-alert" [tamanho]="20" />
+        <h1>Não foi possível carregar o contrato</h1>
+        <p>O serviço de consultas públicas não respondeu.</p>
+        <button type="button" class="botao primario" (click)="tentar()"><app-icone nome="refresh-cw" [tamanho]="14" />Tentar novamente</button>
+      </div>
     } @else {
       @if (atual(); as i) {
-        <header>
-          <div>
-            <small>Contrato público · {{ i.r.fonte.toUpperCase() }}</small>
-            <h1>Contrato {{ i.ficha.numero }}@if (i.r.nomeOrgao) { <span class="titulo-orgao">· {{ i.r.nomeOrgao }}</span> }</h1>
+        <header class="ficha-cabecalho">
+          <div class="min-w-0">
+            <p class="sobretitulo">Dossiê do contrato · {{ i.r.fonte.toUpperCase() }}</p>
+            <h1 class="titulo">Contrato {{ i.ficha.numero }}</h1>
+            @if (i.r.nomeOrgao) { <p class="subtitulo">{{ i.r.nomeOrgao }}</p> }
           </div>
-          <div class="cabecalho-acoes">
+          <div class="acoes">
+            <app-selo-risco [nivel]="i.risco.nivel" [pontuacao]="i.risco.pontuacao" />
             @if (i.ficha.url) {
-              <a class="botao primario" [href]="i.ficha.url" target="_blank" rel="noopener noreferrer">Ver contrato no PNCP ↗</a>
+              <a class="botao primario" [href]="i.ficha.url" target="_blank" rel="noopener noreferrer">
+                <app-icone nome="external-link" [tamanho]="14" />Ver no PNCP<span class="sr-only"> (abre em nova aba)</span></a>
             }
             @if (i.caso.id) { <app-link-pesquisa-caso [id]="i.caso.id"/> }
           </div>
         </header>
-        <div class="colunas">
-          <div>
-            <app-contrato-publico [registro]="i.r" [caso]="i.caso.id" [pagina]="true" />
-            <section>
+        <div class="ficha-colunas">
+          <div class="ficha-coluna">
+            <section class="cartao"><app-contrato-publico [registro]="i.r" [caso]="i.caso.id" [pagina]="true" /></section>
+            <section class="cartao">
               <h2>Contratação de origem</h2>
               @if (i.r.licitacao) {
                 <code>{{ i.r.licitacao }}</code>
                 @if (origemPNCP(); as url) {
-                  <a [href]="url" target="_blank" rel="noopener noreferrer"
-                    >Abrir contratação no PNCP ↗</a
-                  >
+                  <a [href]="url" target="_blank" rel="noopener noreferrer">Abrir contratação no PNCP<span class="sr-only"> (abre em nova aba)</span> ↗</a>
                 }
               } @else {
-                <p>Identificador da contratação de origem não informado nesta consulta.</p>
+                <p class="discreto">Identificador da contratação de origem não informado nesta consulta.</p>
               }
             </section>
             @for (g of grupos(); track g.nome) {
-              <section>
+              <section class="cartao">
                 <h2>{{ g.nome }}</h2>
                 @for (r of g.itens; track r.id) {
                   <p>{{ data(r.data) }} · {{ r.descricao || r.registro }}</p>
                 } @empty {
-                  <p>Nenhum registro desta categoria na consulta.</p>
+                  <p class="discreto">Nenhum registro desta categoria na consulta.</p>
                 }
                 @if (g.nome === 'Documentos') {
                   @for (e of evidencias(); track e.id) {
-                    <a [href]="e.origem" target="_blank" rel="noopener noreferrer"
-                      >Evidência da coleta oficial ↗</a
-                    >
+                    <a [href]="e.origem" target="_blank" rel="noopener noreferrer">Evidência da coleta oficial<span class="sr-only"> (abre em nova aba)</span> ↗</a>
                   }
                 }
               </section>
             }
           </div>
-          <div>
-            <section>
+          <div class="ficha-coluna">
+            <section class="cartao">
+              <h2>Indícios vinculados</h2>
+              @for (a of alertasItem(); track a.id) {
+                <div class="indicio"><strong>{{ nomeTipoAlerta(a.tipo) }}</strong><p>{{ a.descricao }}</p><small>Diligência: {{ a.diligencia }}</small></div>
+              } @empty { <p class="discreto">Nenhum alerta vinculado a este contrato.</p> }
+            </section>
+            <section class="cartao">
               <h2>Relações documentadas</h2>
               @if (rede(); as g) {
-                <svg
-                  class="diagrama"
-                  [attr.viewBox]="'0 0 ' + g.largura + ' 88'"
-                  aria-label="Minigrafo das relações documentadas"
-                  role="img"
-                >
+                <svg class="diagrama" [attr.viewBox]="'0 0 ' + g.largura + ' 88'" aria-label="Minigrafo das relações documentadas" role="img">
                   <defs>
-                    <marker
-                      id="seta-contrato"
-                      viewBox="0 0 8 8"
-                      refX="4"
-                      refY="4"
-                      markerWidth="7"
-                      markerHeight="7"
-                      orient="auto"
-                    >
-                      <path d="M0 0l8 4-8 4z" fill="#9aa7b4" />
+                    <marker id="seta-contrato" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                      <path d="M0 0l8 4-8 4z" class="seta" />
                     </marker>
                   </defs>
                   @for (e of g.arestas; track $index) {
-                    <line
-                      [attr.x1]="e.a.x"
-                      y1="38"
-                      [attr.x2]="e.b.x + (e.b.x > e.a.x ? -14 : 14)"
-                      y2="38"
-                      marker-end="url(#seta-contrato)"
-                    />
+                    <line [attr.x1]="e.a.x" y1="38" [attr.x2]="e.b.x + (e.b.x > e.a.x ? -14 : 14)" y2="38" marker-end="url(#seta-contrato)" />
                   }
                   @for (n of g.nos; track n.id) {
                     <g [attr.transform]="'translate(' + n.x + ' 38)'">
                       <title>{{ n.tipo }} · {{ n.nome }}</title>
                       @if (n.tipo === 'Fornecedor') {
-                        <rect x="-8" y="-8" width="16" height="16" rx="4" fill="#60a5fa" />
+                        <rect x="-8" y="-8" width="16" height="16" rx="4" class="no-fornecedor" />
                       } @else {
-                        <circle
-                          [attr.r]="n.tipo === 'Órgão' ? 11 : 8"
-                          [attr.fill]="n.tipo === 'Órgão' ? '#f59e0b' : '#34d399'"
-                        />
+                        <circle [attr.r]="n.tipo === 'Órgão' ? 11 : 8" [class.no-orgao]="n.tipo === 'Órgão'" [class.no-contrato]="n.tipo !== 'Órgão'" />
                       }
                       <text y="26" text-anchor="middle">{{ n.tipo }}</text>
                     </g>
@@ -110,197 +96,253 @@
                 </svg>
               }
               @for (v of vinculos(); track $index) {
-                <div class="mini-rede">
-                  <b>{{ nomes(v.de) }}</b
-                  ><span>→ {{ v.tipo }} →</span><b>{{ nomes(v.para) }}</b>
-                </div>
+                <div class="mini-rede"><b>{{ nomes(v.de) }}</b><span>→ {{ v.tipo }} →</span><b>{{ nomes(v.para) }}</b></div>
               } @empty {
-                <p>Nenhum vínculo documentado.</p>
+                <p class="discreto">Nenhum vínculo documentado.</p>
               }
             </section>
-            <section>
+            <section class="cartao">
               <h2>Linha do tempo do contrato</h2>
-              <app-eventos-publicos
-                [registros]="vinculados()"
-                [evidencias]="evidencias()"
-                [alertas]="alertasItem()"
-                [caso]="i.caso.id"
-              />
+              <app-eventos-publicos [registros]="vinculados()" [evidencias]="evidencias()" [alertas]="alertasItem()" [caso]="i.caso.id" />
             </section>
           </div>
         </div>
       } @else {
-        <h1>Contrato não encontrado</h1>
-        <p>{{ casoId() ? 'O identificador não consta na consulta selecionada.' : 'O contrato ainda não foi coletado. A coleta nacional percorre as publicações do PNCP do dia mais recente para o mais antigo.' }}</p>
-        <a routerLink="/app/investigacao/contratos">Ver todos os contratos</a>
+        <div class="vazio">
+          <app-icone nome="file-search" [tamanho]="24" />
+          <h1>Contrato não encontrado</h1>
+          <p>{{ casoId() ? 'O identificador não consta na consulta selecionada.' : 'O contrato ainda não foi coletado. A coleta nacional percorre as publicações do PNCP do dia mais recente para o mais antigo.' }}</p>
+          <a class="botao secundario" routerLink="/app/investigacao/contratos">Ver todos os contratos</a>
+        </div>
       }
     }
   } @else {
+    <!-- ───────── Cabeçalho ───────── -->
     <header class="cabecalho">
-      <div>
-        <small>{{ casoId() ? 'Consulta limitada a esta investigação' : 'Acervo nacional · fonte: PNCP' }}</small>
-        <h1>Contratos públicos</h1>
-        <p>Contratos publicados no Portal Nacional de Contratações Públicas (PNCP) por órgãos de todo o país, com os alertas calculados para cada município.</p>
+      <div class="min-w-0">
+        <nav class="trilha" aria-label="Caminho de navegação">
+          <span>Investigação</span><app-icone nome="chevron-right" [tamanho]="12" /><span aria-current="page">Contratos</span>
+        </nav>
+        <h1 class="titulo">Inteligência Contratual</h1>
+        <p class="subtitulo">Monitoramento, análise e investigação de contratos públicos.</p>
       </div>
-      <div class="cabecalho-acoes">
-        @if (casoId()) {
-          <a class="botao secundario" routerLink="/app/investigacao/contratos" [queryParams]="parametrosAcervo()">Pesquisar em todos os contratos</a>
+      <div class="acoes">
+        @if (!casoId()) {
+          <button type="button" class="estado-dados" [attr.aria-expanded]="mostrarColeta()" aria-controls="painel-coleta"
+            (click)="mostrarColeta.set(!mostrarColeta())" [attr.title]="'Última atividade da coleta: ' + ultimaSincronizacaoTexto()">
+            <span class="ponto" [attr.data-estado]="erroCobertura() ? 'erro' : coletando() ? 'coletando' : 'ok'" aria-hidden="true"></span>
+            @if (erroCobertura()) { Coleta indisponível }
+            @else if (coletando()) { Coletando · {{ progresso() }}% }
+            @else { Atualizado {{ ultimaSincronizacaoRelativa() || '—' }} }
+            <app-icone nome="chevron-down" [tamanho]="13" [class.girar]="mostrarColeta()" />
+          </button>
         } @else {
-          <a class="botao secundario" routerLink="/app/inteligencia">Consultar outra fonte oficial →</a>
+          <span class="estado-dados estatico"><app-icone nome="clock" [tamanho]="13" />Consulta de {{ ultimaSincronizacaoTexto() }}</span>
         }
+        <button type="button" class="botao secundario" [attr.aria-expanded]="mostrarIa()" aria-controls="painel-ia"
+          (click)="mostrarIa.set(!mostrarIa())"><app-icone nome="sparkles" [tamanho]="14" />Agentes de IA</button>
+        <button type="button" class="botao icone-so" (click)="alternarTema()"
+          [attr.aria-label]="tema() === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro'" [attr.title]="tema() === 'escuro' ? 'Tema claro' : 'Tema escuro'">
+          <app-icone [nome]="tema() === 'escuro' ? 'sun' : 'moon'" [tamanho]="15" />
+        </button>
+        <button type="button" class="botao secundario" (click)="atualizar()" [disabled]="atualizando()">
+          <app-icone nome="refresh-cw" [tamanho]="14" [class.girando]="atualizando()" />Atualizar dados
+        </button>
+        <div class="menu-ancora" data-menu>
+          <button type="button" class="botao secundario" aria-haspopup="menu" [attr.aria-expanded]="menuExportar()" aria-controls="menu-exportar"
+            (click)="alternarMenu('exportar', $event)">
+            <app-icone nome="download" [tamanho]="14" />Exportar relatório<app-icone nome="chevron-down" [tamanho]="13" />
+          </button>
+          @if (menuExportar()) {
+            <div class="menu" id="menu-exportar" role="menu" (keydown)="teclaMenu($event)">
+              <button type="button" role="menuitem" [disabled]="!totalResultados()" (click)="exportarCSV()">
+                <app-icone nome="file-text" [tamanho]="14" /><span>Contratos do recorte<small>CSV · até 5.000 linhas</small></span></button>
+              <button type="button" role="menuitem" [disabled]="!totalSelecionados()" (click)="exportarSelecionados()">
+                <app-icone nome="check" [tamanho]="14" /><span>Contratos selecionados<small>{{ totalSelecionados() }} selecionados</small></span></button>
+              <button type="button" role="menuitem" [disabled]="!resumoPronto()" (click)="exportarResumo()">
+                <app-icone nome="chart-line" [tamanho]="14" /><span>Resumo analítico<small>CSV com os agregados dos gráficos</small></span></button>
+            </div>
+          }
+        </div>
+        <a class="botao primario" routerLink="/app/inteligencia"><app-icone nome="plus" [tamanho]="14" />Nova investigação</a>
       </div>
     </header>
 
-    @if (estado() === 'carregando') {
-      <div class="indicadores" aria-hidden="true">
-        @for (n of [1, 2, 3, 4]; track n) { <div><span class="osso osso-numero"></span><span class="osso osso-texto"></span></div> }
-      </div>
-      <div class="osso osso-filtros" aria-hidden="true"></div>
-      <div class="tabela-esqueleto" role="status" aria-label="Carregando contratos">
-        @for (n of [1, 2, 3, 4, 5, 6]; track n) { <div class="osso osso-linha"></div> }
-        <span class="sr-only">Carregando contratos…</span>
-      </div>
-    } @else if (estado() === 'erro') {
-      <div class="estado-erro" role="alert">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
-        <h2>Não foi possível carregar os contratos</h2>
-        <p>O serviço de consultas públicas não respondeu. Nenhum dado foi exibido para não mostrar informação incompleta.</p>
-        <button class="botao primario" (click)="tentar()">Tentar novamente</button>
-      </div>
-    } @else {
-      <div class="indicadores" aria-label="Resumo do acervo">
-        <div>
-          <strong [title]="valorTotalCompleto()">{{ valorTotalTexto() }}</strong>
-          <span>Valor total dos contratos filtrados</span>
-        </div>
-        <div>
-          <strong>{{ cobertura().municipios.toLocaleString('pt-BR') }} <small>de {{ cobertura().total.toLocaleString('pt-BR') }} municípios</small></strong>
-          <span>coletados em {{ cobertura().ufs }} {{ cobertura().ufs === 1 ? 'UF' : 'UFs' }}</span>
-        </div>
-        <div>
-          @if (totalComAlertas()) {
-            <strong class="texto-alerta">{{ totalComAlertas() }}</strong>
-            <span>Contratos com alertas vinculados</span>
-          } @else {
-            <span class="indicador-vazio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Nenhum alerta vinculado</span>
-            <span>Contratos com alertas</span>
-          }
-        </div>
-        <div>
-          <strong class="texto-data">{{ ultimaSincronizacao() || '—' }}</strong>
-          <span>Última sincronização</span>
-        </div>
-      </div>
-
-      @if (!casoId()) {
-        <section class="cobertura" aria-label="Cobertura nacional">
-          @if (erroCobertura()) { <p class="mensagem erro" role="alert">{{ erroCobertura() }}</p> }
-          @if (coberturaNacional(); as c) {
-            <div class="cobertura-texto">
-              <strong>Cobertura: {{ c.municipiosColetados.toLocaleString('pt-BR') }} de {{ c.municipiosTotal.toLocaleString('pt-BR') }} municípios coletados · {{ c.ufsComColeta }} de {{ c.ufsTotal }} UFs</strong>
-              <div class="barra" role="progressbar" aria-label="Municípios coletados"
-                [attr.aria-valuenow]="c.municipiosColetados" aria-valuemin="0" [attr.aria-valuemax]="c.municipiosTotal">
+    <!-- ───────── Coleta nacional (cobertura e comandos) ───────── -->
+    @if (mostrarColeta() && !casoId()) {
+      <section id="painel-coleta" class="painel-coleta" aria-label="Coleta nacional do PNCP">
+        @if (erroCobertura()) { <p class="mensagem erro" role="alert"><app-icone nome="triangle-alert" [tamanho]="14" />{{ erroCobertura() }}</p> }
+        @if (coberturaNacional(); as c) {
+          <div class="coleta-grade">
+            <div>
+              <h2 class="rotulo-secao">Cobertura</h2>
+              <p class="coleta-numero">{{ c.municipiosColetados.toLocaleString('pt-BR') }} <small>de {{ c.municipiosTotal.toLocaleString('pt-BR') }} municípios · {{ c.ufsComColeta }} de {{ c.ufsTotal }} UFs</small></p>
+              <div class="barra" role="progressbar" aria-label="Municípios coletados" [attr.aria-valuenow]="c.municipiosColetados" aria-valuemin="0" [attr.aria-valuemax]="c.municipiosTotal">
                 <span [style.width.%]="porcentagem(c.municipiosColetados, c.municipiosTotal)"></span>
               </div>
-              <small>
+              <p class="discreto">
                 @if (c.periodo.coletadoAte) {
-                  Contratos publicados de {{ dataCurta(c.periodo.continuoDesde || c.periodo.coletadoDe) }} a {{ dataCurta(c.periodo.coletadoAte) }}
-                  ({{ c.dias.ok.toLocaleString('pt-BR') }} de {{ c.dias.total.toLocaleString('pt-BR') }} dias desde {{ dataCurta(c.periodo.inicio) }})
+                  Publicações de {{ dataCurta(c.periodo.continuoDesde || c.periodo.coletadoDe) }} a {{ dataCurta(c.periodo.coletadoAte) }}
                   · {{ c.contratos.toLocaleString('pt-BR') }} contratos · {{ c.municipiosComAlertas.toLocaleString('pt-BR') }} municípios com alertas.
-                } @else {
-                  Nenhum dia de publicações coletado ainda. Total de municípios segundo o IBGE.
-                }
-              </small>
+                } @else { Nenhum dia de publicações coletado ainda. }
+              </p>
             </div>
-            <div class="cobertura-acoes">
-              <label class="sr-only" for="uf-importacao">UF analisada primeiro</label>
-              <select id="uf-importacao" [value]="ufColeta()" (change)="ufColeta.set($any($event.target).value)" [disabled]="comandoEmAndamento()">
+            <div aria-live="polite">
+              <h2 class="rotulo-secao">Execução</h2>
+              <p class="coleta-numero">{{ c.dias.ok.toLocaleString('pt-BR') }} <small>de {{ c.dias.total.toLocaleString('pt-BR') }} dias · {{ progresso() }}%@if (coletando() && previsao()) { · término em {{ previsao() }} }</small></p>
+              <div class="barra" role="progressbar" aria-label="Progresso da coleta nacional" [attr.aria-valuenow]="progresso()" aria-valuemin="0" aria-valuemax="100">
+                <span [style.width.%]="progresso()"></span>
+              </div>
+              <p class="discreto">
+                @switch (c.execucao.estado) {
+                  @case ('executando') { Coletando {{ c.execucao.diaAtual ? 'publicações de ' + dataCurta(c.execucao.diaAtual) : '' }}@if (c.execucao.prioridadeUf) { · {{ c.execucao.prioridadeUf }} analisada primeiro } }
+                  @case ('pausado') { Coleta pausada. }
+                  @case ('cancelado') { Coleta cancelada. }
+                  @case ('concluido') { Concluída em {{ dataHoraUnix(c.execucao.concluidoEm) }} · próxima atualização incremental em {{ dataHoraUnix(c.execucao.proximaIncremental) }}. }
+                  @default { Coleta ainda não iniciada. }
+                }
+                @if (c.dias.erro || c.falhas.municipios.length) {
+                  {{ c.dias.erro }} {{ c.dias.erro === 1 ? 'dia' : 'dias' }} com erro na fonte e {{ c.falhas.municipios.length }} {{ c.falhas.municipios.length === 1 ? 'município' : 'municípios' }} com erro na análise serão tentados de novo.
+                }
+              </p>
+            </div>
+            <div class="coleta-acoes">
+              <label for="uf-importacao" class="rotulo-campo">UF analisada primeiro</label>
+              <select id="uf-importacao" class="campo" [value]="ufColeta()" (change)="ufColeta.set($any($event.target).value)" [disabled]="comandoEmAndamento()">
                 <option value="">Todas as 27 UFs</option>
                 @for (u of ufs; track u.sigla) { <option [value]="u.sigla">{{ u.sigla }} · {{ u.nome }}</option> }
               </select>
-              <button class="botao primario" [disabled]="comandoEmAndamento()" (click)="comandar('coletar', ufColeta())">
-                {{ ufColeta() ? 'Coletar ' + ufColeta() : (c.execucao.estado === 'pausado' ? 'Retomar a coleta' : 'Coletar todo o Brasil') }}
-              </button>
-            </div>
-            <div class="importacao" aria-live="polite">
-              <div class="importacao-linha">
-                <span>
-                  @switch (c.execucao.estado) {
-                    @case ('executando') { Coletando {{ c.execucao.diaAtual ? 'publicações de ' + dataCurta(c.execucao.diaAtual) : '' }}@if (c.execucao.prioridadeUf) { · {{ c.execucao.prioridadeUf }} analisada primeiro } }
-                    @case ('pausado') { Coleta pausada }
-                    @case ('cancelado') { Coleta cancelada }
-                    @case ('concluido') { Coleta concluída em {{ dataHoraUnix(c.execucao.concluidoEm) }} · próxima atualização incremental em {{ dataHoraUnix(c.execucao.proximaIncremental) }} }
-                    @default { Coleta ainda não iniciada }
-                  }
-                </span>
-                <span class="numero">{{ c.dias.ok.toLocaleString('pt-BR') }} de {{ c.dias.total.toLocaleString('pt-BR') }} dias · {{ progresso() }}%@if (coletando() && previsao()) { · término em {{ previsao() }} }</span>
-              </div>
-              <div class="barra barra-importacao" role="progressbar" aria-label="Progresso da coleta nacional"
-                [attr.aria-valuenow]="progresso()" aria-valuemin="0" aria-valuemax="100">
-                <span [style.width.%]="progresso()"></span>
-              </div>
-              <small>O PNCP não filtra contratos por UF: a coleta baixa todas as publicações de cada dia, do mais recente para o mais antigo, e a UF escolhida é analisada primeiro. Interrompida, ela retoma do dia e da página em que parou.</small>
-              @if (c.dias.erro || c.falhas.municipios.length) {
-                <p class="mensagem erro">{{ c.dias.erro }} {{ c.dias.erro === 1 ? 'dia' : 'dias' }} com erro na fonte e {{ c.falhas.municipios.length }} {{ c.falhas.municipios.length === 1 ? 'município' : 'municípios' }} com erro na análise; serão tentados de novo.</p>
-              }
-              <div class="importacao-acoes">
+              <div class="linha-botoes">
+                <button type="button" class="botao primario" [disabled]="comandoEmAndamento()" (click)="comandar('coletar', ufColeta())">
+                  <app-icone nome="play" [tamanho]="13" />{{ ufColeta() ? 'Coletar ' + ufColeta() : (c.execucao.estado === 'pausado' ? 'Retomar a coleta' : 'Coletar todo o Brasil') }}
+                </button>
                 @if (c.execucao.estado === 'executando') {
-                  <button class="botao secundario" [disabled]="comandoEmAndamento()" (click)="comandar('pausar')">Pausar</button>
+                  <button type="button" class="botao secundario" [disabled]="comandoEmAndamento()" (click)="comandar('pausar')"><app-icone nome="pause" [tamanho]="13" />Pausar</button>
                 }
                 @if (c.execucao.estado === 'executando' || c.execucao.estado === 'pausado') {
-                  <button class="botao fantasma" [disabled]="comandoEmAndamento()" (click)="comandar('cancelar')">Cancelar</button>
+                  <button type="button" class="botao fantasma" [disabled]="comandoEmAndamento()" (click)="comandar('cancelar')">Cancelar</button>
                 }
               </div>
             </div>
-            <details class="cobertura-ufs">
-              <summary>Cobertura por UF</summary>
-              <div class="tabela">
-                <table class="compacta">
-                  <caption class="sr-only">Municípios coletados e com alertas por UF</caption>
-                  <thead><tr><th scope="col">UF</th><th scope="col" class="num">Municípios</th><th scope="col" class="num">Coletados</th>
-                    <th scope="col" class="num">Com alertas</th><th scope="col" class="num">Cobertura</th><th scope="col"><span class="sr-only">Ação</span></th></tr></thead>
-                  <tbody>
-                    @for (u of c.porUf; track u.uf) {
-                      <tr>
-                        <th scope="row">{{ u.uf }} · {{ nomeUf(u.uf) }}</th>
-                        <td class="num">{{ u.total.toLocaleString('pt-BR') }}</td>
-                        <td class="num">{{ u.coletados.toLocaleString('pt-BR') }}</td>
-                        <td class="num">{{ u.comAlertas.toLocaleString('pt-BR') }}</td>
-                        <td class="num">{{ u.percentual.toLocaleString('pt-BR') }}%</td>
-                        <td><button class="botao secundario" [disabled]="comandoEmAndamento()" (click)="comandar('coletar', u.uf)">Coletar {{ u.uf }}</button></td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          } @else if (!erroCobertura()) {
-            <p class="discreto">Verificando a cobertura nacional…</p>
-          }
-        </section>
+          </div>
+          <p class="discreto nota">O PNCP não filtra contratos por UF: a coleta baixa todas as publicações de cada dia, do mais recente para o mais antigo, e a UF escolhida é analisada primeiro. Interrompida, ela retoma do dia e da página em que parou.</p>
+          <details class="cobertura-ufs">
+            <summary>Cobertura por UF</summary>
+            <div class="rolagem">
+              <table class="tabela-simples">
+                <caption class="sr-only">Municípios coletados e com alertas por UF</caption>
+                <thead><tr><th scope="col">UF</th><th scope="col" class="num">Municípios</th><th scope="col" class="num">Coletados</th>
+                  <th scope="col" class="num">Com alertas</th><th scope="col" class="num">Cobertura</th><th scope="col"><span class="sr-only">Ação</span></th></tr></thead>
+                <tbody>
+                  @for (u of c.porUf; track u.uf) {
+                    <tr>
+                      <th scope="row">{{ u.uf }} · {{ nomeUf(u.uf) }}</th>
+                      <td class="num">{{ u.total.toLocaleString('pt-BR') }}</td>
+                      <td class="num">{{ u.coletados.toLocaleString('pt-BR') }}</td>
+                      <td class="num">{{ u.comAlertas.toLocaleString('pt-BR') }}</td>
+                      <td class="num">{{ u.percentual.toLocaleString('pt-BR') }}%</td>
+                      <td><button type="button" class="botao fantasma pequeno" [disabled]="comandoEmAndamento()" (click)="comandar('coletar', u.uf)">Coletar {{ u.uf }}</button></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </details>
+        } @else if (!erroCobertura()) {
+          <p class="discreto">Verificando a cobertura nacional…</p>
+        }
+      </section>
+    }
+
+    @if (mostrarIa()) {
+      <section id="painel-ia" class="painel-ia" data-ia-nativo aria-labelledby="titulo-ia">
+        <header class="cartao-topo">
+          <div>
+            <h2 id="titulo-ia">Investigação com a equipe de agentes de IA</h2>
+            <p>Investigação {{ investigacaoIa }}: escolha o alvo, solicite a análise e acompanhe os seis agentes. Requer login da equipe de análise; o relatório completo, com nomes e documentos, fica restrito a ela.</p>
+          </div>
+          <a class="botao fantasma pequeno" [href]="urlPainelIa" target="_blank" rel="noopener">
+            <app-icone nome="external-link" [tamanho]="13" />Abrir em tela cheia<span class="sr-only"> (abre em nova aba)</span></a>
+        </header>
+        <iframe #quadroIa [src]="painelIa" title="Painel da equipe de agentes de IA" [style.height.px]="alturaIa()" (load)="ajustarIa(quadroIa)"></iframe>
+      </section>
+    }
+
+    @if (casoId()) {
+      <div class="faixa-caso" role="note">
+        <app-icone nome="folder-open" [tamanho]="15" />
+        <span>Recorte limitado aos contratos da investigação selecionada.</span>
+        <a routerLink="/app/investigacao/contratos" [queryParams]="parametrosAcervo()">Pesquisar em todo o acervo nacional</a>
+      </div>
+    }
+
+    @if (estado() === 'erro') {
+      <div class="estado-erro" role="alert">
+        <app-icone nome="triangle-alert" [tamanho]="20" />
+        <h2>Não foi possível carregar os contratos</h2>
+        <p>O serviço de consultas públicas não respondeu. Nenhum dado foi exibido para não mostrar informação incompleta.</p>
+        <button type="button" class="botao primario" (click)="tentar()"><app-icone nome="refresh-cw" [tamanho]="14" />Tentar novamente</button>
+      </div>
+    } @else {
+      <!-- ───────── Indicadores ───────── -->
+      <section class="indicadores" aria-label="Indicadores do recorte">
+        <app-indicador rotulo="Contratos monitorados" icone="file-text" [carregando]="estado() === 'carregando'"
+          [valor]="numero(totalContratos())" [variacao]="variacaoContratos()"
+          [descricao]="casoId() ? 'na investigação' : 'em ' + cobertura().municipios.toLocaleString('pt-BR') + ' municípios'" />
+        <app-indicador rotulo="Volume contratado" icone="landmark" [carregando]="valorTotal() == null && !resumo()"
+          [valor]="valorTotalTexto()" [titulo]="valorTotalCompleto()" [variacao]="variacaoValor()"
+          [descricao]="totais()?.valoresSuspeitos ? numero(totais()!.valoresSuspeitos) + ' valores implausíveis fora da soma' : 'valor global dos contratos'" />
+        <app-indicador rotulo="Acréscimo sobre o inicial" icone="wallet" [carregando]="!resumoPronto()"
+          [valor]="moedaCompacta(totais()?.acrescimo)" [titulo]="moedaCompleta(totais()?.acrescimo)"
+          [descricao]="totais()?.valorInicial ? pct(totais()!.acrescimo, totais()!.valorInicial) + ' do valor inicial (aditivos)' : 'aditivos e reajustes publicados'" />
+        <app-indicador rotulo="Indícios identificados" icone="shield-alert" [carregando]="!resumoPronto()" [destaque]="!!totais()?.indicios"
+          [valor]="numero(totais()?.indicios)"
+          [descricao]="numero(totais()?.comAlertas) + (totais()?.comAlertas === 1 ? ' contrato vinculado' : ' contratos vinculados')" />
+        <app-indicador rotulo="Contratos de alto risco" icone="triangle-alert" [carregando]="!resumoPronto()" [destaque]="!!totais()?.riscoElevado"
+          [valor]="numero(totais()?.riscoElevado)" descricao="risco elevado, alto ou crítico" />
+        <app-indicador rotulo="Possível sobrepreço" icone="trending-up" [carregando]="!resumoPronto()"
+          [valor]="moedaCompacta(totais()?.sobrepreco)" [titulo]="moedaCompleta(totais()?.sobrepreco)"
+          [descricao]="totais()?.sobrepreco ? 'estimado nos alertas de preço' : 'nenhum alerta de preço no recorte'" />
+      </section>
+      @if (resumo()?.estado === 'calculando' || resumo()?.desatualizado) {
+        <p class="aviso-resumo" role="status">
+          <app-icone nome="clock" [tamanho]="13" />
+          {{ resumo()?.estado === 'calculando'
+            ? 'Calculando os agregados do recorte no servidor. Pode levar alguns minutos no acervo nacional; a tabela já está disponível.'
+            : 'Agregados calculados ' + (resumo()?.calculadoEm ? 'em ' + dataHoraUnix(resumo()!.calculadoEm) : '') + '; uma atualização está em andamento.' }}
+        </p>
+      } @else if (resumo()?.estado === 'erro') {
+        <p class="aviso-resumo erro" role="alert"><app-icone nome="triangle-alert" [tamanho]="13" />{{ resumo()?.mensagem || 'Não foi possível calcular os agregados do recorte.' }}
+          <button type="button" class="botao-link" (click)="atualizar()">Tentar de novo</button></p>
       }
 
+      <!-- ───────── Filtros ───────── -->
       <section class="filtros" aria-label="Filtros de contratos">
-        <div class="filtros-principais">
-          <label class="campo-busca">
-            <span>Busca</span>
-            <span class="com-icone">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input type="search" placeholder="Buscar por objeto, fornecedor ou CNPJ"
-                aria-label="Buscar por objeto, fornecedor ou CNPJ"
-                [value]="filtros().busca" (input)="filtrar('busca', $any($event.target).value)" />
-            </span>
-          </label>
-          <label>
-            <span>Estado (UF)</span>
-            <select aria-label="Filtrar por estado" [value]="filtros().uf" (change)="escolherUf($any($event.target).value)">
-              <option value="" [selected]="!filtros().uf">Todas as UFs</option>
+        <div class="filtros-linha">
+          <div class="campo-busca">
+            <label for="filtro-busca" class="sr-only">Buscar por contrato, CNPJ ou fornecedor</label>
+            <app-icone nome="search" [tamanho]="15" />
+            <input id="filtro-busca" type="search" class="campo" placeholder="Contrato, CNPJ, fornecedor ou objeto"
+              [value]="filtros().busca" (input)="filtrar('busca', $any($event.target).value)" />
+          </div>
+          <div class="campo-periodo" role="group" aria-labelledby="rotulo-periodo">
+            <span id="rotulo-periodo" class="rotulo-campo">Período</span>
+            <label class="sr-only" for="filtro-inicio">Publicado a partir de</label>
+            <input id="filtro-inicio" type="date" class="campo" [value]="filtros().inicio" [max]="filtros().fim || null" (change)="filtrar('inicio', $any($event.target).value)" />
+            <span aria-hidden="true">–</span>
+            <label class="sr-only" for="filtro-fim">Publicado até</label>
+            <input id="filtro-fim" type="date" class="campo" [value]="filtros().fim" [min]="filtros().inicio || null" (change)="filtrar('fim', $any($event.target).value)" />
+          </div>
+          <div class="campo-rotulado">
+            <label for="filtro-uf" class="rotulo-campo">Estado</label>
+            <select id="filtro-uf" class="campo" (change)="escolherUf($any($event.target).value)">
+              <option value="" [selected]="!filtros().uf">Todos</option>
               @for (u of ufs; track u.sigla) { <option [value]="u.sigla" [selected]="u.sigla === filtros().uf">{{ u.sigla }} · {{ u.nome }}</option> }
             </select>
-          </label>
-          <div class="campo-municipio">
-            <label for="filtro-municipio">Município</label>
-            <input id="filtro-municipio" type="text" autocomplete="off" role="combobox"
+          </div>
+          <div class="campo-rotulado campo-municipio">
+            <label for="filtro-municipio" class="rotulo-campo">Município</label>
+            <input id="filtro-municipio" type="text" class="campo" autocomplete="off" role="combobox"
               aria-autocomplete="list" aria-controls="lista-municipios"
               [attr.aria-expanded]="sugestoesAbertas() && municipiosEncontrados().length > 0"
               [attr.aria-activedescendant]="sugestaoAtiva() >= 0 ? 'municipio-' + sugestaoAtiva() : null"
@@ -321,37 +363,79 @@
               </ul>
             }
           </div>
-          <button class="botao secundario mais-filtros" [attr.aria-expanded]="mostrarFiltros()" aria-controls="filtros-avancados"
+          <div class="campo-rotulado">
+            <label for="filtro-orgao" class="rotulo-campo">Órgão público</label>
+            <input id="filtro-orgao" type="search" class="campo" placeholder="Nome ou CNPJ" [value]="filtros().orgao"
+              (change)="filtrar('orgao', $any($event.target).value)" (search)="filtrar('orgao', $any($event.target).value)" />
+          </div>
+          <div class="campo-rotulado">
+            <label for="filtro-modalidade" class="rotulo-campo">Modalidade</label>
+            <select id="filtro-modalidade" class="campo" (change)="filtrar('modalidade', $any($event.target).value)">
+              <option value="" [selected]="!filtros().modalidade">Todas</option>
+              @for (m of modalidadesDisponiveis(); track m) { <option [value]="m" [selected]="m === filtros().modalidade">{{ m }}</option> }
+            </select>
+          </div>
+          <div class="campo-rotulado">
+            <label for="filtro-situacao" class="rotulo-campo">Instrumento</label>
+            <select id="filtro-situacao" class="campo" title="Situação contratual informada no PNCP (tipo de instrumento)"
+              (change)="filtrar('situacao', $any($event.target).value)">
+              <option value="" [selected]="!filtros().situacao">Todos</option>
+              @for (m of instrumentosDisponiveis(); track m) { <option [value]="m" [selected]="m === filtros().situacao">{{ m }}</option> }
+            </select>
+          </div>
+          <div class="campo-rotulado">
+            <label for="filtro-risco" class="rotulo-campo">Nível de risco</label>
+            <select id="filtro-risco" class="campo" (change)="filtrar('risco', $any($event.target).value)">
+              <option value="" [selected]="!filtros().risco">Todos</option>
+              @for (n of niveis; track n.id) { <option [value]="n.id" [selected]="n.id === filtros().risco">{{ n.nome }}</option> }
+            </select>
+          </div>
+          <button type="button" class="botao secundario mais-filtros" [attr.aria-expanded]="mostrarFiltros()" aria-controls="filtros-avancados"
             (click)="mostrarFiltros.set(!mostrarFiltros())">
-            {{ mostrarFiltros() ? 'Menos filtros' : 'Mais filtros' }}
+            <app-icone nome="sliders-horizontal" [tamanho]="14" />Avançados
+            @if (filtrosAvancadosAtivos()) { <span class="contagem">{{ filtrosAvancadosAtivos() }}</span> }
           </button>
         </div>
         @if (mostrarFiltros()) {
-          <div class="filtros-avancados" id="filtros-avancados">
-            @for (c of camposAvancados; track c.id) {
-              <label><span>{{ c.nome }}</span><input [type]="c.tipo"
-                [attr.step]="c.tipo === 'number' ? '0.01' : null"
-                [attr.aria-label]="c.nome"
-                [value]="filtros()[c.id]" (input)="filtrar(c.id, $any($event.target).value)" /></label>
-            }
+          <div class="filtros-linha avancados" id="filtros-avancados">
+            <div class="campo-rotulado">
+              <label for="filtro-fornecedor" class="rotulo-campo">Fornecedor ou CNPJ</label>
+              <input id="filtro-fornecedor" type="search" class="campo" [value]="filtros().fornecedor"
+                (change)="filtrar('fornecedor', $any($event.target).value)" (search)="filtrar('fornecedor', $any($event.target).value)" />
+            </div>
+            <div class="campo-rotulado">
+              <label for="filtro-min" class="rotulo-campo">Valor mínimo (R$)</label>
+              <input id="filtro-min" type="number" min="0" step="0.01" inputmode="decimal" class="campo" [value]="filtros().min"
+                (change)="filtrar('min', $any($event.target).value)" />
+            </div>
+            <div class="campo-rotulado">
+              <label for="filtro-max" class="rotulo-campo">Valor máximo (R$)</label>
+              <input id="filtro-max" type="number" min="0" step="0.01" inputmode="decimal" class="campo" [value]="filtros().max"
+                (change)="filtrar('max', $any($event.target).value)" />
+            </div>
+            <label class="caixa">
+              <input type="checkbox" [checked]="!!filtros().alertas" (change)="filtrar('alertas', $any($event.target).checked ? 'sim' : '')" />
+              Somente contratos com indícios
+            </label>
           </div>
         }
-        <div class="filtros-rodape">
-          <div class="chips" aria-label="Filtros ativos">
+        <div class="chips-linha">
+          <ul class="chips" aria-label="Filtros ativos">
             @for (c of ativos(); track c.id) {
-              <span class="chip">
-                {{ c.nome }}: <b>{{ c.valor }}</b>
-                <button [attr.aria-label]="'Remover filtro ' + c.nome" (click)="removerFiltro(c.id)">×</button>
-              </span>
+              <li class="chip">
+                <span>{{ c.nome }}: <b>{{ c.valor }}</b></span>
+                <button type="button" [attr.aria-label]="'Remover filtro ' + c.nome" (click)="removerFiltro(c.id)"><app-icone nome="x" [tamanho]="12" /></button>
+              </li>
+            } @empty {
+              <li class="discreto">Nenhum filtro aplicado.</li>
             }
-            @if (ativos().length) {
-              <button class="botao fantasma" (click)="limparFiltros()">Limpar filtros</button>
-            } @else {
-              <small>Nenhum filtro aplicado.</small>
-            }
-          </div>
+          </ul>
+          @if (ativos().length) {
+            <button type="button" class="botao-link" (click)="limparFiltros()">Limpar filtros</button>
+          }
           @if (situacaoMunicipio(); as m) {
             <span class="situacao-municipio" [attr.data-situacao]="m.situacao" role="status">
+              <app-icone nome="map-pin" [tamanho]="13" />
               {{ m.nome }} · {{ m.uf }}:
               @switch (m.situacao) {
                 @case ('sem-coleta') { sem coleta ainda }
@@ -364,135 +448,394 @@
         </div>
       </section>
 
+      <!-- ───────── Abas ───────── -->
+      <div class="abas" role="tablist" aria-label="Seções da análise" (keydown)="teclaAbas($event)">
+        @for (a of abas; track a.id) {
+          <button type="button" role="tab" [id]="'aba-' + a.id" [attr.aria-selected]="aba() === a.id" [attr.aria-controls]="'painel-' + a.id"
+            [tabindex]="aba() === a.id ? 0 : -1" (click)="irParaAba(a.id)">
+            <app-icone [nome]="a.icone" [tamanho]="14" />{{ a.nome }}
+            @if (a.id === 'contratos' && estado() === 'pronto') { <span class="contagem">{{ numero(totalResultados()) }}</span> }
+            @if (a.id === 'irregularidades' && totais()?.comAlertas) { <span class="contagem alerta">{{ numero(totais()!.comAlertas) }}</span> }
+          </button>
+        }
+      </div>
+
+      <div class="painel-aba" role="tabpanel" [id]="'painel-' + aba()" [attr.aria-labelledby]="'aba-' + aba()" tabindex="-1">
+        @switch (aba()) {
+          <!-- Visão geral -->
+          @case ('visao') {
+            <div class="grade-graficos">
+              <section class="cartao largo">
+                <header class="cartao-topo">
+                  <div><h2>Evolução dos valores contratados</h2><p>Valor global e valor inicial por mês de publicação.</p></div>
+                  <div class="segmentado" role="group" aria-label="Métrica da evolução">
+                    <button type="button" [attr.aria-pressed]="metricaSerie() === 'valor'" (click)="metricaSerie.set('valor')">Valor</button>
+                    <button type="button" [attr.aria-pressed]="metricaSerie() === 'quantidade'" (click)="metricaSerie.set('quantidade')">Quantidade</button>
+                  </div>
+                </header>
+                @if (resumoPronto()) {
+                  <app-grafico-serie [series]="metricaSerie() === 'valor' ? seriesValor : seriesQuantidade" [pontos]="pontosSerie()"
+                    [formato]="metricaSerie() === 'valor' ? 'moeda' : 'numero'" titulo="Evolução mensal dos contratos" />
+                  <p class="nota-grafico">O PNCP não informa pagamentos: a comparação é com o valor inicial; a diferença vem de aditivos e reajustes.</p>
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              </section>
+              <section class="cartao">
+                <header class="cartao-topo"><div><h2>Distribuição por risco</h2><p>Contratos por nível de risco.</p></div>
+                  <span class="info" [attr.title]="formulaRisco" tabindex="0" role="note" [attr.aria-label]="'Como é calculado: ' + formulaRisco"><app-icone nome="info" [tamanho]="14" /></span></header>
+                @if (resumoPronto()) {
+                  <app-distribuicao-risco [risco]="resumo()!.risco ?? []" [selecionado]="filtros().risco" (escolher)="filtrarPorGrafico('risco', $event)" />
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              </section>
+              <section class="cartao largo">
+                <header class="cartao-topo">
+                  <div><h2>Distribuição geográfica</h2><p>{{ metricaUf() === 'moeda' ? 'Valor contratado' : 'Contratos' }} por UF.</p></div>
+                  <div class="segmentado" role="group" aria-label="Métrica do mapa">
+                    <button type="button" [attr.aria-pressed]="metricaUf() === 'numero'" (click)="metricaUf.set('numero')">Qtd.</button>
+                    <button type="button" [attr.aria-pressed]="metricaUf() === 'moeda'" (click)="metricaUf.set('moeda')">R$</button>
+                  </div>
+                </header>
+                @if (resumoPronto()) {
+                  <app-mapa-ufs [tema]="tema()" [valores]="resumo()!.porUf ?? []" [formato]="metricaUf()" [selecionada]="filtros().uf || null"
+                    (escolher)="filtrarPorGrafico('uf', $event)" />
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              </section>
+              <section class="cartao">
+                <header class="cartao-topo"><div><h2>Principais fornecedores</h2><p>Por valor contratado.</p></div>
+                  <button type="button" class="botao-link" (click)="irParaAba('fornecedores')">Ver todos</button></header>
+                @if (resumoPronto()) {
+                  <app-grafico-barras [itens]="barrasFornecedores()" formato="moeda" titulo="Principais fornecedores por valor" acao="Filtrar por"
+                    [selecionada]="filtros().fornecedor" [limite]="10" (escolher)="filtrarPorGrafico('fornecedor', $event)" />
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              </section>
+              <section class="cartao">
+                <header class="cartao-topo"><div><h2>Modalidade de contratação</h2><p>Quantidade de contratos.</p></div></header>
+                @if (resumoPronto()) {
+                  <app-grafico-barras [itens]="barrasModalidade()" titulo="Contratos por modalidade" acao="Filtrar por"
+                    [selecionada]="filtros().modalidade" [limite]="7" (escolher)="filtrarPorGrafico('modalidade', $event)" />
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              </section>
+
+              <section class="cartao largo">
+                <header class="cartao-topo"><div><h2>Categorias de irregularidades</h2><p>Contratos por tipo de indício.</p></div>
+                  <button type="button" class="botao-link" (click)="irParaAba('irregularidades')">Detalhar</button></header>
+                @if (resumoPronto()) {
+                  <app-grafico-barras [itens]="barrasIndicios()" titulo="Contratos por tipo de indício" acao="Ver contratos com"
+                    vazio="Nenhum indício nos contratos do recorte." [limite]="6" (escolher)="filtrarPorGrafico('alertas', 'sim', 'contratos')" />
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              </section>
+            </div>
+          }
+
+          <!-- Contratos -->
+          @case ('contratos') { <ng-container *ngTemplateOutlet="tabelaContratos" /> }
+
+          <!-- Irregularidades -->
+          @case ('irregularidades') {
+            <div class="grade-graficos duas">
+              <section class="cartao">
+                <header class="cartao-topo"><div><h2>Contratos por nível de risco</h2><p>Escolha um nível para filtrar a tabela.</p></div></header>
+                @if (resumoPronto()) {
+                  <app-distribuicao-risco [risco]="resumo()!.risco ?? []" [selecionado]="filtros().risco"
+                    (escolher)="filtrarPorGrafico('risco', $event, 'contratos')" />
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+                <div class="metodo">
+                  <h3><app-icone nome="info" [tamanho]="14" />Como o risco é calculado</h3>
+                  <p>{{ formulaRisco }}</p>
+                  <p>Os alertas vêm das regras automáticas da plataforma sobre os dados publicados. São pontos de partida para diligência e não constituem prova nem acusação. <a routerLink="/app/metodos">Ver métodos</a></p>
+                </div>
+              </section>
+              <section class="cartao">
+                <header class="cartao-topo"><div><h2>Indícios no recorte</h2><p>{{ numero(totais()?.indicios) }} alertas em {{ numero(totais()?.comAlertas) }} contratos.</p></div>
+                  <button type="button" class="botao secundario pequeno" [disabled]="!totais()?.comAlertas" (click)="filtrarPorGrafico('alertas', 'sim', 'contratos')">Ver contratos com indícios</button></header>
+                @if (resumoPronto()) {
+                  @for (c of resumo()!.indicios ?? []; track c.tipo) {
+                    <article class="indicio">
+                      <div class="indicio-topo"><strong>{{ nomeTipoAlerta(c.tipo) }}</strong><span class="etiqueta">{{ c.categoria }}</span></div>
+                      <p>{{ numero(c.contratos) }} {{ c.contratos === 1 ? 'contrato' : 'contratos' }} · {{ numero(c.alertas) }} {{ c.alertas === 1 ? 'alerta' : 'alertas' }}</p>
+                    </article>
+                  } @empty {
+                    <div class="vazio compacto"><app-icone nome="circle-check" [tamanho]="20" /><p>Nenhum indício nos contratos do recorte.</p></div>
+                  }
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              </section>
+            </div>
+          }
+
+          <!-- Análise financeira -->
+          @case ('financeiro') {
+            @if (totais(); as t) {
+              <dl class="faixa-numeros">
+                <div><dt>Valor global</dt><dd [title]="moedaCompleta(t.valor)">{{ moedaCompacta(t.valor) }}</dd></div>
+                <div><dt>Valor inicial</dt><dd [title]="moedaCompleta(t.valorInicial)">{{ moedaCompacta(t.valorInicial) }}</dd></div>
+                <div><dt>Acréscimo por aditivos</dt><dd [title]="moedaCompleta(t.acrescimo)">{{ moedaCompacta(t.acrescimo) }} <small>{{ pct(t.acrescimo, t.valorInicial) }}</small></dd></div>
+                <div><dt>Valor médio por contrato</dt><dd>{{ moedaCompacta(t.contratos ? t.valor / t.contratos : null) }}</dd></div>
+                <div><dt>Valores implausíveis</dt><dd>{{ numero(t.valoresSuspeitos) }} <small>fora das somas</small></dd></div>
+              </dl>
+            }
+            <div class="grade-graficos">
+              <section class="cartao largo">
+                <header class="cartao-topo"><div><h2>Valor contratado por mês</h2><p>Valor global e valor inicial dos contratos publicados.</p></div></header>
+                @if (resumoPronto()) {
+                  <app-grafico-serie [series]="seriesValor" [pontos]="pontosSerie()" formato="moeda" titulo="Valor contratado por mês" />
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              </section>
+              <section class="cartao">
+                <header class="cartao-topo"><div><h2>Valor por instrumento</h2><p>Situação contratual informada no PNCP.</p></div></header>
+                @if (resumoPronto()) {
+                  <app-grafico-barras [itens]="barrasInstrumento()" formato="moeda" titulo="Valor por instrumento" acao="Filtrar por"
+                    [selecionada]="filtros().situacao" (escolher)="filtrarPorGrafico('situacao', $event)" />
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              </section>
+              <section class="cartao">
+                <header class="cartao-topo"><div><h2>Valor por modalidade</h2><p>Categoria do processo de contratação.</p></div></header>
+                @if (resumoPronto()) {
+                  <app-grafico-barras [itens]="barrasModalidadeValor()" formato="moeda" titulo="Valor por modalidade" acao="Filtrar por"
+                    [selecionada]="filtros().modalidade" (escolher)="filtrarPorGrafico('modalidade', $event)" />
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              </section>
+              <section class="cartao">
+                <header class="cartao-topo"><div><h2>Valor por UF</h2><p>Escolha uma UF para filtrar.</p></div></header>
+                @if (resumoPronto()) {
+                  <app-mapa-ufs [tema]="tema()" [valores]="resumo()!.porUf ?? []" formato="moeda" [selecionada]="filtros().uf || null" (escolher)="filtrarPorGrafico('uf', $event)" />
+                } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              </section>
+            </div>
+          }
+
+          <!-- Fornecedores -->
+          @case ('fornecedores') {
+            <section class="cartao">
+              <header class="cartao-topo"><div><h2>Principais fornecedores do recorte</h2><p>Os 10 maiores por valor contratado.</p></div></header>
+              @if (resumoPronto()) {
+                @if (resumo()!.fornecedores?.length) {
+                  <div class="rolagem">
+                    <table class="tabela-simples">
+                      <caption class="sr-only">Principais fornecedores por valor contratado</caption>
+                      <thead><tr><th scope="col">#</th><th scope="col">Fornecedor</th><th scope="col">CNPJ/CPF</th><th scope="col" class="num">Contratos</th>
+                        <th scope="col" class="num">Valor contratado</th><th scope="col" class="num">Participação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+                      <tbody>
+                        @for (f of resumo()!.fornecedores; track f.documento; let k = $index) {
+                          <tr>
+                            <td class="num discreto">{{ k + 1 }}</td>
+                            <th scope="row" class="truncar" [title]="f.nome">{{ f.nome }}</th>
+                            <td class="mono">{{ documento(f.documento) }}</td>
+                            <td class="num">{{ numero(f.contratos) }}</td>
+                            <td class="num" [title]="moedaCompleta(f.valor)">{{ moedaCompacta(f.valor) }}</td>
+                            <td class="num"><span class="participacao"><i [style.width.%]="(f.valor / (totais()?.valor || 1)) * 100"></i></span>{{ participacaoFornecedor(f.valor) }}</td>
+                            <td class="acoes-celula">
+                              <button type="button" class="botao fantasma pequeno" (click)="filtrarEntidade('fornecedor', f.documento)">Ver contratos</button>
+                              <button type="button" class="botao icone-so pequeno" [attr.aria-label]="'Copiar documento de ' + f.nome" title="Copiar CNPJ/CPF"
+                                (click)="copiar(documento(f.documento), 'Documento')"><app-icone nome="copy" [tamanho]="13" /></button>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else { <div class="vazio compacto"><p>Nenhum fornecedor identificado no recorte.</p></div> }
+              } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+            </section>
+          }
+
+          <!-- Rede de vínculos -->
+          @case ('rede') {
+            <section class="cartao">
+              <header class="cartao-topo">
+                <div><h2>Rede de vínculos órgão → fornecedor</h2>
+                  <p>Contratos da página atual da tabela ({{ visiveis().length }} de {{ numero(totalResultados()) }}). Escolha um nó para filtrar.</p></div>
+                <div class="campo-rotulado linha">
+                  <label for="rede-tamanho" class="rotulo-campo">Contratos na rede</label>
+                  <select id="rede-tamanho" class="campo" (change)="mudarPorPagina($any($event.target).value)">
+                    @for (n of opcoesPorPagina; track n) { <option [value]="n" [selected]="n === porPagina()">{{ n }}</option> }
+                  </select>
+                </div>
+              </header>
+              @if (estado() === 'carregando') { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
+              @else { <app-rede-vinculos [itens]="vinculosRede()" (escolher)="escolherNaRede($event)" /> }
+              @if (casoId()) {
+                <p class="nota-grafico">Para a rede completa da investigação, com sócios e pagamentos, <a routerLink="/app/investigacao" [queryParams]="{ caso: casoId() }">abra o grafo do caso</a>.</p>
+              }
+            </section>
+          }
+        }
+      </div>
+    }
+
+    <!-- ───────── Tabela de contratos ───────── -->
+    <ng-template #tabelaContratos>
       <div class="barra-tabela">
         <div class="barra-esquerda">
-          <strong class="numero" aria-live="polite">{{ totalResultados().toLocaleString('pt-BR') }} resultados</strong>
-          <div class="segmentado" role="tablist" aria-label="Filtrar por alertas">
-            <button role="tab" [attr.aria-selected]="!filtros().alertas" (click)="filtrar('alertas', '')">
-              Todos <span class="contagem">{{ contagemAbas().todos }}</span>
-            </button>
-            <button role="tab" [attr.aria-selected]="!!filtros().alertas" (click)="filtrar('alertas', 'sim')">
-              Com alertas <span class="contagem">{{ contagemAbas().alertas }}</span>
-            </button>
-          </div>
+          <strong class="numero" aria-live="polite">{{ numero(totalResultados()) }} contratos</strong>
+          @if (atualizando()) { <span class="discreto"><app-icone nome="refresh-cw" [tamanho]="12" class="girando" /> atualizando…</span> }
+          @if (totalSelecionados()) {
+            <span class="selecao-info">{{ totalSelecionados() }} {{ totalSelecionados() === 1 ? 'selecionado' : 'selecionados' }}
+              <button type="button" class="botao-link" (click)="exportarSelecionados()">Exportar</button>
+              <button type="button" class="botao-link" (click)="limparSelecao()">Limpar</button></span>
+          }
         </div>
         <div class="ferramentas" role="toolbar" aria-label="Ferramentas da tabela">
-          <details class="menu-colunas">
-            <summary class="botao secundario" aria-label="Escolher colunas visíveis">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg> Colunas
-            </summary>
-            <div class="menu">
-              @for (c of colunas; track c.id) {
-                <label><input type="checkbox" [checked]="visivel(c.id)" (change)="alternarColuna(c.id)" />{{ c.nome }}</label>
-              }
-              @if (modalidadeMajoritariamenteVazia()) { <small>Modalidade oculta por padrão: a maioria dos contratos não a informa.</small> }
-            </div>
-          </details>
-          <button class="botao secundario" [attr.aria-pressed]="compacta()" (click)="compacta.set(!compacta())"
-            [attr.aria-label]="'Densidade da tabela: ' + (compacta() ? 'compacta' : 'confortável')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-            {{ compacta() ? 'Compacta' : 'Confortável' }}
-          </button>
-          <button class="botao secundario" [disabled]="!totalResultados()" (click)="exportarCSV()"
-            aria-label="Exportar contratos filtrados em CSV">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg> Exportar CSV
-          </button>
+          <div class="menu-ancora" data-menu>
+            <button type="button" class="botao secundario" aria-haspopup="true" [attr.aria-expanded]="menuColunas()" aria-controls="menu-colunas"
+              (click)="alternarMenu('colunas', $event)"><app-icone nome="columns-3" [tamanho]="14" />Colunas</button>
+            @if (menuColunas()) {
+              <div class="menu" id="menu-colunas" role="group" aria-label="Colunas visíveis">
+                @for (c of colunas; track c.id) {
+                  <label class="caixa"><input type="checkbox" [checked]="visivel(c.id)" (change)="alternarColuna(c.id)" />{{ c.nome }}</label>
+                }
+                <button type="button" class="botao-link" (click)="restaurarColunas()">Restaurar padrão</button>
+              </div>
+            }
+          </div>
+          <div class="segmentado" role="group" aria-label="Densidade da tabela">
+            <button type="button" [attr.aria-pressed]="compacta()" (click)="compacta.set(true)" title="Compacta">
+              <app-icone nome="rows-3" [tamanho]="14" /><span class="sr-only">Compacta</span></button>
+            <button type="button" [attr.aria-pressed]="!compacta()" (click)="compacta.set(false)" title="Confortável">
+              <app-icone nome="rows-2" [tamanho]="14" /><span class="sr-only">Confortável</span></button>
+          </div>
         </div>
       </div>
 
-      @if (visiveis().length) {
-        <div class="tabela">
-          <table [class.compacta]="compacta()">
-            <caption class="sr-only">Contratos públicos. Selecione uma linha para ver os detalhes.</caption>
+      @if (estado() === 'carregando') {
+        <div class="tabela-esqueleto" role="status" aria-label="Carregando contratos">
+          @for (n of [1, 2, 3, 4, 5, 6, 7, 8]; track n) { <div class="osso osso-linha"></div> }
+          <span class="sr-only">Carregando contratos…</span>
+        </div>
+      } @else if (visiveis().length) {
+        <div class="tabela-rolagem" [class.atualizando]="atualizando()">
+          <table class="tabela" [class.compacta]="compacta()" [style.width.px]="larguraTabela()">
+            <caption class="sr-only">Contratos públicos. Selecione uma linha para abrir o painel de investigação.</caption>
+            <colgroup>
+              <col style="width: 40px" />
+              @for (c of colunasVisiveis(); track c.id) { <col [style.width.px]="larguras()[c.id]" /> }
+              <col style="width: 52px" />
+            </colgroup>
             <thead>
               <tr>
+                <th scope="col" class="col-selecao">
+                  <input type="checkbox" aria-label="Selecionar os contratos desta página"
+                    [checked]="paginaMarcada() === 'todos'" [indeterminate]="paginaMarcada() === 'parcial'" (change)="alternarPagina()" />
+                </th>
                 @for (c of colunasVisiveis(); track c.id) {
-                  <th scope="col" [class.num]="c.id === 'valor'"
-                    [attr.aria-sort]="ordem() === c.id ? (direcao() === 1 ? 'ascending' : 'descending') : 'none'">
-                    <button [attr.aria-label]="'Ordenar por ' + c.nome" (click)="ordenar(c.id)">
-                      {{ c.nome }} <span aria-hidden="true">{{ ordem() === c.id ? (direcao() === 1 ? '↑' : '↓') : '↕' }}</span>
-                    </button>
+                  <th scope="col" [class.num]="c.num" [attr.aria-sort]="ariaOrdem(c)">
+                    @if (c.ordem) {
+                      <button type="button" class="ordenar" (click)="ordenar(c)">
+                        <span>{{ c.nome }}</span>
+                        <app-icone [nome]="ordem() === c.ordem ? (direcao() === 1 ? 'arrow-up' : 'arrow-down') : 'chevrons-up-down'" [tamanho]="12"
+                          [class.ativo]="ordem() === c.ordem" />
+                      </button>
+                    } @else { <span class="titulo-coluna">{{ c.nome }}</span> }
+                    <span class="redimensionar" role="separator" aria-orientation="vertical" tabindex="0"
+                      [attr.aria-label]="'Largura da coluna ' + c.nome + ': use as setas'" [attr.aria-valuenow]="larguras()[c.id]"
+                      [attr.aria-valuemin]="c.minima" aria-valuemax="800"
+                      (pointerdown)="iniciarRedimensionar($event, c)" (keydown)="teclaRedimensionar($event, c)" (click)="$event.stopPropagation()"></span>
                   </th>
                 }
+                <th scope="col" class="col-acoes"><span class="sr-only">Ações</span></th>
               </tr>
             </thead>
             <tbody>
-              @for (i of visiveis(); track i.r.fonte + i.ficha.id) {
+              @for (i of visiveis(); track chave(i)) {
                 <tr tabindex="0" (click)="selecionar(i, $event)" (keydown)="teclaLinha($event, i)"
-                  [class.selecionado]="selecionado() === i" [class.com-alerta]="i.alertas"
-                  [attr.aria-label]="'Contrato ' + i.ficha.numero + ', ' + objeto(i.ficha.objeto) + '. Abrir detalhes'">
-                  @if (visivel('numero')) {
-                    <td data-rotulo="Nº/Ano" class="col-numero">
-                      <a [routerLink]="i.ficha.rota" [queryParams]="{ caso: i.caso.id || null }" (click)="$event.stopPropagation()"
-                        (keydown)="$event.stopPropagation()">Contrato {{ i.ficha.numero }}</a>
-                      @if (i.ficha.url) {
-                        <a class="ver-pncp" [href]="i.ficha.url" target="_blank" rel="noopener noreferrer"
-                          [attr.aria-label]="'Ver contrato ' + i.ficha.numero + ' no PNCP (abre em nova aba)'"
-                          (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">Ver contrato ↗</a>
+                  [class.selecionado]="selecionado() === i" [class.marcado]="marcado(i)" [class.critico]="nivelCritico(i.risco.nivel)"
+                  [attr.aria-label]="'Contrato ' + i.ficha.numero + ', ' + objeto(i.ficha.objeto) + '. Abrir painel de investigação'">
+                  <td class="col-selecao" (click)="$event.stopPropagation()">
+                    <input type="checkbox" [checked]="marcado(i)" (change)="alternarSelecao(i)" [attr.aria-label]="'Selecionar contrato ' + i.ficha.numero" />
+                  </td>
+                  @for (c of colunasVisiveis(); track c.id) {
+                    @switch (c.id) {
+                      @case ('id') {
+                        <td data-rotulo="Contrato" class="col-id">
+                          <a [routerLink]="i.ficha.rota" [queryParams]="{ caso: i.caso.id || null }" (click)="$event.stopPropagation()"
+                            (keydown)="$event.stopPropagation()" class="mono">{{ i.ficha.numero }}</a>
+                          <small class="mono truncar" [title]="i.ficha.id">{{ i.r.uf || '' }}{{ i.r.municipio ? ' · ' + nomeMunicipio(i.r.municipio).split(' · ')[0] : '' }}</small>
+                        </td>
                       }
-                    </td>
+                      @case ('objeto') {
+                        <td data-rotulo="Objeto" class="col-texto" [title]="i.ficha.objeto"><span class="truncar-2">{{ objeto(i.ficha.objeto) || 'Objeto não informado' }}</span></td>
+                      }
+                      @case ('orgao') {
+                        <td data-rotulo="Órgão" class="col-texto" [title]="(i.r.nomeOrgao || '') + (i.r.orgao ? ' · CNPJ ' + documento(i.r.orgao) : '')">
+                          <span class="truncar">{{ i.r.nomeOrgao || 'Não informado' }}</span>
+                          @if (i.r.orgao) { <small class="mono truncar">{{ documento(i.r.orgao) }}</small> }
+                        </td>
+                      }
+                      @case ('fornecedor') {
+                        <td data-rotulo="Fornecedor" class="col-texto" [title]="(i.r.nome || '') + (i.r.fornecedor ? ' · ' + tipoDocumento(i.r.fornecedor) + ' ' + documento(i.r.fornecedor) : '')">
+                          @if (i.r.nome || i.r.fornecedor) {
+                            <span class="truncar">{{ i.r.nome || documento(i.r.fornecedor) }}</span>
+                            @if (i.r.nome && i.r.fornecedor) { <small class="mono truncar">{{ documento(i.r.fornecedor) }}</small> }
+                          } @else { <span class="discreto">Não informado</span> }
+                        </td>
+                      }
+                      @case ('valor') {
+                        <td data-rotulo="Valor contratado" class="num">
+                          {{ valorTabela(i) }}
+                          @if (i.r.valorSuspeito) { <small class="implausivel" title="Valor implausível publicado na fonte; fica fora das somas">valor implausível</small> }
+                        </td>
+                      }
+                      @case ('inicial') { <td data-rotulo="Valor inicial" class="num">{{ valorInicialTabela(i) }}</td> }
+                      @case ('publicacao') { <td data-rotulo="Publicação" class="mono">{{ dataTabela(i.r.data) }}</td> }
+                      @case ('vigencia') {
+                        <td data-rotulo="Vigência" class="mono">
+                          @if (i.r.inicioVigencia || i.r.fimVigencia) { {{ dataTabela(i.r.inicioVigencia) }} – {{ dataTabela(i.r.fimVigencia) }} }
+                          @else { <span class="discreto">Não informada</span> }
+                        </td>
+                      }
+                      @case ('indicios') {
+                        <td data-rotulo="Indícios" class="num">
+                          @if (i.alertas) { <span class="indicios"><app-icone nome="shield-alert" [tamanho]="13" />{{ i.alertas }}</span> }
+                          @else { <span class="discreto" aria-label="Nenhum">—</span> }
+                        </td>
+                      }
+                      @case ('risco') { <td data-rotulo="Risco"><app-selo-risco [nivel]="i.risco.nivel" [pontuacao]="i.risco.pontuacao" /></td> }
+                      @case ('situacao') {
+                        <td data-rotulo="Instrumento" class="col-texto" [title]="(i.r.situacao || '') + (i.r.modalidade ? ' · ' + i.r.modalidade : '')">
+                          <span class="truncar">{{ i.r.situacao || 'Não informado' }}</span>
+                          @if (i.r.modalidade) { <small class="truncar">{{ i.r.modalidade }}</small> }
+                        </td>
+                      }
+                    }
                   }
-                  @if (visivel('objeto')) {
-                    <td data-rotulo="Objeto" class="obj" [title]="i.ficha.objeto">
-                      <span>{{ objeto(i.ficha.objeto) }}</span><small>{{ i.r.nomeOrgao || 'Órgão não informado' }}</small>
-                    </td>
-                  }
-                  @if (visivel('fornecedor')) {
-                    <td data-rotulo="Fornecedor">
-                      @if (i.r.nome || i.r.fornecedor) {
-                        {{ i.r.nome || documento(i.r.fornecedor) }}
-                        @if (i.r.nome && i.r.fornecedor) { <small class="numero">{{ documento(i.r.fornecedor) }}</small> }
-                      } @else { <span class="nao-informado">Não informado</span> }
-                    </td>
-                  }
-                  @if (visivel('valor')) { <td data-rotulo="Valor" class="num">{{ valorTabela(i) }}</td> }
-                  @if (visivel('data')) { <td data-rotulo="Publicação" class="numero data">{{ dataTabela(i.r.data) }}</td> }
-                  @if (visivel('modalidade')) {
-                    <td data-rotulo="Modalidade">
-                      @if (i.r.modalidade) { {{ i.r.modalidade }} } @else { <span class="nao-informado">Não informada</span> }
-                    </td>
-                  }
-                  @if (visivel('alertas')) {
-                    <td data-rotulo="Alertas">
-                      @if (i.alertas) {
-                        <span class="selo" [class.selo-grave]="i.grave" [class.selo-atencao]="!i.grave">
-                          {{ i.alertas }} {{ i.alertas === 1 ? 'alerta' : 'alertas' }}
-                        </span>
-                      } @else { <span class="traco" aria-label="Sem alertas">—</span> }
-                      @if (i.r.situacao) { <span class="selo selo-neutro">{{ i.r.situacao }}</span> }
-                    </td>
-                  }
+                  <td class="col-acoes" (click)="$event.stopPropagation()">
+                    <button type="button" class="botao icone-so pequeno" [id]="'acoes-' + chaveDom(i)" data-menu aria-haspopup="menu"
+                      [attr.aria-expanded]="menuContrato()?.chave === chave(i)" [attr.aria-label]="'Ações do contrato ' + i.ficha.numero"
+                      (click)="abrirMenuContrato($event, i)" (keydown)="$event.stopPropagation()">
+                      <app-icone nome="ellipsis" [tamanho]="15" />
+                    </button>
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
         <nav class="paginacao" aria-label="Paginação dos contratos">
-          <span class="numero">Mostrando {{ intervalo().de }}–{{ intervalo().ate }} de {{ intervalo().total.toLocaleString('pt-BR') }}</span>
+          <span class="numero">{{ numero(intervalo().de) }}–{{ numero(intervalo().ate) }} de {{ numero(intervalo().total) }}</span>
           <div class="paginas">
-            <button class="botao secundario" [disabled]="paginaAtual() === 1" (click)="irPara(paginaAtual() - 1)" aria-label="Página anterior">‹</button>
+            <button type="button" class="botao icone-so" [disabled]="paginaAtual() === 1" (click)="irPara(paginaAtual() - 1)" aria-label="Página anterior">
+              <app-icone nome="chevron-left" [tamanho]="15" /></button>
             @for (n of numerosPagina(); track $index) {
               @if (n === null) { <span class="reticencias" aria-hidden="true">…</span> }
               @else {
-                <button class="botao secundario" [class.atual]="n === paginaAtual()" [attr.aria-current]="n === paginaAtual() ? 'page' : null"
-                  [attr.aria-label]="'Página ' + n" (click)="irPara(n)">{{ n }}</button>
+                <button type="button" class="botao pagina" [class.atual]="n === paginaAtual()" [attr.aria-current]="n === paginaAtual() ? 'page' : null"
+                  [attr.aria-label]="'Página ' + n" (click)="irPara(n)">{{ numero(n) }}</button>
               }
             }
-            <button class="botao secundario" [disabled]="paginaAtual() >= paginas()" (click)="irPara(paginaAtual() + 1)" aria-label="Próxima página">›</button>
+            <button type="button" class="botao icone-so" [disabled]="paginaAtual() >= paginas()" (click)="irPara(paginaAtual() + 1)" aria-label="Próxima página">
+              <app-icone nome="chevron-right" [tamanho]="15" /></button>
           </div>
           <label class="por-pagina">
-            Itens por página
-            <select [value]="porPagina()" (change)="mudarPorPagina($any($event.target).value)" aria-label="Itens por página">
+            Por página
+            <select class="campo" [value]="porPagina()" (change)="mudarPorPagina($any($event.target).value)">
               @for (n of opcoesPorPagina; track n) { <option [value]="n" [selected]="n === porPagina()">{{ n }}</option> }
             </select>
           </label>
         </nav>
       } @else {
         <div class="vazio">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 14h6"/></svg>
-          @if (!casoId() && !ativos().length && !filtros().alertas) {
+          <app-icone nome="file-search" [tamanho]="24" />
+          @if (!casoId() && !ativos().length) {
             <h2>O acervo ainda não tem contratos</h2>
-            <p>Inicie a coleta nacional acima. Os contratos aparecem aqui à medida que cada dia de publicações do PNCP é coletado.</p>
+            <p>Inicie a coleta nacional no indicador de atualização do cabeçalho. Os contratos aparecem à medida que cada dia de publicações do PNCP é coletado.</p>
           } @else if (situacaoMunicipio()?.situacao === 'sem-coleta') {
             <h2>Município ainda sem coleta</h2>
             <p>Os contratos de {{ situacaoMunicipio()!.nome }} ainda não foram coletados. Isso não significa que não existam.</p>
@@ -500,12 +843,10 @@
             <h2>Nenhum contrato encontrado</h2>
             <p>{{ casoId() ? 'Nenhum contrato desta investigação corresponde aos filtros.' : 'Nenhum contrato coletado corresponde aos filtros.' }}</p>
           }
-          <div class="vazio-acoes">
-            @if (ativos().length || filtros().alertas) {
-              <button class="botao secundario" (click)="limparFiltros(); filtrar('alertas', '')">Limpar filtros</button>
-            }
+          <div class="linha-botoes">
+            @if (ativos().length) { <button type="button" class="botao secundario" (click)="limparFiltros()">Limpar filtros</button> }
             @if (codigoIbge(filtros().municipio)) {
-              <a class="botao fantasma" [href]="urlPNCPMunicipio(+filtros().municipio)" target="_blank" rel="noopener noreferrer">Abrir no portal do PNCP ↗</a>
+              <a class="botao fantasma" [href]="urlPNCPMunicipio(+filtros().municipio)" target="_blank" rel="noopener noreferrer">Abrir no portal do PNCP<span class="sr-only"> (abre em nova aba)</span> ↗</a>
             }
             @if (casoId()) {
               <a class="botao secundario" routerLink="/app/investigacao/contratos" [queryParams]="parametrosAcervo()">Buscar no acervo com estes filtros</a>
@@ -513,44 +854,169 @@
           </div>
         </div>
       }
+    </ng-template>
+
+    <ng-template #ossoGrafico>
+      <div class="osso-grafico" role="status">
+        @for (n of [1, 2, 3, 4, 5]; track n) { <span class="osso" [style.width.%]="90 - n * 12"></span> }
+        <span class="sr-only">{{ resumo()?.estado === 'erro' ? 'Agregados indisponíveis' : 'Calculando agregados…' }}</span>
+      </div>
+    </ng-template>
+
+    <!-- ───────── Menu de ações da linha ───────── -->
+    @if (menuContrato(); as m) {
+      @if (itemDoMenu(); as i) {
+        <div class="menu flutuante" id="menu-contrato" role="menu" data-menu [attr.aria-label]="'Ações do contrato ' + i.ficha.numero"
+          [style.left.px]="m.x" [style.top.px]="m.y" (keydown)="teclaMenu($event)">
+          <button type="button" role="menuitem" (click)="selecionar(i)"><app-icone nome="file-search" [tamanho]="14" />Abrir painel de investigação</button>
+          <a role="menuitem" [routerLink]="i.ficha.rota" [queryParams]="{ caso: i.caso.id || null }"><app-icone nome="folder-open" [tamanho]="14" />Abrir dossiê completo</a>
+          @if (i.ficha.url) {
+            <a role="menuitem" [href]="i.ficha.url" target="_blank" rel="noopener noreferrer"><app-icone nome="external-link" [tamanho]="14" />Ver no PNCP<span class="sr-only"> (abre em nova aba)</span></a>
+          }
+          <hr />
+          <button type="button" role="menuitem" [disabled]="!i.r.fornecedor" (click)="filtrarEntidade('fornecedor', i.r.fornecedor)"><app-icone nome="users" [tamanho]="14" />Contratos deste fornecedor</button>
+          <button type="button" role="menuitem" [disabled]="!i.r.orgao" (click)="filtrarEntidade('orgao', i.r.orgao)"><app-icone nome="building-2" [tamanho]="14" />Contratos deste órgão</button>
+          <button type="button" role="menuitem" (click)="copiar(i.ficha.id, 'Identificador')"><app-icone nome="copy" [tamanho]="14" />Copiar identificador</button>
+        </div>
+      }
     }
 
+    <!-- ───────── Painel lateral de investigação ───────── -->
     @if (selecionado(); as i) {
-      <div class="drawer-fundo" (click)="fecharDrawer()" aria-hidden="true"></div>
-      <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-titulo">
-        <div class="drawer-topo">
-          <small>Contrato público · {{ i.r.fonte.toUpperCase() }}</small>
-          <button #botaoFechar class="botao fantasma fechar" (click)="fecharDrawer()" aria-label="Fechar detalhes">✕</button>
-        </div>
-        <h2 id="drawer-titulo">Contrato {{ i.ficha.numero }}@if (i.r.nomeOrgao) { <small class="titulo-orgao">{{ i.r.nomeOrgao }}</small> }</h2>
-        @if (i.alertas) {
-          <span class="selo" [class.selo-grave]="i.grave" [class.selo-atencao]="!i.grave">{{ i.alertas }} {{ i.alertas === 1 ? 'alerta vinculado' : 'alertas vinculados' }}</span>
-        }
-        <p class="drawer-objeto">{{ i.ficha.objeto || 'Objeto não informado' }}</p>
-        <dl>
-          <div><dt>Valor contratado</dt><dd class="numero destaque">{{ valorTabela(i) }}</dd></div>
-          <div><dt>Data de publicação</dt><dd class="numero">{{ dataTabela(i.r.data) }}</dd></div>
-          <div><dt>Órgão contratante</dt><dd>{{ i.r.nomeOrgao || 'Não informado' }}@if (i.r.orgao) {<small class="numero">CNPJ {{ documento(i.r.orgao) }}</small>}</dd></div>
-          <div><dt>Fornecedor</dt><dd>{{ i.r.nome || 'Não informado' }}@if (i.r.fornecedor) {<small class="numero">{{ tipoDocumento(i.r.fornecedor) }} {{ documento(i.r.fornecedor) }}</small>}</dd></div>
-          <div><dt>Município</dt><dd>{{ i.r.municipio ? nomeMunicipio(i.r.municipio) : (i.r.uf || 'Não informado') }}</dd></div>
-          <div><dt>Modalidade</dt><dd>@if (i.r.modalidade) { {{ i.r.modalidade }} } @else { <span class="nao-informado">Não informada</span> }</dd></div>
-          @if (i.r.situacao) { <div><dt>Situação</dt><dd>{{ i.r.situacao }}</dd></div> }
-          @if (i.r.inicioVigencia || i.r.fimVigencia) {
-            <div><dt>Vigência</dt><dd class="numero">{{ dataTabela(i.r.inicioVigencia) }} a {{ dataTabela(i.r.fimVigencia) }}</dd></div>
+      <div class="gaveta-fundo" (click)="fecharDrawer()" aria-hidden="true"></div>
+      <aside #gaveta class="gaveta" role="dialog" aria-modal="true" aria-labelledby="gaveta-titulo" (keydown)="prenderFoco($event)">
+        <header class="gaveta-topo">
+          <div class="min-w-0">
+            <p class="sobretitulo">Contrato público · {{ i.r.fonte.toUpperCase() }}</p>
+            <h2 id="gaveta-titulo">Contrato {{ i.ficha.numero }}</h2>
+            <p class="gaveta-orgao truncar" [title]="i.r.nomeOrgao || ''">{{ i.r.nomeOrgao || 'Órgão não informado' }}</p>
+          </div>
+          <button #botaoFechar type="button" class="botao icone-so" (click)="fecharDrawer()" aria-label="Fechar painel"><app-icone nome="x" [tamanho]="16" /></button>
+        </header>
+        <div class="gaveta-acoes">
+          <a class="botao primario" [routerLink]="i.ficha.rota" [queryParams]="{ caso: i.caso.id || null }"><app-icone nome="folder-open" [tamanho]="14" />Abrir dossiê completo</a>
+          @if (i.ficha.url) {
+            <a class="botao secundario" [href]="i.ficha.url" target="_blank" rel="noopener noreferrer"><app-icone nome="external-link" [tamanho]="14" />PNCP<span class="sr-only"> (abre em nova aba)</span></a>
           }
-          @if (i.r.licitacao) { <div><dt>Contratação de origem</dt><dd><code>{{ i.r.licitacao }}</code></dd></div> }
-          <div><dt>Identificador</dt><dd><code>{{ i.ficha.id }}</code></dd></div>
-        </dl>
-        <h3>Alertas vinculados</h3>
-        @for (alerta of alertasSelecionados(); track alerta.id) {
-          <div class="alerta-detalhe"><strong>{{ alerta.severidade || alerta.confianca || 'Alerta' }}</strong><p>{{ alerta.descricao }}</p><small>{{ alerta.diligencia }}</small></div>
-        } @empty { <p class="discreto">Nenhum alerta vinculado a este registro na consulta.</p> }
-        <div class="drawer-acoes">
-          @if (i.ficha.url) { <a class="botao primario" [href]="i.ficha.url" target="_blank" rel="noopener noreferrer">Ver contrato no PNCP ↗</a> }
-          <a class="botao secundario" [routerLink]="i.ficha.rota" [queryParams]="{caso: i.caso.id || null}">Abrir ficha completa →</a>
-          @if (i.caso.id) { <a class="botao fantasma" [routerLink]="['/app/investigacao']" [queryParams]="{caso:i.caso.id}">Ver investigação</a> }
+          <button type="button" class="botao icone-so" (click)="copiar(i.ficha.id, 'Identificador')" aria-label="Copiar identificador" title="Copiar identificador">
+            <app-icone nome="copy" [tamanho]="14" /></button>
+        </div>
+        <div class="gaveta-corpo">
+          <div class="risco-resumo" [attr.data-nivel]="i.risco.nivel">
+            <div class="medidor" role="meter" aria-label="Pontuação de risco" [attr.aria-valuenow]="i.risco.pontuacao" aria-valuemin="0" aria-valuemax="100"
+              [attr.aria-valuetext]="i.risco.pontuacao + ' de 100, risco ' + nomeNivel(i.risco.nivel)">
+              <strong>{{ i.risco.pontuacao }}</strong><small>/100</small>
+            </div>
+            <div class="min-w-0">
+              <app-selo-risco [nivel]="i.risco.nivel" [pontuacao]="i.risco.pontuacao" />
+              <p>{{ i.alertas ? i.alertas + (i.alertas === 1 ? ' indício vinculado.' : ' indícios vinculados.') : 'Nenhum indício vinculado.' }} {{ formulaRisco }}</p>
+            </div>
+          </div>
+
+          <details open>
+            <summary>Resumo contratual</summary>
+            <p class="objeto">{{ i.ficha.objeto || 'Objeto não informado' }}</p>
+            <dl class="pares">
+              <div><dt>Instrumento</dt><dd>{{ i.r.situacao || 'Não informado' }}</dd></div>
+              <div><dt>Modalidade</dt><dd>{{ i.r.modalidade || 'Não informada' }}</dd></div>
+              <div><dt>Município</dt><dd>{{ i.r.municipio ? nomeMunicipio(i.r.municipio) : (i.r.uf || 'Não informado') }}</dd></div>
+              <div><dt>Órgão contratante</dt><dd>{{ i.r.nomeOrgao || 'Não informado' }}@if (i.r.orgao) { <small class="mono">CNPJ {{ documento(i.r.orgao) }}</small> }@if (i.unidade) { <small>Unidade: {{ i.unidade }}</small> }</dd></div>
+              @if (i.processo) { <div><dt>Processo</dt><dd class="mono">{{ i.processo }}</dd></div> }
+              <div><dt>Identificador</dt><dd><code>{{ i.ficha.id }}</code></dd></div>
+            </dl>
+          </details>
+
+          <details open>
+            <summary>Fornecedor</summary>
+            <dl class="pares">
+              <div><dt>Razão social</dt><dd>{{ i.r.nome || 'Não informado' }}</dd></div>
+              @if (i.r.fornecedor) { <div><dt>{{ tipoDocumento(i.r.fornecedor) }}</dt><dd class="mono">{{ documento(i.r.fornecedor) }}</dd></div> }
+            </dl>
+            @if (i.r.fornecedor) {
+              <button type="button" class="botao fantasma pequeno" (click)="filtrarEntidade('fornecedor', i.r.fornecedor)"><app-icone nome="users" [tamanho]="13" />Ver todos os contratos do fornecedor</button>
+            }
+          </details>
+
+          <details open>
+            <summary>Valores financeiros</summary>
+            <dl class="pares valores">
+              <div><dt>Valor contratado (global)</dt><dd class="destaque">{{ valorTabela(i) }}</dd></div>
+              <div><dt>Valor inicial</dt><dd>{{ valorInicialTabela(i) }}</dd></div>
+              @if (acrescimo(i); as a) { <div><dt>Variação sobre o inicial</dt><dd>{{ moedaCompleta(a.valor) }} <small>{{ a.texto }}</small></dd></div> }
+            </dl>
+            @if (i.r.valorSuspeito) {
+              <p class="mensagem alerta"><app-icone nome="triangle-alert" [tamanho]="14" />Valor implausível publicado na fonte ({{ i.r.valorSuspeito }}). Ele fica fora das somas e das análises.</p>
+            }
+            <p class="discreto">Pagamentos efetivos não constam no PNCP; consulte o portal de transparência do órgão.</p>
+          </details>
+
+          <details [open]="!!i.alertas">
+            <summary>Indícios encontrados <span class="contagem">{{ alertasSelecionados().length }}</span></summary>
+            @for (alerta of alertasSelecionados(); track alerta.id) {
+              <div class="indicio">
+                <div class="indicio-topo"><strong>{{ nomeTipoAlerta(alerta.tipo) }}</strong><span class="etiqueta">confiança {{ alerta.confianca }}</span></div>
+                <p>{{ alerta.descricao }}</p>
+                <small>Diligência sugerida: {{ alerta.diligencia }}</small>
+              </div>
+            } @empty { <p class="discreto">Nenhum alerta vinculado a este contrato.</p> }
+          </details>
+
+          <details>
+            <summary>Evidências</summary>
+            @if (i.evidencia; as e) {
+              <dl class="pares">
+                <div><dt>Coletado em</dt><dd>{{ dataHoraUnix(e.coletadoEm) }}</dd></div>
+                <div><dt>SHA-256 da resposta</dt><dd><code class="quebrar">{{ e.sha256 }}</code></dd></div>
+              </dl>
+              <a [href]="e.origem" target="_blank" rel="noopener noreferrer" class="link-icone"><app-icone nome="database" [tamanho]="13" />Consulta original à API do PNCP<span class="sr-only"> (abre em nova aba)</span></a>
+            } @else { <p class="discreto">Evidência da coleta não disponível nesta consulta.</p> }
+          </details>
+
+          <details>
+            <summary>Linha do tempo</summary>
+            <ol class="linha-tempo">
+              @for (e of linhaDoTempo(i); track e.nome) {
+                <li [class.futuro]="e.futuro"><span class="mono">{{ e.texto }}</span>{{ e.nome }}@if (e.futuro) { <small> (prevista)</small> }</li>
+              } @empty { <li class="discreto">Datas não informadas.</li> }
+            </ol>
+          </details>
+
+          <details>
+            <summary>Análise da IA</summary>
+            @if (analisesIA() === null) {
+              <p class="discreto" role="status">Procurando análises publicadas…</p>
+            } @else {
+              @for (a of analisesIA(); track a.id) {
+                <div class="analise">
+                  <div class="indicio-topo"><strong><app-icone nome="sparkles" [tamanho]="13" />{{ a.objeto }}</strong><span class="etiqueta">{{ a.etapa }}</span></div>
+                  @if (a.porClasse; as c) { <p>{{ c['fato'] || 0 }} fatos · {{ c['indicio'] || 0 }} indícios · {{ c['hipotese'] || 0 }} hipóteses</p> }
+                  @if (a.status === 'concluida' || a.status === 'concluida_com_falhas') {
+                    <a [href]="urlPdfAnalise(a.id)" target="_blank" rel="noopener" class="link-icone"><app-icone nome="file-text" [tamanho]="13" />Relatório da análise (PDF)</a>
+                  }
+                </div>
+              } @empty {
+                <p class="discreto">Nenhuma análise da equipe de agentes de IA foi publicada para este contrato.
+                  As análises são feitas sobre investigações: inicie uma e escolha o contrato como alvo.</p>
+                <a class="botao fantasma pequeno" routerLink="/app/inteligencia"><app-icone nome="plus" [tamanho]="13" />Nova investigação</a>
+              }
+            }
+          </details>
+
+          <details>
+            <summary>Documentos relacionados</summary>
+            <ul class="documentos">
+              @if (i.ficha.url) { <li><a [href]="i.ficha.url" target="_blank" rel="noopener noreferrer" class="link-icone"><app-icone nome="external-link" [tamanho]="13" />Página do contrato no PNCP<span class="sr-only"> (abre em nova aba)</span></a></li> }
+              @if (urlContratacao(i.r.licitacao); as url) {
+                <li><a [href]="url" target="_blank" rel="noopener noreferrer" class="link-icone"><app-icone nome="external-link" [tamanho]="13" />Contratação de origem <code>{{ i.r.licitacao }}</code><span class="sr-only"> (abre em nova aba)</span></a></li>
+              } @else if (i.r.licitacao) { <li>Contratação de origem: <code>{{ i.r.licitacao }}</code></li> }
+              @if (i.caso.id) { <li><a [routerLink]="['/app/investigacao']" [queryParams]="{ caso: i.caso.id }" class="link-icone"><app-icone nome="network" [tamanho]="13" />Grafo da investigação</a></li> }
+            </ul>
+          </details>
         </div>
       </aside>
     }
+
+    <p class="sr-only" aria-live="polite">{{ aviso() }}</p>
+    @if (aviso()) { <div class="aviso-flutuante" aria-hidden="true"><app-icone nome="check" [tamanho]="14" />{{ aviso() }}</div> }
   }
 </main>

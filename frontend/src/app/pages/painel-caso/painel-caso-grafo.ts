@@ -10,15 +10,15 @@ type Natureza = 'registrado' | 'indicio';
 const NIVEIS: Nivel[] = [0, 1, 2, 3, 4];
 
 export const COR_NIVEL: Record<Nivel, string> = {
-  0: '#60a5fa', 1: '#3b82f6', 2: '#93c5fd', 3: '#a78bfa', 4: '#a8a29e',
+  0: '#5b6bff', 1: '#5b6bff', 2: '#8b97ff', 3: '#a78bfa', 4: '#a3a3a3',
 };
 
 export const TIPO: Record<TipoEntidade, { rotulo: string; cor: string }> = {
-  orgao: { rotulo: 'Órgão', cor: '#60a5fa' },
+  orgao: { rotulo: 'Órgão', cor: '#5b6bff' },
   contrato: { rotulo: 'Contrato', cor: '#818cf8' },
   empresa: { rotulo: 'Fornecedor (empresa)', cor: '#a78bfa' },
   pessoa: { rotulo: 'Fornecedor (pessoa física)', cor: '#bfdbfe' },
-  registro: { rotulo: 'Registro', cor: '#a8a29e' },
+  registro: { rotulo: 'Registro', cor: '#a3a3a3' },
 };
 
 const NATUREZA: Record<Natureza, { rotulo: string; cor: string; traco: string | null }> = {
@@ -27,7 +27,7 @@ const NATUREZA: Record<Natureza, { rotulo: string; cor: string; traco: string | 
 };
 
 /** Cor da confiança declarada pela regra do servidor. */
-const COR_CONFIANCA: Record<string, string> = { alto: '#facc15', alta: '#facc15', moderado: '#a78bfa', moderada: '#a78bfa', baixo: '#a8a29e', baixa: '#a8a29e' };
+const COR_CONFIANCA: Record<string, string> = { alto: '#facc15', alta: '#facc15', moderado: '#a78bfa', moderada: '#a78bfa', baixo: '#a3a3a3', baixa: '#a3a3a3' };
 
 interface Caixa { x: number; y: number; w: number; h: number; }
 
@@ -185,7 +185,7 @@ export class PainelCasoGrafoComponent {
   valorIndicios = computed(() => this.indicios().reduce((s, i) => s + (i.valor ?? 0), 0));
 
   corConfianca(c: string): string {
-    return COR_CONFIANCA[c] ?? '#a8a29e';
+    return COR_CONFIANCA[c] ?? '#a3a3a3';
   }
 
   rotuloFiltro(f: string): string {

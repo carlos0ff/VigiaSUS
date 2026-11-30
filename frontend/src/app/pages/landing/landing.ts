@@ -97,10 +97,10 @@ export class LandingComponent implements OnInit {
   ];
 
   sources: DataSource[] = [
-    { abbr: 'CNES', codigo: 'cnes',   full: 'Cadastro Nacional de Estabelecimentos de Saúde', description: 'Hospitais, clínicas, laboratórios e profissionais',     badge: '',   color: '#60a5fa' },
+    { abbr: 'CNES', codigo: 'cnes',   full: 'Cadastro Nacional de Estabelecimentos de Saúde', description: 'Hospitais, clínicas, laboratórios e profissionais',     badge: '',   color: '#5b6bff' },
     { abbr: 'SINAN', codigo: 'sinan',  full: 'Sistema de Informação de Agravos de Notificação', description: 'Notificações de doenças e agravos compulsórios',         badge: '',  color: '#facc15' },
     { abbr: 'SIM', codigo: 'sim',    full: 'Sistema de Informações sobre Mortalidade',         description: 'Declarações de óbito desde 1979',                        badge: '',       color: '#f87171' },
-    { abbr: 'SINASC', codigo: 'sinasc', full: 'Sistema de Informações sobre Nascidos Vivos',      description: 'Declarações de nascido vivo e indicadores maternos',     badge: '',      color: '#60a5fa' },
+    { abbr: 'SINASC', codigo: 'sinasc', full: 'Sistema de Informações sobre Nascidos Vivos',      description: 'Declarações de nascido vivo e indicadores maternos',     badge: '',      color: '#5b6bff' },
     { abbr: 'SIH', codigo: 'sih', full: 'Sistema de Informações Hospitalares do SUS',       description: 'Autorizações de internação hospitalar (AIH)',             badge: '',    color: '#a78bfa' },
     { abbr: 'SIOPS', codigo: 'siops', full: 'Sistema de Informações sobre Orçamentos Públicos em Saúde', description: 'Gastos públicos em saúde de estados e municípios', badge: '', color: '#38bdf8' },
     { abbr: 'ANVISA', codigo: 'anvisa', full: 'Agência Nacional de Vigilância Sanitária',         description: 'Registros sanitários, irregularidades e apreensões',     badge: '',  color: '#fb923c' },
@@ -156,10 +156,10 @@ export class LandingComponent implements OnInit {
 
     type NodeType = 'hospital' | 'ubs' | 'doctor' | 'lab' | 'pill' | 'chart';
     const typeColors: Record<NodeType, string> = {
-      hospital: '#60a5fa',
+      hospital: '#5b6bff',
       ubs:      '#38bdf8',
       doctor:   '#22d3ee',
-      lab:      '#60a5fa',
+      lab:      '#5b6bff',
       pill:     '#a78bfa',
       chart:    '#facc15',
     };
@@ -191,7 +191,7 @@ export class LandingComponent implements OnInit {
           const dist = Math.hypot(a.x - b.x, a.y - b.y);
           if (dist < 140) {
             const alpha = (1 - dist / 140) * 0.18;
-            ctx.strokeStyle = `rgba(96, 165, 250, ${alpha})`;
+            ctx.strokeStyle = `rgba(91, 107, 255, ${alpha})`;
             ctx.lineWidth = 0.7;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
@@ -203,7 +203,7 @@ export class LandingComponent implements OnInit {
 
       for (const n of nodes) {
         if (n.type === 'hospital') {
-          ctx.fillStyle = `rgba(96, 165, 250, ${n.opacity})`;
+          ctx.fillStyle = `rgba(91, 107, 255, ${n.opacity})`;
           ctx.beginPath();
           // Draw cross shape for hospitals
           const s = n.r;
@@ -213,11 +213,11 @@ export class LandingComponent implements OnInit {
           const colors: Record<string, string> = {
             ubs:   `rgba(52, 211, 153, ${n.opacity})`,
             doctor:`rgba(34, 211, 238, ${n.opacity})`,
-            lab:   `rgba(96, 165, 250, ${n.opacity})`,
+            lab:   `rgba(91, 107, 255, ${n.opacity})`,
             pill:  `rgba(167, 139, 250, ${n.opacity})`,
             chart: `rgba(250, 204, 21, ${n.opacity})`,
           };
-          ctx.fillStyle = colors[n.type] ?? `rgba(96, 165, 250, ${n.opacity})`;
+          ctx.fillStyle = colors[n.type] ?? `rgba(91, 107, 255, ${n.opacity})`;
           ctx.beginPath();
           ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
           ctx.fill();

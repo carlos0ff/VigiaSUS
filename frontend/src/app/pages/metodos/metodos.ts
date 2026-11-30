@@ -14,9 +14,9 @@ interface Metodo {
 }
 
 const SITUACAO: Record<Situacao, { rotulo: string; cor: string }> = {
-  aplicado: { rotulo: 'Técnica aplicada', cor: '#60a5fa' },
+  aplicado: { rotulo: 'Técnica aplicada', cor: '#5b6bff' },
   planejado: { rotulo: 'Planejado', cor: '#a78bfa' },
-  restrito: { rotulo: 'Fora do alcance', cor: '#a8a29e' },
+  restrito: { rotulo: 'Fora do alcance', cor: '#a3a3a3' },
 };
 
 /**

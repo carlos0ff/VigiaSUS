@@ -4,7 +4,8 @@
 #   - backend:      dados-vps/app.jar (o jar exato do VPS; o código em backend/src
 #                   foi reconstruído a partir dele e ainda não compila 100%)
 #   - intelligence: código em intelligence/ (fonte original do VPS)
-#   - frontend:     build copiado do VPS em frontend/build-vps/
+#   - frontend:     código-fonte de frontend/ (Dockerfile); o build copiado do VPS fica em
+#                   frontend/build-vps/ só como referência
 #   - dados:        dump do Postgres, Neo4j e SQLite do intelligence (dados-vps/)
 #
 # Primeira vez:  ./scripts/restaurar-estado-vps.sh
@@ -80,6 +81,12 @@ services:
       INTELLIGENCE_RETENTION_DAYS: ${INTELLIGENCE_RETENTION_DAYS:-365}
       TRANSPARENCIA_API_KEY: ${TRANSPARENCIA_API_KEY:-}
       DATAJUD_API_KEY: ${DATAJUD_API_KEY:-}
+      # Equipe de agentes investigativos (intelligence/agentes.py): Ollama local.
+      # Ex.: INTELLIGENCE_AI_URL=http://host.docker.internal:11434 e INTELLIGENCE_AI_MODEL=qwen2.5:14b
+      INTELLIGENCE_AI_URL: ${INTELLIGENCE_AI_URL:-}
+      INTELLIGENCE_AI_MODEL: ${INTELLIGENCE_AI_MODEL:-}
+      INTELLIGENCE_AI_CTX: ${INTELLIGENCE_AI_CTX:-16384}
+      INTELLIGENCE_AI_CHARS: ${INTELLIGENCE_AI_CHARS:-36000}
       # Cookie de sessão sem "Secure", para funcionar em http://localhost.
       INTELLIGENCE_LOCAL_HTTP: "1"
     ports:
@@ -90,7 +97,7 @@ services:
       - no-new-privileges:true
 
   frontend:
-    build: ./frontend/build-vps
+    build: ./frontend
     image: vigiasus-local-frontend
     restart: unless-stopped
     ports:

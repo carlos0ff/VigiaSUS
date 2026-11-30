@@ -193,6 +193,81 @@ class NacionalTest(unittest.TestCase):
         self.assertEqual(self.base.db.execute("SELECT valor_suspeito FROM contratos WHERE controle='X-1'").fetchone()[0],
                          "preenchimento")
 
+    def _acervo_com_alerta(self):
+        """Recife com um contrato implausível (gera alerta) e dois normais; Manaus com um normal."""
+        dia = [[contrato("R-1", 2611606, "PE", valor=1000.0), contrato("R-2", 2611606, "PE", valor=2371097155200.0),
+                contrato("R-3", 2611606, "PE", fornecedor="33333333000133", valor=500.0),
+                contrato("M-1", 1302603, "AM", valor=250.0)]]
+        dia[0][0]["valorInicial"] = 800.0
+        dia[0][3]["tipoContrato"] = {"nome": "Empenho"}
+        planejar(self.base, "2026-11-13", date(2026, 11, 13))
+        coletar_dia(self.base, "2026-11-13", HttpFalso({"20261113": dia}), lambda s: None)
+        nacional.analisar_municipio(self.base, 2611606)
+        nacional.analisar_municipio(self.base, 1302603)
+
+    def test_pontuacao_e_nivel_de_risco(self):
+        self.assertEqual(nacional.pontuacao_risco([]), 0)
+        self.assertEqual(nacional.nivel_risco(0), "sem")
+        self.assertEqual(nacional.pontuacao_risco([{"confianca": "baixo", "categoria": "financeiro"}]), 15)
+        self.assertEqual(nacional.nivel_risco(15), "baixo")
+        self.assertEqual(nacional.nivel_risco(30), "moderado")
+        dois = [{"confianca": "moderado", "categoria": "financeiro"}, {"confianca": "baixo", "categoria": "societário"}]
+        self.assertEqual(nacional.pontuacao_risco(dois), 55)
+        self.assertEqual(nacional.nivel_risco(55), "elevado")
+        self.assertEqual(nacional.nivel_risco(75), "alto")
+        self.assertEqual(nacional.pontuacao_risco([{"confianca": "moderado"}] * 5), 100)
+        self.assertEqual(nacional.nivel_risco(100), "critico")
+
+    def test_lista_traz_risco_e_filtra_por_alerta_risco_e_situacao(self):
+        self._acervo_com_alerta()
+        todos = contratos(self.base, {"tamanho": 10})
+        self.assertEqual((todos["total"], todos["comAlertas"]), (4, 1))
+        riscos = {i["registro"]["id"]: i["risco"] for i in todos["itens"]}
+        self.assertEqual(riscos["R-2"], {"pontuacao": 30, "nivel": "moderado"})
+        self.assertEqual(riscos["R-1"], {"pontuacao": 0, "nivel": "sem"})
+        com = contratos(self.base, {"alertas": "sim"})
+        self.assertEqual([i["registro"]["id"] for i in com["itens"]], ["R-2"])
+        self.assertEqual(com["total"], 1)
+        self.assertEqual([i["registro"]["id"] for i in contratos(self.base, {"risco": "moderado"})["itens"]], ["R-2"])
+        self.assertEqual(contratos(self.base, {"risco": "alto"})["total"], 0)
+        sem = contratos(self.base, {"risco": "sem", "uf": "PE"})
+        self.assertEqual(sorted(i["registro"]["id"] for i in sem["itens"]), ["R-1", "R-3"])
+        self.assertEqual(sem["valorTotal"], "1500.00")
+        self.assertEqual([i["registro"]["id"] for i in contratos(self.base, {"situacao": "empenho"})["itens"]], ["M-1"])
+        with self.assertRaises(ValueError):
+            contratos(self.base, {"risco": "inventado"})
+
+    def test_resumo_do_recorte(self):
+        self._acervo_com_alerta()
+        r = nacional.resumo(self.base, {"uf": "PE"}, sincrono=True)
+        self.assertEqual(r["estado"], "pronto")
+        t = r["totais"]
+        self.assertEqual((t["contratos"], t["valor"], t["valoresSuspeitos"], t["comAlertas"], t["indicios"]),
+                         (3, 1500.0, 1, 1, 1))
+        self.assertEqual(t["acrescimo"], 200.0)  # R-1: 1000 global sobre 800 inicial
+        self.assertEqual(t["riscoElevado"], 0)
+        self.assertIsNone(t["sobrepreco"])
+        self.assertEqual(r["porMes"], [{"mes": "2026-11", "contratos": 3, "valor": 1500.0, "valorInicial": 1300.0}])
+        self.assertEqual(r["porUf"], [{"uf": "PE", "contratos": 3, "valor": 1500.0}])
+        self.assertEqual(r["fornecedores"][0], {"documento": "11111111000111", "nome": "FORNECEDOR", "contratos": 2,
+                                                "valor": 1000.0})
+        self.assertEqual({x["nivel"]: x["contratos"] for x in r["risco"]}["moderado"], 1)
+        self.assertEqual({x["nivel"]: x["contratos"] for x in r["risco"]}["sem"], 2)
+        self.assertEqual(r["indicios"][0]["tipo"], "VALOR_IMPLAUSIVEL_NA_FONTE")
+        # Guardado: a segunda consulta não recalcula e o recorte nacional é outro.
+        self.assertEqual(nacional.resumo(self.base, {"uf": "PE"})["calculadoEm"], r["calculadoEm"])
+        self.assertEqual(nacional.resumo(self.base, {}, sincrono=True)["totais"]["contratos"], 4)
+
+    def test_resumo_calcula_em_segundo_plano(self):
+        self._acervo_com_alerta()
+        primeira = nacional.resumo(self.base, {"uf": "AM"})
+        self.assertEqual(primeira["estado"], "calculando")
+        for t in [t for t in nacional.threading.enumerate() if t.name == "resumo-nacional"]:
+            t.join(10)
+        pronto = nacional.resumo(self.base, {"uf": "AM"})
+        self.assertEqual((pronto["estado"], pronto["totais"]["contratos"]), ("pronto", 1))
+        self.assertEqual(pronto["porInstrumento"][0]["nome"], "Empenho")
+
     def test_contrato_sem_ibge_nao_vira_municipio(self):
         self.assertIsNone(nacional._linha({"numeroControlePNCP": "X", "unidadeOrgao": {"codigoIbge": "26"}}, "2026-01-01", "r")[1])
 

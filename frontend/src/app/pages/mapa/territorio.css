@@ -22,7 +22,7 @@ h1 .uf { color: var(--text-muted); font-weight: 500; }
 .botao-primario {
   display: inline-flex; align-items: center; gap: 8px; flex: none;
   font-size: 13px; font-weight: 600; color: #fff; padding: 9px 16px; border-radius: 8px;
-  background: linear-gradient(180deg, #3b82f6, #2563eb);
+  background: linear-gradient(180deg, #5b6bff, #2563eb);
   border: 1px solid rgba(147, 197, 253, 0.35);
   box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 6px 18px rgba(37, 99, 235, 0.35), 0 1px 2px rgba(0,0,0,.4);
   transition: transform .15s, box-shadow .15s, filter .15s;

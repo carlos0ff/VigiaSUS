@@ -42,8 +42,8 @@
 .marca {
   color: var(--accent);
   padding: 10px;
-  border: 1px solid #60a5fa40;
-  background: #60a5fa0a;
+  border: 1px solid #5b6bff40;
+  background: #5b6bff0a;
   border-radius: 8px;
 }
 .marca svg {
@@ -123,7 +123,7 @@
 .abas [aria-pressed='true'] {
   color: var(--accent);
   border-color: var(--accent);
-  background: #60a5fa08;
+  background: #5b6bff08;
 }
 .origem {
   margin-left: auto;
@@ -260,7 +260,7 @@
 }
 .modo-rede [aria-pressed='true'] {
   color: var(--accent);
-  background: #60a5fa18;
+  background: #5b6bff18;
 }
 .lista-entidades {
   flex: 1;
@@ -283,7 +283,7 @@
   padding: 16px;
 }
 .entidade-item[aria-pressed='true'] {
-  background: #60a5fa10;
+  background: #5b6bff10;
   box-shadow: inset 3px 0 var(--accent);
 }
 .entidade-tipo,
@@ -414,7 +414,7 @@
 .cabecalho { padding: 10px 16px; flex-wrap: nowrap; }
 .cabecalho .vistas { border: 0; padding: 0; background: transparent; flex-wrap: nowrap; }
 .cabecalho .vistas button { white-space: nowrap; border: 1px solid transparent; border-radius: 5px; }
-.cabecalho .vistas [aria-pressed='true'] { background: #60a5fa1a; border-color: #60a5fa22; }
+.cabecalho .vistas [aria-pressed='true'] { background: #5b6bff1a; border-color: #5b6bff22; }
 .contadores span:nth-child(2) b { color: #a78bfa !important; }
 .contadores span:nth-child(3) b { color: #d4d4d4 !important; }
 @media(min-width:1250px) { .relatorio-acoes { position: static; } }
