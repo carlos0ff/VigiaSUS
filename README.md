@@ -1,3 +1,12 @@
+<p align="center">
+  <img src="./.github/icone.png" width="120" height="120" alt="Ícone do VigiaSUS">
+</p>
+
+<p align="center">
+  <a href="https://github.com/carlos0ff"><img src="https://img.shields.io/static/v1?label=Overview&message=Jos%C3%A9%20Carlos&color=f8efd4&style=for-the-badge&logo=GitHub" alt="Overview: José Carlos"></a>
+  <img src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fkomarev.com%2Fghpvc%2F%3Fusername%3Dcarlos0ff-vigiasus%26abbreviated%3Dtrue&query=%2F%2F%2A%5Blocal-name%28%29%3D%27text%27%5D%5Blast%28%29%5D&label=Visualiza%C3%A7%C3%B5es&color=f8efd4&style=for-the-badge&logo=github" alt="Visualizações">
+</p>
+
 # VigiaSUS — Vigilância de Irregularidades no SUS
 
 > Sistema de cruzamento de ~40 bases públicas do SUS para detecção de desvios, superfaturamento e lavagem de dinheiro em saúde pública brasileira.
