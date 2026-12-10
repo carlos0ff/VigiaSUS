@@ -6,12 +6,11 @@
 </p>
 
 <p align="center">
-  <img height="20" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fkomarev.com%2Fghpvc%2F%3Fusername%3Dcarlos0ff-vigiasus%26abbreviated%3Dtrue&query=%2F%2F%2A%5Blocal-name%28%29%3D%27text%27%5D%5Blast%28%29%5D&label=Visualiza%C3%A7%C3%B5es&style=for-the-badge&color=000000&labelColor=1f2328&logo=github" alt="Visualizações">
-  <a href="https://github.com/carlos0ff/VigiaSUS/stargazers"><img height="20" src="https://img.shields.io/github/stars/carlos0ff/VigiaSUS?style=for-the-badge&color=000000&labelColor=1f2328&label=STARS&logo=github" alt="Stars"></a>
-  <a href="https://github.com/carlos0ff/VigiaSUS/network/members"><img height="20" src="https://img.shields.io/github/forks/carlos0ff/VigiaSUS?style=for-the-badge&color=000000&labelColor=1f2328&label=FORKS&logo=git" alt="Forks"></a>
-  <a href="https://github.com/carlos0ff/VigiaSUS/issues"><img height="20" src="https://img.shields.io/github/issues/carlos0ff/VigiaSUS?style=for-the-badge&color=000000&labelColor=1f2328&label=ISSUES&logo=github" alt="Issues"></a>
-  <a href="./LICENSE"><img height="20" src="https://img.shields.io/static/v1?label=LICENSE&message=AGPL-3.0&style=for-the-badge&color=000000&labelColor=1f2328&logo=opensourceinitiative" alt="Licença: AGPL-3.0"></a>
-  <img height="20" src="https://img.shields.io/static/v1?label=Linguagem&message=Java&style=for-the-badge&color=000000&labelColor=1f2328&logo=openjdk" alt="Linguagem: Java">
+  <a href="https://github.com/carlos0ff/VigiaSUS/stargazers"><img src="https://img.shields.io/github/stars/carlos0ff/VigiaSUS?style=for-the-badge&color=000000&labelColor=1f2328&label=STARS&logo=github" alt="Stars"></a>
+  <a href="https://github.com/carlos0ff/VigiaSUS/network/members"><img src="https://img.shields.io/github/forks/carlos0ff/VigiaSUS?style=for-the-badge&color=000000&labelColor=1f2328&label=FORKS&logo=git" alt="Forks"></a>
+  <a href="https://github.com/carlos0ff/VigiaSUS/issues"><img src="https://img.shields.io/github/issues/carlos0ff/VigiaSUS?style=for-the-badge&color=000000&labelColor=1f2328&label=ISSUES&logo=github" alt="Issues"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/static/v1?label=LICENSE&message=AGPL-3.0&style=for-the-badge&color=000000&labelColor=1f2328&logo=opensourceinitiative" alt="Licença: AGPL-3.0"></a>
+  <img src="https://img.shields.io/static/v1?label=Linguagem&message=Java&style=for-the-badge&color=000000&labelColor=1f2328&logo=openjdk" alt="Linguagem: Java">
 </p>
 
 # VigiaSUS — Vigilância de Irregularidades no SUS
