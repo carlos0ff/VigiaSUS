@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="./.github/icone.png" width="120" height="120" alt="Ícone do VigiaSUS">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/vigiasus-banner-dark.png">
+    <img src="./.github/vigiasus-banner.png" alt="VigiaSUS: detecção de irregularidades no SUS com grafos, feito com Java 17, Spring Boot 3, Neo4j 5, Angular 21, TypeScript e Docker">
+  </picture>
 </p>
 
 <p align="center">
