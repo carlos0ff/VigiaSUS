@@ -6,7 +6,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/carlos0ff"><img height="20" src="https://img.shields.io/static/v1?label=Overview&message=Jos%C3%A9%20Carlos&style=for-the-badge&color=000000&labelColor=1f2328&logo=github" alt="Overview: José Carlos"></a>
   <img height="20" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fkomarev.com%2Fghpvc%2F%3Fusername%3Dcarlos0ff-vigiasus%26abbreviated%3Dtrue&query=%2F%2F%2A%5Blocal-name%28%29%3D%27text%27%5D%5Blast%28%29%5D&label=Visualiza%C3%A7%C3%B5es&style=for-the-badge&color=000000&labelColor=1f2328&logo=github" alt="Visualizações">
   <a href="https://github.com/carlos0ff/VigiaSUS/stargazers"><img height="20" src="https://img.shields.io/github/stars/carlos0ff/VigiaSUS?style=for-the-badge&color=000000&labelColor=1f2328&label=STARS&logo=github" alt="Stars"></a>
   <a href="https://github.com/carlos0ff/VigiaSUS/network/members"><img height="20" src="https://img.shields.io/github/forks/carlos0ff/VigiaSUS?style=for-the-badge&color=000000&labelColor=1f2328&label=FORKS&logo=git" alt="Forks"></a>
