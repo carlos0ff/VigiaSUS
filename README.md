@@ -6,21 +6,22 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/static/v1?label=Linguagem&message=Java&style=for-the-badge&color=000000&labelColor=1f2328&logo=openjdk" alt="Linguagem: Java">
+  <a href="https://angular.io/"><img src="https://img.shields.io/static/v1?label=Angular&message=21&style=for-the-badge&color=000000&labelColor=1f2328&logo=angular" alt="Angular 21"></a>
+  <a href="https://spring.io/"><img src="https://img.shields.io/static/v1?label=Spring%20Boot&message=3&style=for-the-badge&color=000000&labelColor=1f2328&logo=springboot" alt="Spring Boot 3"></a>
+  <a href="https://neo4j.com/"><img src="https://img.shields.io/static/v1?label=Neo4j&message=5&style=for-the-badge&color=000000&labelColor=1f2328&logo=neo4j" alt="Neo4j 5"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/carlos0ff/VigiaSUS/stargazers"><img src="https://img.shields.io/github/stars/carlos0ff/VigiaSUS?style=for-the-badge&color=000000&labelColor=1f2328&label=STARS&logo=github" alt="Stars"></a>
   <a href="https://github.com/carlos0ff/VigiaSUS/network/members"><img src="https://img.shields.io/github/forks/carlos0ff/VigiaSUS?style=for-the-badge&color=000000&labelColor=1f2328&label=FORKS&logo=git" alt="Forks"></a>
   <a href="https://github.com/carlos0ff/VigiaSUS/issues"><img src="https://img.shields.io/github/issues/carlos0ff/VigiaSUS?style=for-the-badge&color=000000&labelColor=1f2328&label=ISSUES&logo=github" alt="Issues"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/static/v1?label=LICENSE&message=AGPL-3.0&style=for-the-badge&color=000000&labelColor=1f2328&logo=opensourceinitiative" alt="Licença: AGPL-3.0"></a>
-  <img src="https://img.shields.io/static/v1?label=Linguagem&message=Java&style=for-the-badge&color=000000&labelColor=1f2328&logo=openjdk" alt="Linguagem: Java">
 </p>
 
 # VigiaSUS — Vigilância de Irregularidades no SUS
 
 > Sistema de cruzamento de ~40 bases públicas do SUS para detecção de desvios, superfaturamento e lavagem de dinheiro em saúde pública brasileira.
-
-[![Angular](https://img.shields.io/badge/Angular-21-dd0031?style=flat-square&logo=angular)](https://angular.io)
-[![Spring Boot](https://img.shields.io/badge/Spring_Boot-3-6db33f?style=flat-square&logo=springboot)](https://spring.io)
-[![Neo4j](https://img.shields.io/badge/Neo4j-5-008cc1?style=flat-square&logo=neo4j)](https://neo4j.com)
-[![License](https://img.shields.io/badge/Licença-AGPL--3.0-blue?style=flat-square)](LICENSE)
 
 ---
 
