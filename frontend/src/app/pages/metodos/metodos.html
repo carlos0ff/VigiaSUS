@@ -1,0 +1,58 @@
+<div class="p-6 max-w-6xl mx-auto">
+
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold mb-1" style="color: var(--text);">Métodos de investigação</h1>
+    <p class="text-sm max-w-3xl" style="color: var(--text-muted);">
+      Como a Polícia Federal, o COAF, a CGU e o TCU procuram fraude, desvio de verbas e lavagem de dinheiro, e o que
+      disso uma plataforma de dados públicos consegue reproduzir. Cada item traz a fonte da informação.
+    </p>
+  </div>
+
+  <div class="rounded-xl p-4 mb-8 text-sm" style="background: var(--accent-glow); border: 1px solid var(--accent-borda); color: var(--text);">
+    A diferença que organiza esta página: ferramentas como SIMBA e os relatórios do COAF trabalham com <strong>dado sigiloso</strong>,
+    obtido por ordem judicial. O VigiaSUS trabalha só com <strong>dado público</strong>. O que ele aponta é um indício para
+    verificação — onde vale a pena um auditor, um conselho de saúde ou um jornalista olhar com cuidado —, nunca a prova de um crime.
+  </div>
+
+  @for (g of grupos; track g.situacao) {
+    <section class="mb-8">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="w-2.5 h-2.5 rounded-full" [style.background]="situacao[g.situacao].cor"></span>
+        <h2 class="text-base font-semibold" style="color: var(--text);">{{ g.titulo }}</h2>
+      </div>
+      <p class="text-xs mb-3" style="color: var(--text-muted);">{{ g.texto }}</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        @for (m of doGrupo(g.situacao); track m.nome) {
+          <article class="rounded-xl p-4 flex flex-col" style="background: var(--surface); border: 1px solid var(--border);"
+                   [style.border-left]="'3px solid ' + situacao[m.situacao].cor">
+            <div class="flex items-start justify-between gap-3">
+              <h3 class="text-sm font-semibold" style="color: var(--text);">{{ m.nome }}</h3>
+              <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded shrink-0"
+                    [style.color]="situacao[m.situacao].cor" [style.border]="'1px solid ' + situacao[m.situacao].cor + '66'">
+                {{ situacao[m.situacao].rotulo }}
+              </span>
+            </div>
+            <p class="text-xs mono mt-0.5" style="color: var(--text-muted);">{{ m.orgao }}</p>
+
+            <p class="text-xs mt-3" style="color: var(--text-dim);">{{ m.oQueFaz }}</p>
+            <p class="text-xs mt-2" style="color: var(--text-muted);"><span style="color: var(--text-dim);">Dados:</span> {{ m.dados }}</p>
+
+            <div class="rounded-lg p-2.5 mt-3 text-xs" style="background: var(--surface-2); color: var(--text);">
+              <span class="block text-[10px] uppercase tracking-wider mb-0.5" style="color: var(--text-muted);">No VigiaSUS</span>
+              {{ m.noVigiaSus }}
+            </div>
+
+            <a [href]="m.fonte.url" target="_blank" rel="noopener noreferrer" class="text-xs mt-3 inline-block" style="color: var(--accent);">
+              Fonte: {{ m.fonte.rotulo }} ↗
+            </a>
+          </article>
+        }
+      </div>
+
+      @if (g.situacao === 'aplicado') {
+        <a routerLink="/app/alertas" class="text-xs inline-block mt-3" style="color: var(--accent);">ver os sinais gerados no Monitoramento →</a>
+      }
+    </section>
+  }
+</div>

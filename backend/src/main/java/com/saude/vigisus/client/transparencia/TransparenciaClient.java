@@ -55,20 +55,22 @@ public class TransparenciaClient {
      */
     public List<TransparenciaItem> buscarDespesas(String cnpj) {
         if (cnpj == null || cnpj.isBlank()) return List.of();
+
         if (apiKey == null || apiKey.isBlank()) {
             log.debug("Transparência: chave não configurada. Configure TRANSPARENCIA_API_KEY.");
             return List.of();
         }
+
         String cnpjLimpo = cnpj.replaceAll("[.\\-/]", "");
+        
         try {
-            List<TransparenciaItem> items = restClient.get()
-                    .uri("/despesas/por-favorecido?cnpjCpf={cnpj}&pagina=1&quantidade=10", cnpjLimpo)
-                    .header("chave-api-dados", apiKey)
-                    .retrieve()
-                    .body(LIST_TYPE);
+            List<TransparenciaItem> items = restClient.get().uri("/despesas/por-favorecido?cnpjCpf={cnpj}&pagina=1&quantidade=10", cnpjLimpo).header("chave-api-dados", apiKey).retrieve().body(LIST_TYPE);
+            
             return items != null ? items : List.of();
+
         } catch (RestClientException e) {
             log.warn("Portal da Transparência indisponível para CNPJ {}: {}", cnpj, e.getMessage());
+
             return List.of();
         }
     }

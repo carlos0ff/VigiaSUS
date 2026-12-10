@@ -1,0 +1,275 @@
+<div class="p-6 max-w-7xl mx-auto">
+
+  <!-- Header -->
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold mb-1" style="color: var(--text);">Explorador de dados</h1>
+    <p class="text-sm" style="color: var(--text-muted);">
+      Consulte os indicadores importados com filtros por território e período.
+      Todo resultado traz fonte, período de referência e data de atualização.
+    </p>
+  </div>
+
+  @if (backendOffline()) {
+    <div class="flex items-start gap-3 p-4 rounded-xl mb-6"
+         style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25);">
+      <svg class="w-4 h-4 mt-0.5 shrink-0" style="color: #ef4444;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.48 0L3.16 16.25A2 2 0 005 19z"/>
+      </svg>
+      <div>
+        <p class="text-sm font-medium" style="color: var(--text);">Nenhum indicador disponível</p>
+        <p class="text-xs mt-0.5" style="color: var(--text-muted);">
+          Verifique se o backend está no ar e se as fontes já foram sincronizadas na
+          <span class="mono">Central de Fontes</span>.
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- Filtros -->
+  <div class="p-4 rounded-xl mb-5" style="background: var(--surface); border: 1px solid var(--border);">
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+
+      <div class="md:col-span-2">
+        <label class="block text-xs mb-1" style="color: var(--text-muted);">Indicador</label>
+        <select [value]="codigoIndicador()"
+                (change)="aoTrocarIndicador($any($event.target).value)"
+                class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+                style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+          @for (i of indicadores(); track i.codigo) {
+            <option [value]="i.codigo">{{ i.nome }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs mb-1" style="color: var(--text-muted);">Estado</label>
+        <select [value]="uf()"
+                (change)="aoTrocarUf($any($event.target).value)"
+                class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+                style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+          <option value="">Todos</option>
+          @for (u of ufs(); track u.codigoIbge) {
+            <option [value]="u.siglaUf">{{ u.nome }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs mb-1" style="color: var(--text-muted);">Município</label>
+        <select [value]="municipio() ?? ''"
+                (change)="aoTrocarMunicipio($any($event.target).value)"
+                [disabled]="!uf()"
+                class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+                style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+          <option value="">{{ uf() ? 'Todos' : 'Escolha um estado' }}</option>
+          @for (m of municipios(); track m.codigoIbge) {
+            <option [value]="m.codigoIbge">{{ m.nome }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs mb-1" style="color: var(--text-muted);">De</label>
+          <select [value]="periodoInicio()"
+                  (change)="periodoInicio.set($any($event.target).value); aplicarFiltros()"
+                  class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+                  style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+            <option value="">Início</option>
+            @for (p of periodos(); track p) {
+              <option [value]="p">{{ p }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs mb-1" style="color: var(--text-muted);">Até</label>
+          <select [value]="periodoFim()"
+                  (change)="periodoFim.set($any($event.target).value); aplicarFiltros()"
+                  class="w-full px-3 py-2 rounded-lg text-sm outline-none"
+                  style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text);">
+            <option value="">Fim</option>
+            @for (p of periodos(); track p) {
+              <option [value]="p">{{ p }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 mt-3">
+      @if (podePerCapita()) {
+        <button (click)="alternarPerCapita()"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150"
+                [style.background]="perCapita() ? 'var(--accent-glow)' : 'var(--surface-2)'"
+                [style.color]="perCapita() ? 'var(--accent)' : 'var(--text-muted)'"
+                [style.border]="perCapita() ? '1px solid rgba(96, 165, 250,0.35)' : '1px solid var(--border)'">
+          {{ rotuloTaxa() }}
+        </button>
+      }
+      <button (click)="limparFiltros()" class="text-xs"
+              style="background: none; border: none; cursor: pointer; color: var(--accent);">
+        Limpar filtros
+      </button>
+      @if (indicadorAtual(); as ind) {
+        <span class="text-xs" style="color: var(--text-muted);">
+          {{ ind.totalLocalidades }} localidades · {{ ind.periodos.length }} períodos ·
+          unidade: {{ unidadeAtual() }}
+        </span>
+      }
+    </div>
+  </div>
+
+  <!-- Série temporal -->
+  @if (serie(); as s) {
+    <div class="p-4 rounded-xl mb-5" style="background: var(--surface); border: 1px solid var(--border);">
+      <div class="flex items-start justify-between mb-2">
+        <div>
+          <p class="text-sm font-medium" style="color: var(--text);">
+            {{ s.nomeLocalidade }}@if (s.siglaUf) { <span style="color: var(--text-muted);"> · {{ s.siglaUf }}</span> }
+          </p>
+          <p class="text-xs" style="color: var(--text-muted);">
+            {{ s.indicador.nome }} — {{ unidadeAtual() }}
+          </p>
+        </div>
+        <button (click)="fecharSerie()" class="text-xs"
+                style="background: none; border: none; cursor: pointer; color: var(--text-muted);">
+          Fechar
+        </button>
+      </div>
+
+      @if (pontosGrafico().length > 1) {
+        <svg [attr.viewBox]="viewBoxGrafico" class="w-full" style="height: 180px;">
+          <path [attr.d]="caminhoGrafico()" fill="none" stroke="var(--accent)" stroke-width="2"
+                stroke-linejoin="round" stroke-linecap="round"/>
+          @for (p of pontosGrafico(); track p.periodo) {
+            <circle [attr.cx]="p.x" [attr.cy]="p.y" r="3" fill="var(--accent)"/>
+            <text [attr.x]="p.x" [attr.y]="170" text-anchor="middle"
+                  font-size="10" fill="var(--text-muted)">{{ p.periodo }}</text>
+            <text [attr.x]="p.x" [attr.y]="p.y - 9" text-anchor="middle"
+                  font-size="9" fill="var(--text-dim)">{{ p.rotulo }}</text>
+          }
+        </svg>
+        <p class="text-xs mt-1" style="color: var(--text-muted);">
+          O eixo vertical começa no menor valor da série, não em zero — a escala
+          mostra a variação do período, não a proporção entre os valores.
+        </p>
+      } @else {
+        <p class="text-xs" style="color: var(--text-muted);">
+          Série com menos de dois períodos; nada a traçar.
+        </p>
+      }
+    </div>
+  }
+
+  <!-- Resultados -->
+  @if (carregando()) {
+    <div class="p-10 text-center text-sm" style="color: var(--text-muted);">Consultando...</div>
+  } @else if (consulta(); as c) {
+
+    <div class="flex items-center justify-between mb-3">
+      <p class="text-xs" style="color: var(--text-muted);">
+        {{ c.totalElementos.toLocaleString('pt-BR') }} resultados
+        @if (c.totalPaginas > 1) {
+          · página {{ c.pagina + 1 }} de {{ c.totalPaginas }}
+        }
+      </p>
+      @if (c.totalPaginas > 1) {
+        <div class="flex gap-2">
+          <button (click)="irPara(c.pagina - 1)" [disabled]="c.pagina === 0"
+                  class="px-2.5 py-1 rounded-lg text-xs"
+                  style="background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); cursor: pointer;">
+            Anterior
+          </button>
+          <button (click)="irPara(c.pagina + 1)" [disabled]="c.pagina + 1 >= c.totalPaginas"
+                  class="px-2.5 py-1 rounded-lg text-xs"
+                  style="background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); cursor: pointer;">
+            Próxima
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (!c.valores.length) {
+      <div class="p-10 rounded-xl text-center"
+           style="background: var(--surface); border: 1px solid var(--border);">
+        <p class="text-sm" style="color: var(--text);">Nenhum valor para estes filtros</p>
+        <p class="text-xs mt-1" style="color: var(--text-muted);">
+          Amplie o recorte territorial ou temporal.
+        </p>
+      </div>
+    } @else {
+      <div class="rounded-xl overflow-x-auto" style="background: var(--surface); border: 1px solid var(--border);">
+        <table class="w-full text-sm">
+          <thead>
+            <tr style="background: var(--surface-3); color: var(--text-muted);">
+              <th class="text-left font-normal px-4 py-2.5 text-xs">Localidade</th>
+              <th class="text-left font-normal px-4 py-2.5 text-xs">UF</th>
+              <th class="text-left font-normal px-4 py-2.5 text-xs">Período</th>
+              <th class="text-right font-normal px-4 py-2.5 text-xs">{{ unidadeAtual() }}</th>
+              <th class="text-right font-normal px-4 py-2.5 text-xs">População</th>
+              <th class="text-left font-normal px-4 py-2.5 text-xs">Situação</th>
+              <th class="px-4 py-2.5"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of c.valores; track v.codigoLocalidade + '-' + v.periodo) {
+              <tr style="border-top: 1px solid var(--border);">
+                <td class="px-4 py-2.5" style="color: var(--text);">{{ v.nomeLocalidade }}</td>
+                <td class="px-4 py-2.5 mono text-xs" style="color: var(--text-muted);">{{ v.siglaUf ?? '—' }}</td>
+                <td class="px-4 py-2.5 mono text-xs" style="color: var(--text-dim);">{{ v.periodo }}</td>
+                <td class="px-4 py-2.5 text-right mono" style="color: var(--text);">
+                  {{ formatarValor(valorDoPonto(v.valor, v.valorPorHabitante)) }}
+                </td>
+                <td class="px-4 py-2.5 text-right mono text-xs" style="color: var(--text-muted);">
+                  {{ formatarValor(v.denominador) }}
+                </td>
+                <td class="px-4 py-2.5">
+                  <span class="text-xs px-1.5 py-0.5 rounded"
+                        [style.color]="corSituacao(v.situacao)"
+                        style="background: var(--surface-2);">{{ v.situacaoRotulo }}</span>
+                </td>
+                <td class="px-4 py-2.5 text-right">
+                  <button (click)="verSerie(v.codigoLocalidade)" class="text-xs"
+                          style="background: none; border: none; cursor: pointer; color: var(--accent);">
+                    Série
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Procedência -->
+      <div class="mt-4 p-4 rounded-xl" style="background: var(--surface); border: 1px solid var(--border);">
+        <p class="text-xs font-medium mb-2" style="color: var(--text);">Procedência</p>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
+          <div>
+            <p class="text-xs mb-0.5" style="color: var(--text-muted);">Fonte</p>
+            <p class="text-xs" style="color: var(--text);">{{ c.indicador.fonteNome }}</p>
+          </div>
+          <div>
+            <p class="text-xs mb-0.5" style="color: var(--text-muted);">Órgão responsável</p>
+            <p class="text-xs" style="color: var(--text);">{{ c.indicador.fonteOrgao }}</p>
+          </div>
+          <div>
+            <p class="text-xs mb-0.5" style="color: var(--text-muted);">Períodos cobertos</p>
+            <p class="text-xs mono" style="color: var(--text);">{{ faixaPeriodos() }}</p>
+          </div>
+          <div>
+            <p class="text-xs mb-0.5" style="color: var(--text-muted);">Última atualização da fonte</p>
+            <p class="text-xs mono" style="color: var(--text);">{{ formatarData(c.indicador.ultimaAtualizacao) }}</p>
+          </div>
+        </div>
+        @if (c.indicador.metodologia) {
+          <p class="text-xs mb-0.5" style="color: var(--text-muted);">Metodologia e limitações</p>
+          <p class="text-xs" style="color: var(--text-dim);">{{ c.indicador.metodologia }}</p>
+        }
+        <p class="text-xs mt-2 mono" style="color: var(--text-muted);">
+          Consulta gerada em {{ formatarData(c.filtros.geradoEm) }}
+        </p>
+      </div>
+    }
+  }
+</div>

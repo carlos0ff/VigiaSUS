@@ -1,0 +1,25 @@
+<div class="exposicao">
+  <div><h2>Análise da investigação</h2><strong>Insights</strong></div>
+  <div class="totais"><span>{{relatorio().alertas.length}} {{relatorio().alertas.length === 1 ? 'indício' : 'indícios'}}</span><span>{{fontes().length}} {{fontes().length === 1 ? 'fonte' : 'fontes'}}</span></div>
+</div>
+<div class="filtros" aria-label="Gravidade do indício">
+  @for(f of filtros(); track f.nome){
+    <button [attr.aria-pressed]="filtro() === f.nome" (click)="filtro.set(f.nome)">{{f.nome}} <b>{{f.qtd}}</b></button>
+  }
+</div>
+@for(a of visiveis(); track a.id) {
+  <article class="alerta" [attr.data-nivel]="nivel(a)" [class.aberto]="aberto()===a.id">
+    <button class="resumo" [attr.aria-expanded]="aberto()===a.id" (click)="alternar(a.id)">
+      <span class="meta"><span class="selo">{{nivel(a)}}</span><span class="confianca">Confiança informada · {{a.confianca}}</span></span>
+      <strong>{{a.descricao}}</strong>
+      @if(valor(a.valor); as v){<span class="valor">{{v}}</span>}
+    </button>
+    @if(aberto()===a.id){<div class="conteudo"><p>{{a.diligencia}}</p><div class="regra"><small>Regra de análise</small>{{regra(a.tipo)}}</div>
+    <div class="fontes">@for(f of a.fontes;track f){<span>{{f.toUpperCase()}}</span>}</div>
+    @if(a.documentos.length){<button class="link" (click)="localizar.emit(a.documentos)">Destacar registros no grafo ↗</button>}</div>}
+  </article>
+} @empty {
+  <div class="vazio"><strong>{{relatorio().alertas.length ? 'Nenhum indício neste nível' : 'Nenhum indício neste recorte'}}</strong>
+    @if(!relatorio().alertas.length){<p>As regras aplicadas aos {{relatorio().registros.length}} registros da consulta não geraram alertas.</p><button class="link" (click)="verTempo.emit()">Consultar linha do tempo →</button>}
+  </div>
+}
