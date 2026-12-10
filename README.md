@@ -451,6 +451,16 @@ Uso em conformidade com a Lei 12.527/2011 (LAI) e Lei 13.709/2018 (LGPD — proc
 
 ---
 
+## Autor 👨‍💻
+
+| [<img src="https://avatars.githubusercontent.com/u/49466705?s=115" width="115" /><br /><sub>@carlos0ff</sub>](https://github.com/carlos0ff) |
+|:-:|
+
+## Contribuidores 🖖
+
+| [<img src="https://avatars.githubusercontent.com/u/162178437?s=115" width="115" /><br /><sub>@Samuel-David-Oficial</sub>](https://github.com/Samuel-David-Oficial) | [<img src="https://avatars.githubusercontent.com/u/162184671?s=115" width="115" /><br /><sub>@alexandretoscano23</sub>](https://github.com/alexandretoscano23) | [<img src="https://avatars.githubusercontent.com/u/322829171?s=115" width="115" /><br /><sub>@NatanTheMan</sub>](https://github.com/NatanTheMan) |
+|:-:|:-:|:-:|
+
 ## Licença
 
 [AGPL-3.0](LICENSE) — código aberto, dado público é bem público.
