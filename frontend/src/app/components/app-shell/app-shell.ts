@@ -1,74 +1,159 @@
-import { Component, signal, inject, OnInit } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { ApiService } from '../../services/api.service';
+import { AvisoIrregularidadeComponent } from './aviso-irregularidade';
+import { MiniChat } from '../../chat/mini-chat';
 
 interface NavItem {
   path: string;
   label: string;
+  descricao: string;
   iconPath: string;
   exact?: boolean;
 }
 
+interface NavGrupo {
+  id: string;
+  label: string;
+  /** Rotas que acendem o menu, inclusive telas fora dele. */
+  prefixos: string[];
+  itens: NavItem[];
+}
+
+interface NavLink {
+  path: string;
+  label: string;
+  exact: boolean;
+  /** Outras rotas que acendem o link (fichas territoriais e orçamento acendem o Dashboard). */
+  prefixos: string[];
+}
+
+/**
+ * Estrutura das telas internas, no desenho da demo publicada (build-vps/):
+ * marca, busca central e situação do backend na primeira linha; links diretos
+ * e o menu "Monitoramento e dados" na segunda; conteúdo em largura total.
+ */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
-  templateUrl: './app-shell.html'
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AvisoIrregularidadeComponent, MiniChat],
+  templateUrl: './app-shell.html',
+  styleUrl: './app-shell.css',
 })
 export class AppShellComponent implements OnInit {
   private apiService = inject(ApiService);
+  private router = inject(Router);
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
 
-  sidebarOpen   = signal(true);
   backendOnline = signal<boolean | null>(null);
+  /** Menu aberto ("menu") ou nulo. */
+  aberto = signal<string | null>(null);
+  termo = signal('');
 
-  navItems: NavItem[] = [
+  private url = toSignal(
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)),
+    { initialValue: this.router.url },
+  );
+
+  links: NavLink[] = [
+    { path: '/app', label: 'Dashboard', exact: true, prefixos: ['/app/mapa', '/app/orcamento'] },
+    { path: '/app/dashboard', label: 'Informações por fonte', exact: false, prefixos: [] },
+    { path: '/app/alertas', label: 'Alertas', exact: false, prefixos: [] },
+    { path: '/app/agente', label: 'VigiaSUS Intelligence', exact: false, prefixos: [] },
+    { path: '/app/relatorios', label: 'Relatórios', exact: false, prefixos: [] },
+    { path: '/app/fontes', label: 'Fontes de dados', exact: false, prefixos: [] },
+  ];
+
+  grupos: NavGrupo[] = [
     {
-      path: '/app/dashboard',
-      label: 'Dashboard',
-      exact: true,
-      iconPath: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
+      id: 'monitoramento',
+      label: 'Monitoramento',
+      prefixos: ['/app/investigacao', '/app/inteligencia', '/app/painel', '/app/intelligence'],
+      itens: [
+        {
+          path: '/app/intelligence/chat', label: 'Chat com os agentes',
+          descricao: 'Pergunte à equipe de IA sobre uma análise',
+          iconPath: 'M8 10h8M8 14h5m-9 7 3.6-3H19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 1 1.73z',
+        },
+        {
+          path: '/app/investigacao', label: 'Investigação',
+          descricao: 'Contratos, fornecedores e vínculos',
+          iconPath: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
+        },
+        {
+          path: '/app/painel', label: 'Painel do caso',
+          descricao: 'Grafo e linha do tempo de um caso',
+          iconPath: 'M13 10V3L4 14h7v7l9-11h-7z',
+        },
+      ],
     },
     {
-      path: '/app/search',
-      label: 'Busca',
-      iconPath: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z',
+      id: 'dados',
+      label: 'Dados',
+      prefixos: ['/app/explorador', '/app/sincronizacoes', '/app/metodos'],
+      itens: [
+        {
+          path: '/app/explorador', label: 'Explorador de dados',
+          descricao: 'Séries dos indicadores por localidade',
+          iconPath: 'M9 17V7m4 10V11m4 6V9M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z',
+        },
+        {
+          path: '/app/sincronizacoes', label: 'Sincronizações',
+          descricao: 'Histórico das execuções de ingestão',
+          iconPath: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15',
+        },
+        {
+          path: '/app/metodos', label: 'Métodos',
+          descricao: 'Como cada número é calculado',
+          iconPath: 'M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z',
+        },
+      ],
     },
   ];
 
-  entityItems: NavItem[] = [
-    {
-      path: '/app/search?tipo=hospital',
-      label: 'Estabelecimentos',
-      iconPath: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 00-1-1h-2a1 1 0 00-1 1v5m4 0H9',
-    },
-    {
-      path: '/app/search?tipo=profissional',
-      label: 'Profissionais',
-      iconPath: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
-    },
-    {
-      path: '/app/search?tipo=medicamento',
-      label: 'Medicamentos',
-      iconPath: 'M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z',
-    },
-    {
-      path: '/app/search?tipo=repasse',
-      label: 'Repasses FNS',
-      iconPath: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
-    },
-    {
-      path: '/app/search?tipo=agravo',
-      label: 'Epidemiologia',
-      iconPath: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
-    },
-  ];
-
-  ngOnInit(): void {
-    this.apiService.getDashboardStats().subscribe(stats => {
-      this.backendOnline.set(stats !== null);
-    });
+  /** Busca da barra superior: leva à tela de busca com o termo. */
+  buscar(evento: Event): void {
+    evento.preventDefault();
+    const q = this.termo().trim();
+    void this.router.navigate(['/app/search'], { queryParams: q ? { q } : {} });
   }
 
-  toggleSidebar(): void {
-    this.sidebarOpen.update(v => !v);
+  private caminho(): string {
+    return this.url().split(/[?#]/)[0].replace(/\/$/, '');
+  }
+
+  linkAtivo(link: NavLink): boolean {
+    const url = this.caminho();
+    return url === link.path
+      || (link.path !== '/app' && url.startsWith(link.path + '/'))
+      || link.prefixos.some(p => url === p || url.startsWith(p + '/'));
+  }
+
+  /** Menu que contém a tela atual. */
+  grupoAtivo = computed(() => {
+    const url = this.caminho();
+    return this.grupos.find(g => g.prefixos.some(p => url === p || url.startsWith(p + '/')))?.id ?? null;
+  });
+
+  ngOnInit(): void {
+    this.apiService.getDashboardStats().subscribe(stats => this.backendOnline.set(stats !== null));
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => this.aberto.set(null));
+  }
+
+  alternar(id: string): void {
+    this.aberto.update(atual => (atual === id ? null : id));
+  }
+
+  /** Fecha o menu ao clicar fora da navegação. */
+  @HostListener('click', ['$event'])
+  fecharFora(evento: MouseEvent): void {
+    const menus = this.host.nativeElement.querySelector('.menus');
+    if (this.aberto() && menus && !menus.contains(evento.target as Node)) this.aberto.set(null);
+  }
+
+  @HostListener('keydown.escape')
+  fecharEsc(): void {
+    this.aberto.set(null);
   }
 }
