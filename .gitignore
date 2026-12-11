@@ -1,5 +1,2 @@
 .vscode/
 .env
-dados-vps/
-.vps-export/
-backend/target/

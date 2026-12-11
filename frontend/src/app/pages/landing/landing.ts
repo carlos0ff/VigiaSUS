@@ -1,7 +1,5 @@
-import { Component, ElementRef, OnInit, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, viewChild, afterNextRender } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
-import { FonteService } from '../../services/fonte.service';
 
 interface Stat {
   value: string;
@@ -17,7 +15,6 @@ interface Feature {
 }
 
 interface DataSource {
-  codigo: string;
   abbr: string;
   full: string;
   description: string;
@@ -30,110 +27,76 @@ interface DataSource {
   imports: [RouterLink],
   templateUrl: './landing.html'
 })
-export class LandingComponent implements OnInit {
-  private fonteService = inject(FonteService);
-
+export class LandingComponent {
   private canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('networkCanvas');
 
-  /**
-   * Números de destaque, lidos do backend a cada visita.
-   *
-   * Substituem quatro valores fixos no código — entre eles uma "estimativa
-   * desviada" e um total de "casos investigados" atribuídos a CGU, TCU e PGR
-   * sem fonte alguma. Enquanto o backend não responde, aparece "—".
-   */
-  stats = signal<Stat[]>([
-    { value: '—', label: 'Fontes catalogadas', source: 'Central de Fontes' },
-    { value: '—', label: 'Fontes integradas', source: 'com ingestão real' },
-    { value: '—', label: 'Municípios na base', source: 'IBGE' },
-    { value: '—', label: 'Registros importados', source: 'todas as fontes' },
-  ]);
+  stats: Stat[] = [
+    { value: 'R$ 244bi', label: 'Orçamento SUS 2024', source: 'LOA/MS' },
+    { value: 'R$ 20bi+', label: 'Estimativa desviada', source: 'CGU / TCU' },
+    { value: '4.318',    label: 'Casos investigados',  source: 'PGR/PF/CGU' },
+    { value: '338k+',    label: 'Estabelecimentos',    source: 'CNES' },
+  ];
 
-  /** Situação real de cada base listada, por código do catálogo. */
-  statusFontes = signal<Record<string, string>>({});
-
-  /**
-   * Módulos que existem de fato. A lista anterior anunciava mapa de
-   * profissionais, análise de AIH e detecção de lavagem de dinheiro, que a
-   * plataforma não tem.
-   */
   features: Feature[] = [
     {
-      iconPath: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4',
-      title: 'Central de Fontes',
-      description: 'Catálogo das bases públicas com órgão responsável, método de integração, status real e histórico de cada sincronização.',
-      tag: 'Catálogo'
-    },
-    {
-      iconPath: 'M9 17V7m4 10V11m4 6V9M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z',
-      title: 'Explorador de Dados',
-      description: 'Indicadores municipais com filtros por território e período, taxa por habitante e procedência ao lado de cada número.',
-      tag: 'IBGE / CNES'
-    },
-    {
       iconPath: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 00-1-1h-2a1 1 0 00-1 1v5m4 0H9',
-      title: 'Análise de Estabelecimento',
-      description: 'Cadastro do CNES cruzado com o estoque do BNAFAR, as despesas do Portal da Transparência e as certidões do TCU.',
-      tag: 'CNES / BNAFAR / TCU'
+      title: 'Rede de Estabelecimentos',
+      description: 'Visualize hospitais, UBS, UPA, laboratórios e farmácias em grafo. Identifique referências, contrarreferências e lacunas de cobertura.',
+      tag: 'CNES'
     },
     {
-      iconPath: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9',
-      title: 'Monitoramento',
-      description: 'Regras de variação e de limiar que levantam sinais para investigação — com corte de população e sem tratar dado preliminar como fechado.',
-      tag: 'Sinais'
+      iconPath: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+      title: 'Rastreio de Repasses FNS',
+      description: 'Acompanhe o fluxo de recursos federais do Fundo Nacional de Saúde para estados e municípios. Identifique onde o dinheiro chega.',
+      tag: 'FNS / SIOPS'
     },
     {
-      iconPath: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-      title: 'Relatórios',
-      description: 'Recortes exportáveis em CSV, XLSX e PDF, sempre com fonte, metodologia, período de referência e limitações apuradas.',
-      tag: 'CSV / XLSX / PDF'
+      iconPath: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
+      title: 'Mapa de Profissionais',
+      description: 'Localize especialistas por CBO, vínculo com unidade e distribuição geográfica. Revele desertos assistenciais e sobreposições.',
+      tag: 'CNES / CFM'
     },
     {
-      iconPath: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15',
-      title: 'Ingestão Agendada',
-      description: 'Cada fonte é ressincronizada conforme a frequência que declara, e as regras de alerta são reavaliadas quando chega dado novo.',
-      tag: 'Automação'
+      iconPath: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+      title: 'Vigilância Epidemiológica',
+      description: 'Analise notificações do SINAN, mortalidade (SIM) e nascimentos (SINASC) por agravo, região e período histórico.',
+      tag: 'SINAN / SIM'
+    },
+    {
+      iconPath: 'M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z',
+      title: 'Medicamentos e ANVISA',
+      description: 'Rastreie medicamentos da RENAME, irregularidades sanitárias e repasses da Farmácia Popular por estabelecimento credenciado.',
+      tag: 'BNAFAR / CMED'
+    },
+    {
+      iconPath: 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z',
+      title: 'Internações e AIH',
+      description: 'Analise AIHs por hospital, CID-10, tempo de permanência, custo médio e desfechos. Detecte padrões anômalos de cobrança.',
+      tag: 'SIHSUS'
+    },
+    {
+      iconPath: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
+      title: 'Detecção de Desvios e Lavagem',
+      description: 'Cruzamento automático de CNPJ, COMPRASNET, FNS e RAIS para identificar empresas fantasma, superfaturamento e fluxos de lavagem de dinheiro.',
+      tag: 'CGU / TCU'
     }
   ];
 
   sources: DataSource[] = [
-    { abbr: 'CNES', codigo: 'cnes',   full: 'Cadastro Nacional de Estabelecimentos de Saúde', description: 'Hospitais, clínicas, laboratórios e profissionais',     badge: '',   color: '#5b6bff' },
-    { abbr: 'SINAN', codigo: 'sinan',  full: 'Sistema de Informação de Agravos de Notificação', description: 'Notificações de doenças e agravos compulsórios',         badge: '',  color: '#facc15' },
-    { abbr: 'SIM', codigo: 'sim',    full: 'Sistema de Informações sobre Mortalidade',         description: 'Declarações de óbito desde 1979',                        badge: '',       color: '#f87171' },
-    { abbr: 'SINASC', codigo: 'sinasc', full: 'Sistema de Informações sobre Nascidos Vivos',      description: 'Declarações de nascido vivo e indicadores maternos',     badge: '',      color: '#5b6bff' },
-    { abbr: 'SIH', codigo: 'sih', full: 'Sistema de Informações Hospitalares do SUS',       description: 'Autorizações de internação hospitalar (AIH)',             badge: '',    color: '#a78bfa' },
-    { abbr: 'SIOPS', codigo: 'siops', full: 'Sistema de Informações sobre Orçamentos Públicos em Saúde', description: 'Gastos públicos em saúde de estados e municípios', badge: '', color: '#38bdf8' },
-    { abbr: 'ANVISA', codigo: 'anvisa', full: 'Agência Nacional de Vigilância Sanitária',         description: 'Registros sanitários, irregularidades e apreensões',     badge: '',  color: '#fb923c' },
-    { abbr: 'BNAFAR', codigo: 'bnafar', full: 'Base Nacional de Dados da Assistência Farmacêutica',                description: 'Posição de estoque de medicamentos por estabelecimento',    badge: '',  color: '#22d3ee' },
+    { abbr: 'CNES',   full: 'Cadastro Nacional de Estabelecimentos de Saúde', description: 'Hospitais, clínicas, laboratórios e profissionais',     badge: '338k estab.',   color: '#4ade80' },
+    { abbr: 'SINAN',  full: 'Sistema de Informação de Agravos de Notificação', description: 'Notificações de doenças e agravos compulsórios',         badge: '200M+ notif.',  color: '#facc15' },
+    { abbr: 'SIM',    full: 'Sistema de Informações sobre Mortalidade',         description: 'Declarações de óbito desde 1979',                        badge: '90M+ DO',       color: '#f87171' },
+    { abbr: 'SINASC', full: 'Sistema de Informações sobre Nascidos Vivos',      description: 'Declarações de nascido vivo e indicadores maternos',     badge: '100M+ DN',      color: '#60a5fa' },
+    { abbr: 'SIHSUS', full: 'Sistema de Informações Hospitalares do SUS',       description: 'Autorizações de internação hospitalar (AIH)',             badge: '1.2bi+ AIH',    color: '#a78bfa' },
+    { abbr: 'FNS',    full: 'Fundo Nacional de Saúde',                          description: 'Transferências fundo a fundo entre entes federativos',   badge: 'R$ 180bi/ano',  color: '#34d399' },
+    { abbr: 'ANVISA', full: 'Agência Nacional de Vigilância Sanitária',         description: 'Registros sanitários, irregularidades e apreensões',     badge: '25k produtos',  color: '#fb923c' },
+    { abbr: 'BNAFAR', full: 'Banco Nacional de Preços em Saúde',                description: 'Farmácia Popular e compras públicas de medicamentos',    badge: '72M entregas',  color: '#22d3ee' },
   ];
 
   constructor() {
     afterNextRender(() => {
       this.initAnimation();
     });
-  }
-
-  ngOnInit(): void {
-    forkJoin({
-      catalogo: this.fonteService.resumo(),
-      territorio: this.fonteService.resumoTerritorial(),
-      fontes: this.fonteService.listar(),
-    }).subscribe(({ catalogo, territorio, fontes }) => {
-      if (catalogo) {
-        this.stats.set([
-          { value: catalogo.totalFontes.toLocaleString('pt-BR'), label: 'Fontes catalogadas', source: 'Central de Fontes' },
-          { value: catalogo.fontesAtivas.toLocaleString('pt-BR'), label: 'Fontes integradas', source: 'com ingestão real' },
-          { value: territorio ? territorio.municipios.toLocaleString('pt-BR') : '—', label: 'Municípios na base', source: 'IBGE' },
-          { value: catalogo.registrosTotais.toLocaleString('pt-BR'), label: 'Registros importados', source: 'todas as fontes' },
-        ]);
-      }
-      this.statusFontes.set(Object.fromEntries(fontes.map(f => [f.codigo, f.statusRotulo])));
-    });
-  }
-
-  /** Situação da base no catálogo, ou traço enquanto o backend não responde. */
-  statusDe(codigo: string): string {
-    return this.statusFontes()[codigo] ?? '—';
   }
 
   private initAnimation(): void {
@@ -156,10 +119,10 @@ export class LandingComponent implements OnInit {
 
     type NodeType = 'hospital' | 'ubs' | 'doctor' | 'lab' | 'pill' | 'chart';
     const typeColors: Record<NodeType, string> = {
-      hospital: '#5b6bff',
-      ubs:      '#38bdf8',
+      hospital: '#4ade80',
+      ubs:      '#34d399',
       doctor:   '#22d3ee',
-      lab:      '#5b6bff',
+      lab:      '#60a5fa',
       pill:     '#a78bfa',
       chart:    '#facc15',
     };
@@ -191,7 +154,7 @@ export class LandingComponent implements OnInit {
           const dist = Math.hypot(a.x - b.x, a.y - b.y);
           if (dist < 140) {
             const alpha = (1 - dist / 140) * 0.18;
-            ctx.strokeStyle = `rgba(91, 107, 255, ${alpha})`;
+            ctx.strokeStyle = `rgba(74, 222, 128, ${alpha})`;
             ctx.lineWidth = 0.7;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
@@ -203,7 +166,7 @@ export class LandingComponent implements OnInit {
 
       for (const n of nodes) {
         if (n.type === 'hospital') {
-          ctx.fillStyle = `rgba(91, 107, 255, ${n.opacity})`;
+          ctx.fillStyle = `rgba(74, 222, 128, ${n.opacity})`;
           ctx.beginPath();
           // Draw cross shape for hospitals
           const s = n.r;
@@ -213,11 +176,11 @@ export class LandingComponent implements OnInit {
           const colors: Record<string, string> = {
             ubs:   `rgba(52, 211, 153, ${n.opacity})`,
             doctor:`rgba(34, 211, 238, ${n.opacity})`,
-            lab:   `rgba(91, 107, 255, ${n.opacity})`,
+            lab:   `rgba(96, 165, 250, ${n.opacity})`,
             pill:  `rgba(167, 139, 250, ${n.opacity})`,
             chart: `rgba(250, 204, 21, ${n.opacity})`,
           };
-          ctx.fillStyle = colors[n.type] ?? `rgba(91, 107, 255, ${n.opacity})`;
+          ctx.fillStyle = colors[n.type] ?? `rgba(74, 222, 128, ${n.opacity})`;
           ctx.beginPath();
           ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
           ctx.fill();

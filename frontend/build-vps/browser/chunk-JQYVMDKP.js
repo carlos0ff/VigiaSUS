@@ -1,1 +1,0 @@
-function r(){if(typeof document>"u")return"/";let t=new URL(document.baseURI).pathname;return t.endsWith("/")?t:t+"/"}function i(t,n=r()){return n==="/"||!(t==="/api"||t.startsWith("/api/")||t.startsWith("/api?"))?t:n+t.slice(1)}var o=(t,n)=>{let e=i(t.url);return n(e===t.url?t:t.clone({url:e}))};export{i as a,o as b};

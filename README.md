@@ -6,17 +6,17 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/static/v1?label=Linguagem&message=Java&style=flat&color=ED8B00&labelColor=1f2328&logo=openjdk" alt="Linguagem: Java">
-  <a href="https://angular.io/"><img src="https://img.shields.io/static/v1?label=Angular&message=21&style=flat&color=DD0031&labelColor=1f2328&logo=angular" alt="Angular 21"></a>
-  <a href="https://spring.io/"><img src="https://img.shields.io/static/v1?label=Spring%20Boot&message=3&style=flat&color=6DB33F&labelColor=1f2328&logo=springboot" alt="Spring Boot 3"></a>
-  <a href="https://neo4j.com/"><img src="https://img.shields.io/static/v1?label=Neo4j&message=5&style=flat&color=018BFF&labelColor=1f2328&logo=neo4j" alt="Neo4j 5"></a>
+  <img src="https://img.shields.io/static/v1?label=Linguagem&message=Java&style=for-the-badge&color=ED8B00&labelColor=1f2328&logo=openjdk" alt="Linguagem: Java">
+  <a href="https://angular.io/"><img src="https://img.shields.io/static/v1?label=Angular&message=21&style=for-the-badge&color=DD0031&labelColor=1f2328&logo=angular" alt="Angular 21"></a>
+  <a href="https://spring.io/"><img src="https://img.shields.io/static/v1?label=Spring%20Boot&message=3&style=for-the-badge&color=6DB33F&labelColor=1f2328&logo=springboot" alt="Spring Boot 3"></a>
+  <a href="https://neo4j.com/"><img src="https://img.shields.io/static/v1?label=Neo4j&message=5&style=for-the-badge&color=018BFF&labelColor=1f2328&logo=neo4j" alt="Neo4j 5"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/carlos0ff/VigiaSUS/stargazers"><img src="https://img.shields.io/github/stars/carlos0ff/VigiaSUS?style=flat&color=e3b341&labelColor=1f2328&label=stars&logo=github" alt="Stars"></a>
-  <a href="https://github.com/carlos0ff/VigiaSUS/network/members"><img src="https://img.shields.io/github/forks/carlos0ff/VigiaSUS?style=flat&color=2f81f7&labelColor=1f2328&label=forks&logo=git" alt="Forks"></a>
-  <a href="https://github.com/carlos0ff/VigiaSUS/issues"><img src="https://img.shields.io/github/issues/carlos0ff/VigiaSUS?style=flat&color=3fb950&labelColor=1f2328&label=issues&logo=github" alt="Issues"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/static/v1?label=licen%C3%A7a&message=AGPL-3.0&style=flat&color=f0883e&labelColor=1f2328&logo=opensourceinitiative" alt="Licença: AGPL-3.0"></a>
+  <a href="https://github.com/carlos0ff/VigiaSUS/stargazers"><img src="https://img.shields.io/github/stars/carlos0ff/VigiaSUS?style=for-the-badge&color=e3b341&labelColor=1f2328&label=STARS&logo=github" alt="Stars"></a>
+  <a href="https://github.com/carlos0ff/VigiaSUS/network/members"><img src="https://img.shields.io/github/forks/carlos0ff/VigiaSUS?style=for-the-badge&color=2f81f7&labelColor=1f2328&label=FORKS&logo=git" alt="Forks"></a>
+  <a href="https://github.com/carlos0ff/VigiaSUS/issues"><img src="https://img.shields.io/github/issues/carlos0ff/VigiaSUS?style=for-the-badge&color=3fb950&labelColor=1f2328&label=ISSUES&logo=github" alt="Issues"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/static/v1?label=LICENSE&message=AGPL-3.0&style=for-the-badge&color=f0883e&labelColor=1f2328&logo=opensourceinitiative" alt="Licença: AGPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -50,9 +50,6 @@ O VigiaSUS liga essas bases num **grafo de conhecimento**. Cada hospital, repass
 | 🚨 **Alertas** | Regras que cruzam CNES, estoque de medicamentos, gastos federais e sanções do TCU |
 | 📊 **Dashboard** | KPIs nacionais: orçado × executado × desviado, alertas ativos por severidade |
 | 🌐 **Dados ao vivo** | Consulta direta às APIs abertas do DATASUS, Portal da Transparência, TCU e SIOPS |
-| 📑 **Inteligência contratual** | Contratos públicos com indícios, fornecedores, irregularidades e rede de vínculos |
-| 🗺️ **Mapa de fiscalização** | Municípios e estados com camadas de contratos, CEIS/CNEP e fornecedores |
-| 🤖 **Agentes de IA** | Seis agentes investigativos que analisam um caso e respondem num chat, com relatório em PDF |
 | 📴 **Funciona offline** | Sem backend nem internet, o frontend usa dados de demonstração |
 
 > 🎓 **TCC de Ciência da Computação**, em desenvolvimento.
@@ -68,7 +65,6 @@ Escolha o modo conforme o que você quer ver:
 | [1. Só o frontend](#1-só-o-frontend) | Node.js | Conhecer a interface em 2 minutos |
 | [2. Docker Compose](#2-docker-compose) | Docker | Stack completa com um comando |
 | [3. Manual](#3-manual) | Java, Node.js, Neo4j, PostgreSQL | Desenvolver no backend |
-| [4. Cópia da demo](#4-cópia-da-demo) | Docker e acesso ao VPS | Rodar com os mesmos dados e o serviço intelligence da demo pública |
 
 ### 1. Só o frontend
 
@@ -159,44 +155,6 @@ O [`proxy.conf.json`](frontend/proxy.conf.json) encaminha `/api` para o backend 
 
 Build de produção: `npm run build` (saída em `frontend/dist/frontend/browser/`).
 
-### 4. Cópia da demo
-
-O [`docker-compose.estado-vps.yml`](docker-compose.estado-vps.yml) sobe localmente uma cópia fiel da demo pública, com os mesmos dados e o serviço **intelligence** (agentes de IA).
-
-```bash
-# crie um .env com PG_PASSWORD, NEO4J_PASSWORD e INTELLIGENCE_KEY
-# (use o .env real do VPS: a chave decifra os dados do intelligence)
-VPS=root@<ip-do-vps> ./scripts/baixar-estado-vps.sh   # snapshot para dados-vps/ (~950 MB, sem parar a demo)
-./scripts/restaurar-estado-vps.sh                     # recria os volumes e sobe tudo
-```
-
-Depois da primeira vez, basta `docker compose -f docker-compose.estado-vps.yml up -d`.
-
-| Serviço | Endereço | Origem |
-|---------|----------|--------|
-| Frontend | http://localhost:4200 | código de [`frontend/`](frontend/) |
-| Backend | http://localhost:8080 | `dados-vps/app.jar` (jar exato do VPS) |
-| Intelligence | http://localhost:8091 | código de [`intelligence/`](intelligence/) |
-| Neo4j / PostgreSQL | localhost:7474 · 5432 | volumes restaurados do snapshot |
-
-Variáveis opcionais do `.env`:
-
-| Variável | Uso |
-|----------|-----|
-| `INTELLIGENCE_AI_URL` / `INTELLIGENCE_AI_MODEL` | Modelo dos agentes de IA via Ollama (ex.: `http://host.docker.internal:11434` e `qwen2.5:14b`) |
-| `TRANSPARENCIA_API_KEY` | Chave do Portal da Transparência |
-| `DATAJUD_API_KEY` | Chave da API pública do DataJud (CNJ) |
-| `BACKEND_JAR` | Roda o backend compilado do código no lugar do jar do VPS |
-
-Para usar o backend compilado do código:
-
-```bash
-(cd backend && ./mvnw -DskipTests package)
-BACKEND_JAR=backend/target/vigisus-0.0.1-SNAPSHOT.jar docker compose -f docker-compose.estado-vps.yml up -d backend
-```
-
-> O `backend/src` foi reconstruído a partir do `app.jar` do VPS: as classes que não mudaram mantêm o código original com Javadoc; as demais foram descompiladas e corrigidas para compilar. `dados-vps/` e `.env` estão no `.gitignore` e nunca vão para o repositório.
-
 ---
 
 ## 🧱 Arquitetura
@@ -218,21 +176,12 @@ flowchart TB
         SV --> API["API REST"]
     end
 
-    subgraph intel["Intelligence · Python"]
-        AG["Agentes de IA<br/>dossiê · relatórios PDF"]
-    end
-
-    LLM["Ollama<br/>(modelo local)"]
-
     subgraph frontend["Frontend · Angular 21"]
-        UI["Painel · Mapa · Contratos · Grafo · Chat<br/>Cytoscape.js · MapLibre · Tailwind CSS"]
+        UI["Dashboard · Busca · Análise<br/>Cytoscape.js · Tailwind CSS"]
     end
 
     fontes --> CL
-    fontes --> AG
     API -->|JSON| UI
-    AG -->|JSON| UI
-    AG --> LLM
     DS -.->|fallback direto| UI
 ```
 
@@ -245,35 +194,18 @@ VigiaSUS/
 │       ├── domain/     # entidades JPA
 │       ├── neo4j/      # nós e repositórios do grafo
 │       └── service/    # regras de negócio e detector de alertas
-├── frontend/           # Angular: painel, mapa, contratos, grafo, chat com os agentes
-├── intelligence/       # Python: coletores, dossiê, agentes de IA e relatórios em PDF
-├── scripts/            # baixar e restaurar o snapshot da demo
-├── docs/               # notas técnicas (chat dos agentes, auditoria)
-├── docker-compose.yml           # Neo4j + PostgreSQL + backend + frontend
-└── docker-compose.estado-vps.yml # cópia da demo, com o intelligence
+├── frontend/           # Angular: dashboard, busca, análise em grafo
+└── docker-compose.yml  # Neo4j + PostgreSQL + backend + frontend
 ```
 
 ---
 
 ## 🔌 API
 
-Principais grupos de rotas do backend (`/api`):
-
-| Prefixo | Para quê |
-|---------|----------|
-| `/api/dashboard` | Totais de estabelecimentos e de alertas por severidade |
-| `/api/estabelecimentos/{codigoCnes}` | Dados do CNES, estoque, gastos federais, situação no TCU e alertas |
-| `/api/busca` | Busca de municípios, fontes, indicadores e CNES |
-| `/api/localidades` | UFs e municípios |
-| `/api/mapa` | Malhas e camadas do mapa de fiscalização |
-| `/api/orcamento` | Orçamento e demonstrativos por ente e exercício |
-| `/api/indicadores` | Catálogo e séries de indicadores |
-| `/api/fontes` | Fontes de dados, registros e sincronizações |
-| `/api/monitoramento` | Alertas, regras e cobertura do monitoramento |
-| `/api/relatorios` | Prévia e exportação de relatórios |
-| `/api/agente` | Ciclos do agente de monitoramento |
-
-O serviço intelligence responde em `/api/intelligence/` (pelo nginx do frontend) e pede login.
+| Método | Rota | Retorna |
+|--------|------|---------|
+| `GET` | `/api/dashboard/stats` | Totais de estabelecimentos e de alertas por severidade |
+| `GET` | `/api/estabelecimentos/{codigoCnes}` | Dados do CNES, estoque, gastos federais, situação no TCU e alertas |
 
 ```bash
 curl http://localhost:8080/api/estabelecimentos/2078015
@@ -422,9 +354,6 @@ O projeto mapeia cerca de 40 bases públicas. As marcadas com ✅ já são consu
 - [x] Consulta ao Portal da Transparência, TCU e SIOPS no backend
 - [x] Detector de alertas com 7 regras e três níveis de severidade
 - [x] Modo offline com dados de demonstração
-- [x] Inteligência contratual com indícios, fornecedores e rede de vínculos
-- [x] Mapa de fiscalização com camadas de contratos, CEIS/CNEP e fornecedores
-- [x] Equipe de seis agentes de IA, chat e relatório investigativo em PDF
 - [ ] ETL automatizado das ~40 bases
 - [ ] Detecção de comunidades com Neo4j GDS
 - [ ] Cruzamento CNPJ × RAIS × COMPRASNET
