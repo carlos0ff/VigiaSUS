@@ -19,8 +19,6 @@
   <a href="./LICENSE"><img src="https://img.shields.io/static/v1?label=LICENSE&message=AGPL-3.0&style=for-the-badge&color=f0883e&labelColor=1f2328&logo=opensourceinitiative" alt="Licença: AGPL-3.0"></a>
 </p>
 
-<h1 align="center">VigiaSUS</h1>
-
 <p align="center">
   <b>Vigilância de irregularidades no SUS com grafos de conhecimento.</b><br>
   Cruza bases públicas de saúde e de transparência para revelar desvios, superfaturamento e empresas de fachada.
