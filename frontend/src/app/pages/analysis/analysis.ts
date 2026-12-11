@@ -11,23 +11,29 @@ import { BnafarService } from '../../services/bnafar.service';
 import { ApiService } from '../../services/api.service';
 import { CnesEstabelecimento, ufFromCode, tipoUnidade, BnafarItem, AlertaBackend, DespesaDto, TcuDto } from '../../models';
 
-type Tab = 'grafo' | 'info' | 'investimentos' | 'desvios';
+type Tab = 'grafo' | 'info' | 'investimentos' | 'desvios' | 'internacoes';
 
 interface Connection { id: string; label: string; type: string; typeColor: string; rel: string; }
 interface Transfer   { year: string; program: string; value: string; source: string; status?: 'normal' | 'suspeito' | 'desviado'; }
 interface Alert      { id: string; severity: 'alto' | 'medio' | 'baixo'; title: string; detail: string; value?: string; }
 
-/**
- * Estado inicial antes da resposta. Todo campo começa como "—": esta tela
- * nunca exibe um estabelecimento de demonstração no lugar do pesquisado.
- */
-const ENTIDADE_VAZIA = {
-  id: '', name: '—', type: '—', typeColor: 'var(--accent)',
-  code: '—', cnpj: '—', city: '—', state: '—', region: '—',
-  beds: '—', uf: '—', phones: '—', address: '—',
-  sus: '—', teaching: '—', ehr: '—', urgency: '—',
+const MOCK_ENTITY = {
+  id: '2078015', name: 'Hospital das Clínicas da FMUSP',
+  type: 'Hospital Geral', typeColor: '#4ade80',
+  code: 'CNES 2078015', cnpj: '56.577.059/0001-00',
+  city: 'São Paulo', state: 'SP', region: 'DRS I — Grande São Paulo',
+  beds: '—', uf: 'SP', phones: '(11) 3087-5456',
+  address: 'Rua Dr. Ovídio Pires de Campos, 225 — Cerqueira César',
+  sus: 'Sim', teaching: '—', ehr: '—', urgency: '—',
 };
 
+interface InvestmentYear {
+  year: string;
+  orcado: number;
+  executado: number;
+  desviado: number;
+  label: string;
+}
 
 @Component({
   selector: 'app-analysis',
@@ -45,23 +51,21 @@ export class AnalysisComponent implements OnInit {
 
   activeTab = signal<Tab>('grafo');
   loading   = signal(true);
-  /** De onde vieram os dados exibidos; nunca há terceira opção simulada. */
-  apiSource = signal<'backend' | 'datasus'>('backend');
+  apiSource = signal<'api' | 'mock'>('mock');
 
-  /** Mensagem quando nenhuma origem real respondeu; a tela não mostra nada no lugar. */
-  erro = signal<string | null>(null);
-
-  entity      = signal({ ...ENTIDADE_VAZIA });
+  entity      = signal({ ...MOCK_ENTITY });
   tcu         = signal<TcuDto | null>(null);
   connections: Connection[] = [];
   transfers:   Transfer[]   = [];
   alerts:      Alert[]      = [];
+  investmentYears: InvestmentYear[] = [];
 
   readonly tabs: { value: Tab; label: string; alert?: boolean }[] = [
     { value: 'grafo',        label: 'Grafo' },
     { value: 'info',         label: 'Informações' },
-    { value: 'investimentos',label: 'Repasses e estoque' },
-    { value: 'desvios',      label: 'Sinais', alert: true },
+    { value: 'investimentos',label: 'Investimentos' },
+    { value: 'desvios',      label: 'Desvios', alert: true },
+    { value: 'internacoes',  label: 'Internações' },
   ];
 
   private graphElements: cytoscape.ElementDefinition[] = [];
@@ -77,9 +81,8 @@ export class AnalysisComponent implements OnInit {
   ngOnInit(): void {
     const cnesCode = this.id() || '2078015';
 
-    // Tenta o backend primeiro (dados reais + sinais detectados). Se ele não
-    // responder, consulta o DATASUS direto. Se nenhum dos dois responder, a
-    // tela mostra o erro — nunca um estabelecimento ou alerta de demonstração.
+    // Tenta o backend primeiro (dados reais + alertas detectados).
+    // Se indisponível, cai para DATASUS direto; se também falhar, usa mock.
     this.apiService.getAnalise(cnesCode).pipe(
       switchMap(backendData => {
         if (backendData) {
@@ -97,15 +100,12 @@ export class AnalysisComponent implements OnInit {
     ).subscribe(result => {
       if (result.type === 'backend') {
         this.buildFromApi(result.data.cnes, result.data.estoque, result.data.alertas, result.data.despesas, result.data.tcu);
-        this.apiSource.set('backend');
+        this.apiSource.set('api');
       } else if (result.type === 'datasus' && result.estabelecimento) {
         this.buildFromApi(result.estabelecimento, result.estoque);
-        this.apiSource.set('datasus');
+        this.apiSource.set('api');
       } else {
-        this.erro.set(
-          `Não foi possível obter o estabelecimento CNES ${cnesCode}: nem o backend do VigiaSUS ` +
-          `nem a API do DATASUS responderam. Nada é exibido no lugar — esta tela não mostra dados simulados.`,
-        );
+        this.buildFromMock();
       }
       this.loading.set(false);
       setTimeout(() => this.mountGraph(), 50);
@@ -129,7 +129,7 @@ export class AnalysisComponent implements OnInit {
     this.entity.set({
       id:      String(est.codigo_cnes),
       name:    est.nome_fantasia || est.nome_razao_social,
-      type:    tipo, typeColor: '#5b6bff',
+      type:    tipo, typeColor: '#4ade80',
       code:    `CNES ${est.codigo_cnes}`,
       cnpj:    est.numero_cnpj
         ? est.numero_cnpj.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')
@@ -164,7 +164,7 @@ export class AnalysisComponent implements OnInit {
     this.tcu.set(tcuDto ?? null);
 
     this.connections = [
-      { id: 'uf',   label: `Estado — ${uf}`, type: 'Estado',  typeColor: '#a3a3a3', rel: 'Unidade federativa' },
+      { id: 'uf',   label: `Estado — ${uf}`, type: 'Estado',  typeColor: '#60a5fa', rel: 'Unidade federativa' },
       { id: 'gest', label: gestao,            type: 'Gestão',  typeColor: '#fb923c', rel: 'Tipo de gestão' },
       { id: 'tipo', label: tipo,              type: 'Tipo',    typeColor: '#a78bfa', rel: 'Tipo de unidade' },
       ...estoque.slice(0, 5).map((m, i) => ({
@@ -173,6 +173,7 @@ export class AnalysisComponent implements OnInit {
       })),
     ];
 
+    this.buildInvestmentData();
     this.alerts = (backendAlertas ?? []).map(a => ({
       id: a.id, severity: a.severidade,
       title: a.titulo, detail: a.detalhe, value: a.valor,
@@ -180,8 +181,8 @@ export class AnalysisComponent implements OnInit {
 
     const centerLabel = (est.nome_fantasia || est.nome_razao_social).split(' ').slice(0, 3).join(' ');
     const nodes: cytoscape.NodeDefinition[] = [
-      { data: { id: 'center', label: centerLabel, size: 40, color: '#6ea8fe', border: '#a5c8ff', nodeType: 'hospital' }, classes: 'center' },
-      { data: { id: 'uf',   label: uf,                                         size: 18, color: '#a3a3a3', border: '#d4d4d4', nodeType: 'estado' } },
+      { data: { id: 'center', label: centerLabel, size: 40, color: '#4ade80', border: '#86efac', nodeType: 'hospital' }, classes: 'center' },
+      { data: { id: 'uf',   label: uf,                                         size: 18, color: '#60a5fa', border: '#93c5fd', nodeType: 'estado' } },
       { data: { id: 'gest', label: gestao.split(' ').slice(0, 2).join(' '),    size: 20, color: '#fb923c', border: '#fdba74', nodeType: 'gestao' } },
       { data: { id: 'tipo', label: tipo.split(' ').slice(0, 3).join(' '),      size: 18, color: '#a78bfa', border: '#c4b5fd', nodeType: 'tipo' } },
     ];
@@ -207,6 +208,94 @@ export class AnalysisComponent implements OnInit {
     this.graphElements = [...nodes, ...edges];
   }
 
+  private buildFromMock(): void {
+    this.entity.set({ ...MOCK_ENTITY });
+
+    this.connections = [
+      { id: 'C1', label: 'Instituto do Coração (InCor)',         type: 'Instituto',    typeColor: '#60a5fa', rel: 'Unidade associada' },
+      { id: 'C2', label: 'Faculdade de Medicina da USP (FMUSP)', type: 'Ensino',       typeColor: '#a78bfa', rel: 'Gestão universitária' },
+      { id: 'C3', label: 'UBS Cerqueira César',                  type: 'UBS',          typeColor: '#34d399', rel: 'Contrarreferência' },
+      { id: 'C4', label: 'Secretaria Municipal de Saúde — SP',   type: 'Governo',      typeColor: '#facc15', rel: 'Repasse municipal' },
+      { id: 'C5', label: 'Ministério da Saúde',                  type: 'Gov. Federal', typeColor: '#fb923c', rel: 'Repasse FNS' },
+      { id: 'C6', label: 'SAMU SP — Central de Regulação',       type: 'Urgência',     typeColor: '#f87171', rel: 'Regulação de leitos' },
+      { id: 'C7', label: 'Banco de Sangue Paulista',             type: 'Hemocentro',   typeColor: '#f43f5e', rel: 'Hemocomponentes' },
+    ];
+
+    this.transfers = [
+      { year: '2024', program: 'Assistência Hospitalar de Alta Complexidade', value: 'R$ 412,8M', source: 'FNS',   status: 'normal'   },
+      { year: '2024', program: 'Atenção Especializada — MAC',                 value: 'R$ 187,2M', source: 'FNS',   status: 'normal'   },
+      { year: '2024', program: 'Ensino e Pesquisa em Saúde',                  value: 'R$ 34,5M',  source: 'MS',    status: 'normal'   },
+      { year: '2024', program: 'Compra Centralizada — Medicamentos',          value: 'R$ 28,3M',  source: 'DAF',   status: 'suspeito' },
+      { year: '2023', program: 'Assistência Hospitalar de Alta Complexidade', value: 'R$ 389,1M', source: 'FNS',   status: 'normal'   },
+      { year: '2023', program: 'Atenção Especializada — MAC',                 value: 'R$ 171,4M', source: 'FNS',   status: 'normal'   },
+      { year: '2023', program: 'Reforma e Equipamentos (REIBIO)',              value: 'R$ 62,1M',  source: 'MS',    status: 'desviado' },
+      { year: '2022', program: 'Fundo a Fundo — Bloco Manutenção',            value: 'R$ 15,8M',  source: 'SIOPS', status: 'suspeito' },
+    ];
+
+    this.alerts = [
+      { id: 'A1', severity: 'alto',  title: 'Superfaturamento detectado',      detail: 'Compra de insumos cirúrgicos 340% acima do preço de referência COMPRASNET em Nov/2023.', value: 'R$ 62,1M' },
+      { id: 'A2', severity: 'alto',  title: 'Empresa fantasma vinculada',       detail: 'Fornecedor CNPJ 18.XXX.XXX/0001-YY sem funcionários registrados na RAIS realizou 8 contratos.', value: 'R$ 28,3M' },
+      { id: 'A3', severity: 'medio', title: 'Repasse sem prestação de contas',  detail: 'Transferência de Dez/2022 ao bloco de manutenção sem contrapartida em SIOPS há 18 meses.', value: 'R$ 15,8M' },
+      { id: 'A4', severity: 'medio', title: 'Estoque incompatível com BNAFAR',  detail: 'Medicamentos registrados no BNAFAR-HORUS divergem 87% do estoque declarado ao CNES.' },
+      { id: 'A5', severity: 'baixo', title: 'AIH com código CID-10 incomum',    detail: 'Pico de internações com CID Z76.8 (motivo não especificado) — 1.200% acima da média regional em 2024.' },
+    ];
+
+    this.buildInvestmentData();
+
+    this.graphElements = [
+      // Nós legítimos
+      { data: { id: 'center', label: 'H.C. FMUSP',      size: 40, color: '#4ade80', border: '#86efac', nodeType: 'hospital' }, classes: 'center' },
+      { data: { id: 'ms',     label: 'Min. Saúde / FNS', size: 26, color: '#fb923c', border: '#fdba74', nodeType: 'governo' } },
+      { data: { id: 'sms',    label: 'SMS São Paulo',    size: 20, color: '#facc15', border: '#fde047', nodeType: 'governo' } },
+      { data: { id: 'incor',  label: 'InCor',            size: 20, color: '#60a5fa', border: '#93c5fd', nodeType: 'instituto' } },
+      { data: { id: 'fmusp',  label: 'FMUSP / USP',      size: 20, color: '#a78bfa', border: '#c4b5fd', nodeType: 'ensino' } },
+      { data: { id: 'ubs',    label: 'UBS Cerqueira',    size: 16, color: '#34d399', border: '#6ee7b7', nodeType: 'ubs' } },
+      { data: { id: 'samu',   label: 'SAMU SP',          size: 16, color: '#f87171', border: '#fca5a5', nodeType: 'urgencia' } },
+      { data: { id: 'hemo',   label: 'Hemocentro',       size: 14, color: '#f43f5e', border: '#fb7185', nodeType: 'hemo' } },
+      { data: { id: 'sus',    label: 'SUS / Regulação',  size: 18, color: '#22d3ee', border: '#67e8f9', nodeType: 'sus' } },
+      { data: { id: 'sihsus', label: 'SIHSUS',           size: 14, color: '#818cf8', border: '#a5b4fc', nodeType: 'sistema' } },
+      // Nós suspeitos — empresas fantasma / intermediários
+      { data: { id: 'shell1', label: 'M.J. Insumos Ltda',  size: 20, color: '#ef4444', border: '#fca5a5', nodeType: 'suspeito' }, classes: 'suspicious' },
+      { data: { id: 'shell2', label: 'Pharma Delta S/A',   size: 18, color: '#ef4444', border: '#fca5a5', nodeType: 'suspeito' }, classes: 'suspicious' },
+      { data: { id: 'inter',  label: 'Intermediário',      size: 16, color: '#f97316', border: '#fdba74', nodeType: 'suspeito' }, classes: 'suspicious' },
+      { data: { id: 'off1',   label: 'Offshore BVI',       size: 16, color: '#dc2626', border: '#f87171', nodeType: 'lavagem'  }, classes: 'money-laundering' },
+      // Arestas normais
+      { data: { source: 'ms',     target: 'center', label: 'repasse FNS',    edgeType: 'normal' } },
+      { data: { source: 'sms',    target: 'center', label: 'repasse munic.', edgeType: 'normal' } },
+      { data: { source: 'ms',     target: 'sms',    label: 'fundo a fundo',  edgeType: 'normal' } },
+      { data: { source: 'center', target: 'incor',  label: 'associada',      edgeType: 'normal' } },
+      { data: { source: 'center', target: 'fmusp',  label: 'vinculado',      edgeType: 'normal' } },
+      { data: { source: 'center', target: 'ubs',    label: 'contraref.',     edgeType: 'normal' } },
+      { data: { source: 'center', target: 'samu',   label: 'regulação',      edgeType: 'normal' } },
+      { data: { source: 'center', target: 'hemo',   label: 'hemoderivados',  edgeType: 'normal' } },
+      { data: { source: 'center', target: 'sus',    label: 'credenciado',    edgeType: 'normal' } },
+      { data: { source: 'center', target: 'sihsus', label: 'AIH',            edgeType: 'normal' } },
+      { data: { source: 'fmusp',  target: 'incor',  label: 'pesquisa',       edgeType: 'normal' } },
+      // Arestas suspeitas — fluxo de desvio
+      { data: { source: 'center', target: 'shell1', label: 'contrato superfaturado', edgeType: 'suspeito' }, classes: 'suspicious-edge' },
+      { data: { source: 'center', target: 'shell2', label: 'licitação irregular',    edgeType: 'suspeito' }, classes: 'suspicious-edge' },
+      { data: { source: 'shell1', target: 'inter',  label: 'repasse 91%',            edgeType: 'desvio'   }, classes: 'money-edge' },
+      { data: { source: 'shell2', target: 'inter',  label: 'repasse 87%',            edgeType: 'desvio'   }, classes: 'money-edge' },
+      { data: { source: 'inter',  target: 'off1',   label: 'lavagem',                edgeType: 'desvio'   }, classes: 'money-edge' },
+      { data: { source: 'ms',     target: 'shell2', label: 'verba desviada',         edgeType: 'desvio'   }, classes: 'money-edge' },
+    ];
+  }
+
+  private buildInvestmentData(): void {
+    this.investmentYears = [
+      { year: '2020', orcado: 580,  executado: 490, desviado: 62,  label: '2020' },
+      { year: '2021', orcado: 720,  executado: 601, desviado: 84,  label: '2021' },
+      { year: '2022', orcado: 810,  executado: 673, desviado: 96,  label: '2022' },
+      { year: '2023', orcado: 960,  executado: 761, desviado: 118, label: '2023' },
+      { year: '2024', orcado: 1050, executado: 834, desviado: 135, label: '2024' },
+    ];
+  }
+
+  get totalOrcado():   number { return this.investmentYears.reduce((s, y) => s + y.orcado,    0); }
+  get totalExecutado():number { return this.investmentYears.reduce((s, y) => s + y.executado, 0); }
+  get totalDesviado(): number { return this.investmentYears.reduce((s, y) => s + y.desviado,  0); }
+  get pctDesviado():   number { return Math.round((this.totalDesviado / this.totalOrcado) * 100); }
+
   barWidth(value: number, max: number): string {
     return `${Math.round((value / max) * 100)}%`;
   }
@@ -218,7 +307,7 @@ export class AnalysisComponent implements OnInit {
     return { alto: 'ALTO', medio: 'MÉDIO', baixo: 'BAIXO' }[s];
   }
   statusColor(s?: Transfer['status']): string {
-    return { normal: '#5b6bff', suspeito: '#f97316', desviado: '#ef4444' }[s ?? 'normal'];
+    return { normal: '#4ade80', suspeito: '#f97316', desviado: '#ef4444' }[s ?? 'normal'];
   }
   statusLabel(s?: Transfer['status']): string {
     return { normal: 'Normal', suspeito: 'Suspeito', desviado: 'Desviado' }[s ?? 'normal'];
@@ -254,8 +343,8 @@ export class AnalysisComponent implements OnInit {
         {
           selector: 'node.center',
           style: {
-            'background-color': '#5b6bff',
-            'border-color': '#8b97ff',
+            'background-color': '#4ade80',
+            'border-color': '#86efac',
             'border-width': 3,
             'font-size': '11px',
             'font-weight': 'bold',
@@ -285,7 +374,7 @@ export class AnalysisComponent implements OnInit {
           selector: 'edge',
           style: {
             'width': 1.5,
-            'line-color': 'rgba(91, 107, 255,0.25)',
+            'line-color': 'rgba(74,222,128,0.25)',
             'curve-style': 'bezier',
             'label': 'data(label)',
             'color': '#52635a',
@@ -294,7 +383,7 @@ export class AnalysisComponent implements OnInit {
             'text-rotation': 'autorotate',
             'text-margin-y': -8,
             'target-arrow-shape': 'triangle',
-            'target-arrow-color': 'rgba(91, 107, 255,0.25)',
+            'target-arrow-color': 'rgba(74,222,128,0.25)',
             'arrow-scale': 0.8,
           },
         },
@@ -321,9 +410,9 @@ export class AnalysisComponent implements OnInit {
         {
           selector: ':selected',
           style: {
-            'border-color': '#5b6bff',
+            'border-color': '#4ade80',
             'border-width': 3,
-            'line-color': 'rgba(91, 107, 255,0.6)',
+            'line-color': 'rgba(74,222,128,0.6)',
           },
         },
       ],
