@@ -33,6 +33,7 @@ comprasnet;ComprasNet / Licitações;CGU / ME;TRANSPARENCIA_CGU;API_REST;Diária
 siafi;SIAFI;Tesouro Nacional;TESOURO_NACIONAL;ARQUIVO_PUBLICO;Mensal;false;https://www.tesourotransparente.gov.br;Execução orçamentária e financeira da União
 siconfi;SICONFI;Tesouro Nacional;TESOURO_NACIONAL;API_REST;Bimestral;false;https://apidatalake.tesouro.gov.br/docs/siconfi;Finanças de estados e municípios (receitas, despesas, dívida)
 siop;SIOP;Tesouro Nacional;TESOURO_NACIONAL;ARQUIVO_PUBLICO;Anual;false;https://www.siop.planejamento.gov.br;Orçamento federal, LOA, emendas e execução
+impostometro;Impostômetro;Associação Comercial de São Paulo (ACSP) / IBPT;TESOURO_NACIONAL;NAO_DEFINIDO;Contínua;false;https://impostometro.com.br/;Estimativa em tempo real da arrecadação de tributos federais, estaduais e municipais, com recortes por estado e município. Sem API pública documentada.
 cnes;CNES (Estabelecimentos de Saúde);DATASUS / MS;SAUDE_DATASUS;API_REST;Mensal;false;https://apidadosabertos.saude.gov.br;Cadastro de hospitais, UBS e profissionais de saúde
 bnafar;BNAFAR / HORUS (Estoque);DATASUS / MS;SAUDE_DATASUS;API_REST;Mensal;false;https://apidadosabertos.saude.gov.br;Posição de estoque de medicamentos por estabelecimento
 sih;SIH (Internações Hospitalares);DATASUS / MS;SAUDE_DATASUS;ARQUIVO_PUBLICO;Mensal;false;https://datasus.saude.gov.br;Registros de internações, procedimentos e AIH
