@@ -467,6 +467,16 @@ Uso em conformidade com a Lei 12.527/2011 (LAI) e Lei 13.709/2018 (LGPD — proc
 
 ---
 
+## 🚀 Contribuidores
+
+Pessoas que ajudam a construir o VigiaSUS:
+
+<a href="https://github.com/carlos0ff/VigiaSUS/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=carlos0ff/VigiaSUS&columns=13" alt="Contribuidores do VigiaSUS" />
+</a>
+
+---
+
 ## Licença
 
 [AGPL-3.0](LICENSE) — código aberto, dado público é bem público.

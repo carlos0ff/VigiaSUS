@@ -186,6 +186,8 @@ def equipe_ia_publica(db,path):
             return Arquivo(f.read(),tipo,cache="no-cache")
     if path=="/analises":
         return ia.publico_listar(db)
+    if path=="/fontes-usadas":
+        return ia.publico_fontes_usadas(db)
     if path=="/estado":
         # Situação real do modelo de IA, para o status dos agentes no chat.
         from chat_ia import estado_modelo
@@ -405,6 +407,8 @@ def application(env,start_response):
     iniciar()
     from analises_ia import iniciar_worker
     iniciar_worker()
+    from coletores_plataforma import iniciar as iniciar_coletores
+    iniciar_coletores()
     headers=[("Content-Type","application/json; charset=utf-8"),("Cache-Control","no-store"),("X-Content-Type-Options","nosniff")]
     status="200 OK"
     db=None

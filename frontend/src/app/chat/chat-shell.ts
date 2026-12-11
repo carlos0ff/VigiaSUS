@@ -21,7 +21,6 @@ import { Icone } from '../shared/icone';
   templateUrl: './chat-shell.html',
   styleUrls: ['./chat-tema.css', './chat-shell.css'],
   host: {
-    '[attr.data-tema]': 'store.tema()',
     '[attr.data-modo]': 'modo()',
     '[class.com-conversa]': '!!store.atual()',
     '[class.com-contexto]': 'contexto()',
@@ -51,10 +50,18 @@ export class ChatShell {
     if (!c) return '';
     const p = this.store.processando(c.id);
     if (p) return `${agente(p.agente)?.codinome} processando…`;
-    if (c.participante === 'central') return 'ATLAS, ARGOS, MIDAS, NEXUS, SENTINEL, ORACLE';
+    if (c.participante === 'central') return 'Síntese, Cifra, Edital, Elo, Rastro, Prova';
     const e = this.store.estadoModelo();
     const situacao = !e ? '' : e.disponivel ? ' · disponível' : ' · serviço de IA indisponível';
     return (this.ag()?.titulo ?? '') + situacao;
+  });
+
+  /** Linha de status do cabeçalho: situação real do modelo de IA. */
+  statusEquipe = computed(() => {
+    const e = this.store.estadoModelo();
+    if (this.store.pendentes().length) return 'Equipe de agentes · processando…';
+    if (!e) return 'Equipe de agentes de IA';
+    return e.disponivel ? 'Equipe de agentes · disponível' : 'Equipe de agentes · serviço de IA indisponível';
   });
 
   constructor() {
@@ -67,7 +74,6 @@ export class ChatShell {
     effect(() => {
       if (this.store.citacao()) this.contexto.set(true);
     });
-    effect(() => this.store.visivel.set(true));
   }
 
   alternarMenu(m: 'agentes' | 'nova' | 'mais', ev: Event) {

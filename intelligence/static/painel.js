@@ -280,6 +280,9 @@ function secao(x, achados) {
         el("h3", { text: "Evidências" }),
         tabela(["Referência", "Origem", "SHA-256", "Coletado em"], d.evidencias.map(e => [e.id.slice(0, 16), link(e.origem),
           (e.sha256 || "—").slice(0, 24) + "…", data(e.coletadoEm)])));
+      if (d.plataforma && d.plataforma.consultada) corpo.push(el("h3", { text: "Fontes da plataforma cruzadas" }),
+        el("p", { class: "sub", text: `${d.plataforma.registrosEncontrados} ocorrência(s) dos ${d.plataforma.cnpjsConsultados} CNPJs da investigação em ${d.plataforma.fontesComOcorrencia} de ${d.plataforma.fontesComDados} fontes com dados (/app/fontes).` }),
+        tabela(["Fonte", "Categoria", "Ocorrências", "Empresas"], d.plataforma.porFonte.map(f => [f.nome, (f.categoria || "—").replace(/_/g, " ").toLowerCase(), f.registros, f.entidades]), [2, 3]));
       if (d.cadastros && d.cadastros.length) corpo.push(el("h3", { text: "Cadastros oficiais cruzados" }),
         tabela(["Cadastro", "Arquivo", "Referência"], d.cadastros.map(c => [c[0], link(c[1]), c[2] || "—"])));
       break;

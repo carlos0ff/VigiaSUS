@@ -576,12 +576,14 @@ def gerar(pedido, rel):
     s = secoes[2]
     pdf.secao(2, s["titulo"])
     entidades = sorted(s["dados"]["entidades"], key=lambda e: (-(e.get("sancoes") or 0), -int(bool(e.get("pep"))),
+                                                               -((e.get("outrasFontes") or {}).get("entes") or 0),
                                                                -numero(e.get("valor"))))
     pdf.subtitulo("Pessoas e empresas", "Ordenadas por sanções, exposição política (PEP) e valor envolvido.")
-    pdf.tabela(["Entidade", "Natureza", "Papéis", "Reg.", "Valor envolvido", "Sanções", "PEP"],
+    pdf.tabela(["Entidade", "Natureza", "Papéis", "Reg.", "Valor envolvido", "Sanções", "Outros entes"],
                [[e.get("documento") or e["pseudonimo"], e["natureza"], ", ".join(f"{k} ({v})" for k, v in e["papeis"].items()),
-                 e["quantidadeRegistros"], reais(e["valor"]), e["sancoes"] or "-", "sim" if e["pep"] else "-"]
-                for e in entidades], larguras=(52, 18, 36, 10, 30, 16, 12), limite=25,
+                 e["quantidadeRegistros"], reais(e["valor"]), e["sancoes"] or "-",
+                 (e.get("outrasFontes") or {}).get("entes") or "-"]
+                for e in entidades], larguras=(50, 17, 34, 10, 29, 15, 19), limite=25,
                alinhar=["LEFT", "LEFT", "LEFT", "RIGHT", "RIGHT", "CENTER", "CENTER"],
                nota_limite=f"Mostrando as 25 mais relevantes de {len(entidades)} entidades.")
     pdf.subtitulo("Órgãos públicos")
@@ -608,6 +610,18 @@ def gerar(pedido, rel):
                [[e["id"][:16], e.get("origem", "-"), (e.get("sha256") or "-")[:24] + "...",
                  datetime.fromtimestamp(e["coletadoEm"], timezone.utc).strftime("%d/%m/%Y") if e.get("coletadoEm") else "-"]
                 for e in d["evidencias"]], larguras=(28, 88, 42, 22), limite=30)
+    plat = d.get("plataforma") or {}
+    if plat.get("consultada"):
+        pdf.subtitulo("Fontes da plataforma cruzadas",
+                      f"Os CNPJs da investigação ({plat.get('cnpjsConsultados', 0)}) foram procurados nos registros de "
+                      f"{plat.get('fontesComDados', 0)} fontes com dados coletados (/app/fontes); "
+                      f"{plat.get('registrosEncontrados', 0)} ocorrência(s) em {plat.get('fontesComOcorrencia', 0)} fonte(s).")
+        pdf.tabela(["Fonte", "Categoria", "Ocorrências", "Empresas"],
+                   [[f["nome"], (f.get("categoria") or "-").replace("_", " ").lower(), f["registros"], f["entidades"]]
+                    for f in plat.get("porFonte", [])], larguras=(100, 40, 20, 20), limite=20,
+                   alinhar=["LEFT", "LEFT", "RIGHT", "RIGHT"])
+    elif plat.get("erro"):
+        pdf.vazio(plat["erro"])
     if d.get("cadastros"):
         pdf.subtitulo("Cadastros oficiais cruzados (sanções e PEP)")
         pdf.tabela(["Cadastro", "Arquivo de origem", "Referência"], [list(c) for c in d["cadastros"]],

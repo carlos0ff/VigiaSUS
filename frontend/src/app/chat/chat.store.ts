@@ -36,7 +36,7 @@ export interface Mensagem {
   em: number;
   estado: 'ok' | 'erro' | 'bloqueado' | 'cancelado';
   respostaA?: { id: string; autor: string; trecho: string };
-  /** Destino das perguntas na Central (agentes mencionados ou ATLAS). */
+  /** Destino das perguntas na Central (agentes mencionados ou Síntese). */
   destinos?: AgenteId[];
   modelo?: string;
   analise?: string;
@@ -125,17 +125,6 @@ export class ChatStore {
   readonly visivel = signal(false);
   readonly miniAberto = signal(false);
   readonly citacao = signal<{ analise: string; referencia: string } | null>(null);
-  /** Tema claro/escuro, com a mesma preferência guardada pela tela de contratos. */
-  readonly tema = signal<'escuro' | 'claro'>(ler<string>(localStorage, 'vigiasus.tema') === 'claro' ? 'claro' : 'escuro');
-
-  alternarTema() {
-    this.tema.set(this.tema() === 'escuro' ? 'claro' : 'escuro');
-    try {
-      localStorage.setItem('vigiasus.tema', JSON.stringify(this.tema()));
-    } catch {
-      /* preferência só nesta visita */
-    }
-  }
 
   readonly atual = computed(() => this.conversas().find((c) => c.id === this.atualId()) ?? null);
   readonly naoLidas = computed(() => this.conversas().reduce((t, c) => t + (c.arquivada ? 0 : c.naoLidas), 0));
@@ -299,7 +288,7 @@ export class ChatStore {
   }
 
   // ---- Envio ----
-  /** Envia a pergunta: na Central, para os agentes mencionados (ou ATLAS); senão, para o agente da conversa. */
+  /** Envia a pergunta: na Central, para os agentes mencionados (ou Síntese); senão, para o agente da conversa. */
   async enviar(idConversa: string, texto: string) {
     texto = texto.trim().slice(0, MAX_TEXTO);
     const c = this.conversas().find((x) => x.id === idConversa);

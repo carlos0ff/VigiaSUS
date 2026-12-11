@@ -30,7 +30,6 @@ import {
   timer,
 } from 'rxjs';
 import {
-  ContratoPublico,
   fichaContrato,
   moeda,
   objetoLegivel,
@@ -137,7 +136,6 @@ const INSTRUMENTOS_PNCP = [
 ];
 const CHAVE_COLUNAS = 'vigiasus.contratos.colunas';
 /** Investigação de contratos trabalhada pela equipe de agentes (a mesma do painel injetado antes pelo nginx). */
-const CHAVE_TEMA = 'vigiasus.tema';
 const SERIES_VALOR: Serie[] = [
   { id: 'valor', nome: 'Valor contratado (global)', cor: 'var(--ci-serie-1)' },
   { id: 'valorInicial', nome: 'Valor inicial', cor: 'var(--ci-serie-2)', tracejada: true },
@@ -215,13 +213,12 @@ export function variacaoMensal(
 @Component({
   selector: 'app-contratos',
   imports: [
-    NgTemplateOutlet, RouterLink, ContratoPublico, EventosPublicos, LinkPesquisaCaso, Icone, Indicador, GraficoBarras, GraficoSerie,
+    NgTemplateOutlet, RouterLink, EventosPublicos, LinkPesquisaCaso, Icone, Indicador, GraficoBarras, GraficoSerie,
     MapaUfs, SeloRisco, DistribuicaoRisco, RedeVinculos,
   ],
   templateUrl: './contratos.html',
-  styleUrls: ['./contratos-tema.css', './contratos.css', './contratos-tabela.css', './contratos-gaveta.css'],
+  styleUrls: ['./contratos-tema.css', './contratos.css', './contratos-tabela.css', './contratos-gaveta.css', './contratos-ficha.css'],
   host: {
-    '[attr.data-tema]': 'tema()',
     '(document:keydown.escape)': 'aoEsc()',
     '(document:click)': 'fecharMenus($event)',
     '(window:resize)': 'menuContrato.set(null)',
@@ -248,12 +245,6 @@ export class ContratosComponent {
     this.localidades().map(m => [String(m.codigoIbge), comparar(m.nome + ' ' + (m.siglaUf || ''))]),
   ));
 
-  // ---- Tema (claro/escuro), guardado no navegador ----
-  tema = signal<'escuro' | 'claro'>(lerArmazenado<string>(CHAVE_TEMA) === 'claro' ? 'claro' : 'escuro');
-  alternarTema() {
-    this.tema.set(this.tema() === 'escuro' ? 'claro' : 'escuro');
-    guardar(CHAVE_TEMA, JSON.stringify(this.tema()));
-  }
 
   /** Autocomplete de município, restrito à UF escolhida. */
   textoMunicipio = signal('');
@@ -655,6 +646,28 @@ export class ContratosComponent {
       valor: i.r.valorSuspeito ? 0 : numeroOuNulo(i.r.valor) ?? 0, critico: nivelCritico(i.risco.nivel),
     })));
 
+  // ---- Ficha (dossiê) ----
+  objetoAberto = signal(false);
+  analisesFicha = signal<AnalisePublica[] | null>(null);
+  /** Só os grupos com registros: seções vazias não aparecem na ficha. */
+  registrosVinculados = computed(() => this.grupos().filter((g) => g.itens.length));
+  /** Vigência: dias restantes (ou encerrada) e o quanto do prazo já passou. */
+  vigencia(i: Item) {
+    const ini = i.r.inicioVigencia && Date.parse(i.r.inicioVigencia.slice(0, 10));
+    const fim = i.r.fimVigencia && Date.parse(i.r.fimVigencia.slice(0, 10));
+    if (!ini || !fim || !Number.isFinite(ini) || !Number.isFinite(fim) || fim < ini) return null;
+    const agora = Date.now();
+    const pct = Math.round(Math.min(100, Math.max(0, (100 * (agora - ini)) / Math.max(1, fim - ini))));
+    const dias = Math.ceil((fim - agora) / 86_400_000);
+    const texto = agora < ini ? 'Ainda não iniciada' : dias < 0 ? 'Encerrada há ' + numero(-dias) + (dias === -1 ? ' dia' : ' dias')
+      : dias === 0 ? 'Termina hoje' : numero(dias) + (dias === 1 ? ' dia restante' : ' dias restantes');
+    return { pct, texto };
+  }
+  /** Abre o chat com a equipe de agentes no contexto da análise (mini chat do app). */
+  conversarSobre(analise: string) {
+    window.dispatchEvent(new CustomEvent('vigiasus:abrir-chat', { detail: { analise } }));
+  }
+
   // ---- Gaveta de investigação ----
   analisesIA = signal<AnalisePublica[] | null>(null);
   selecionar(item: Item, evento?: Event) {
@@ -907,6 +920,16 @@ export class ContratosComponent {
         return;
       }
       this.dados.municipio(codigo).subscribe((m) => this.situacaoMunicipio.set(m));
+    });
+    // Análises publicadas da equipe de IA com este contrato como alvo.
+    effect(() => {
+      const i = this.atual();
+      if (!this.detalhe() || !i) return;
+      untracked(() => {
+        this.analisesFicha.set(null);
+        this.objetoAberto.set(false);
+        this.dados.analisesDoContrato(i.ficha.id).subscribe((lista) => this.analisesFicha.set(lista));
+      });
     });
     this.carregarCobertura();
     const relogio = setInterval(() => {

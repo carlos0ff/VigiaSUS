@@ -1,6 +1,7 @@
 """Equipe de agentes (agentes.py) e fila de análises (analises_ia.py), com o modelo simulado."""
 import io
 import json
+import re
 import os
 import unittest
 from unittest.mock import patch
@@ -36,7 +37,8 @@ class ModeloFalso:
 
     def __call__(self, sistema, usuario, esquema, limite, cfg):
         self.chamadas.append((sistema, usuario))
-        agente = sistema.split("—")[0].strip()
+        # Os agentes têm nome ("Você é Lisbeth, o Agente 1 — ..."): o simulador identifica pelo número.
+        agente = "Você é o Agente " + re.search(r"Agente (\d)", sistema).group(1)
         if agente in self.falhar:
             raise requests.ConnectionError("modelo fora do ar")
         if "Agente 5" in agente:
@@ -270,7 +272,8 @@ class EquipeTest(unittest.TestCase):
             # Equipe logada: nomes restaurados na resposta; o modelo só viu rótulos.
             status, r = self.call("/ia/chat", pergunta)
             self.assertEqual(status, [200], r)
-            self.assertEqual(r["agenteNome"], "Auditor financeiro")
+            self.assertEqual(r["agenteNome"], "Lisbeth · Auditora financeira")
+            self.assertEqual(r["apelido"], "Lisbeth")
             self.assertIn("ACME LTDA", r["texto"])
             self.assertIn("[DOCUMENTO]", r["texto"])                 # documento solto apagado
             self.assertNotIn("123.456.789", r["texto"])
@@ -278,6 +281,7 @@ class EquipeTest(unittest.TestCase):
             for proibido in ("ACME", "JOAO", CNPJ, "11.222.333"):
                 self.assertNotIn(proibido, enviado)
             self.assertIn("Auditor financeiro", vistos[0][0]["content"])  # papel do agente no sistema
+            self.assertIn("Você é Lisbeth", vistos[0][0]["content"])
             self.assertIn("FIN-", vistos[0][0]["content"])                # achados no contexto
 
             # Sem login: só rótulos.
@@ -416,7 +420,7 @@ class EquipeTest(unittest.TestCase):
         pedido = self.call("/ia/analises", dict(investigacao="caso"))[1]
         modelo = ModeloFalso()
         self.processar(modelo)
-        chamados = [s.split("—")[0].strip() for s, _ in modelo.chamadas]
+        chamados = ["Você é o Agente " + re.search(r"Agente (\d)", s).group(1) for s, _ in modelo.chamadas]
         self.assertIn("Você é o Agente 1", chamados)
         self.assertNotIn("Você é o Agente 3", chamados)
         r = self.call("/ia/analises/" + pedido["id"])[1]

@@ -33,7 +33,7 @@ export class ContextoInvestigacao {
   rel = computed<Relatorio | undefined>(() => this.estadoRel()?.dados);
   secao = (n: number) => this.rel()?.secoes.find((s) => s.numero === n);
 
-  /** Achados da área do agente (ATLAS e ORACLE trabalham sobre todos). */
+  /** Achados da área do agente (Síntese e Prova trabalham sobre todos). */
   achados = computed(() => {
     const r = this.rel();
     if (!r) return [];

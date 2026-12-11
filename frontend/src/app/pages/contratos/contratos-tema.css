@@ -1,5 +1,5 @@
 /*
- * Tokens da tela de contratos (tema escuro por padrão, claro por data-tema).
+ * Tokens da tela de contratos (tema escuro, o mesmo da plataforma).
  * Os componentes filhos (indicador, gráficos, selo) leem estas variáveis.
  * Risco: as cores reforçam o texto, nunca o substituem (WCAG 1.4.1).
  */
@@ -58,67 +58,6 @@
   color-scheme: dark;
 }
 
-:host([data-tema='claro']) {
-  --ci-fundo: #f8fafc;
-  --ci-superficie: #ffffff;
-  --ci-superficie-2: #f1f5f9;
-  --ci-superficie-elevada: #ffffff;
-  --ci-borda: #e2e8f0;
-  --ci-borda-forte: #cbd5e1;
-  --ci-texto: #0f172a;
-  --ci-texto-2: #475569;
-  --ci-texto-3: #6b6b6b;
-  --ci-primaria: #0014c8;
-  --ci-primaria-hover: #000f99;
-  --ci-primaria-texto: #0014c8;
-  --ci-primaria-fundo: rgba(0, 20, 200, 0.07);
-  --ci-foco: #0014c8;
-  --ci-sombra: 0 8px 24px rgba(15, 23, 42, 0.12);
-  --ci-grade: rgba(15, 23, 42, 0.08);
-  --ci-trilho: #eef2f7;
-  --ci-osso: #e2e8f0;
-  --ci-serie-1: #0014c8;
-  --ci-serie-2: #0d9488;
-  --ci-no-orgao: #d97706;
-  --ci-no-fornecedor: #0014c8;
-  --ci-seq-0: #f1f5f9;
-  --ci-seq-1: #dbeafe;
-  --ci-seq-2: #bfdbfe;
-  --ci-seq-3: #93c5fd;
-  --ci-seq-4: #2563eb;
-  --ci-seq-5: #1e3a8a;
-  --ci-seq-texto-forte: #ffffff;
-  --ci-risco-sem: #cbd5e1;
-  --ci-risco-baixo: #16a34a;
-  --ci-risco-moderado: #ca8a04;
-  --ci-risco-elevado: #ea580c;
-  --ci-risco-alto: #dc2626;
-  --ci-risco-critico: #991b1b;
-  --ci-risco-elevado-fundo: #fff7ed;
-  --ci-risco-elevado-borda: #fdba74;
-  --ci-risco-alto-fundo: #fef2f2;
-  --ci-risco-alto-borda: #fca5a5;
-  --ci-risco-alto-texto: #b91c1c;
-  --ci-linha-critica: #fef2f2;
-  --ci-aviso-fundo: #fefce8;
-  --ci-aviso-borda: #fde047;
-  --ci-aviso-texto: #854d0e;
-  --ci-sucesso-texto: #15803d;
-  color-scheme: light;
-
-  /* Componentes compartilhados com outras telas (ficha do contrato, linha do tempo) usam os tokens globais. */
-  --bg: var(--ci-fundo);
-  --surface: var(--ci-superficie);
-  --surface-2: var(--ci-superficie-2);
-  --surface-3: var(--ci-borda);
-  --border: var(--ci-borda);
-  --border-2: var(--ci-borda-forte);
-  --text: var(--ci-texto);
-  --text-dim: var(--ci-texto-2);
-  --text-muted: var(--ci-texto-2);
-  --accent: var(--ci-primaria);
-  --accent-glow: var(--ci-primaria-fundo);
-}
 
 :host *,
 :host *::before,

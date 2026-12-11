@@ -4,18 +4,18 @@
 const BASE = location.pathname.replace(/\/ia\/chat\/?$/, "");
 const PARAMS = new URLSearchParams(location.search);
 const AGENTES = [
-  { id: "relator", n: 6, nome: "Equipe (relator)", curto: "Equipe", cor: "#6f8cff",
-    ola: "Sou o relator e respondo pela equipe inteira: achados, padrões, lacunas e recomendações." },
-  { id: "financeiro", n: 1, nome: "Auditor financeiro", curto: "Financeiro", cor: "#34d399",
-    ola: "Cuido de orçamento, empenhos, liquidações, pagamentos e diferenças contábeis." },
-  { id: "contratos", n: 2, nome: "Auditor de contratos", curto: "Contratos", cor: "#f5a524",
-    ola: "Analiso licitações, contratos, aditivos, preços e execução." },
-  { id: "societario", n: 3, nome: "Analista societário", curto: "Societário", cor: "#a78bfa",
-    ola: "Monto a rede de empresas, sócios, administradores e vínculos." },
-  { id: "lavagem", n: 4, nome: "Analista de lavagem", curto: "Lavagem", cor: "#f87171",
-    ola: "Procuro padrões compatíveis com tipologias de lavagem e ocultação." },
-  { id: "evidencias", n: 5, nome: "Analista de evidências", curto: "Evidências", cor: "#22d3ee",
-    ola: "Confiro a consistência dos achados, as contradições e as lacunas." },
+  { id: "relator", n: 6, nome: "Sherlock · Relator (fala pela equipe)", curto: "Sherlock", cor: "#6f8cff",
+    ola: "Sherlock aqui, o relator. Junto o que a equipe encontrou e respondo por todos: achados, padrões, lacunas e recomendações." },
+  { id: "financeiro", n: 1, nome: "Lisbeth · Auditora financeira", curto: "Lisbeth", cor: "#34d399",
+    ola: "Lisbeth. Eu sigo o dinheiro: orçamento, empenhos, liquidações, pagamentos e o que não fecha nas contas." },
+  { id: "contratos", n: 2, nome: "Monk · Auditor de contratos", curto: "Monk", cor: "#f5a524",
+    ola: "Monk. Nenhuma cláusula fora do lugar me escapa: licitações, contratos, aditivos, preços e execução." },
+  { id: "societario", n: 3, nome: "Mulder · Analista societário", curto: "Mulder", cor: "#a78bfa",
+    ola: "Mulder. A verdade está nos vínculos: monto a rede de empresas, sócios, administradores e endereços." },
+  { id: "lavagem", n: 4, nome: "Conan · Analista de lavagem", curto: "Conan", cor: "#f87171",
+    ola: "Conan. Sigo cada pista do dinheiro atrás de tipologias de lavagem e ocultação. Só existe uma verdade, e ela precisa de prova." },
+  { id: "evidencias", n: 5, nome: "L · Analista de evidências", curto: "L", cor: "#22d3ee",
+    ola: "L. Não aceito nada sem prova: confiro o lastro de cada achado, as contradições e as lacunas." },
 ];
 const SUGESTOES = {
   "": ["Como a equipe de agentes trabalha?", "O que é um indício e o que é um fato?", "Por que os nomes aparecem como PESSOA_001?"],

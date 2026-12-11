@@ -19,7 +19,7 @@ import re
 
 import requests
 
-from agentes import AGENTES, AVISO, configuracao
+from agentes import AGENTES, AVISO, EQUIPE, assinatura, configuracao
 from dossie import _DOC_SOLTO
 from ia import IMPUTACOES, _sem_acento
 
@@ -97,8 +97,8 @@ def _sem_analise():
     return dict(
         sobre="Equipe de agentes investigativos do VigiaSUS. Nenhuma análise foi escolhida: responda só sobre como a "
               "equipe trabalha, sem falar de casos concretos.",
-        equipe=[dict(numero=p["numero"], nome=p["nome"], missao=p["missao"]) for p in
-                sorted(PERSONAS.values(), key=lambda p: p["numero"])],
+        equipe=[dict(numero=p["numero"], nome=EQUIPE[k][0], papel=p["nome"], missao=p["missao"]) for k, p in
+                sorted(PERSONAS.items(), key=lambda kv: kv[1]["numero"])],
         metodo=["Os dados vêm de bases públicas e documentos da investigação, com origem e SHA-256 registrados.",
                 "Os cálculos são feitos pelo sistema, não pela IA; a IA interpreta.",
                 "O modelo roda localmente e só vê dados pseudonimizados.",
@@ -158,7 +158,8 @@ def _preparar(rel, agente, mensagens, cfg):
         ctx["observacao"] = "Parte dos achados ficou de fora por limite de contexto."
         bruto = json.dumps(ctx, ensure_ascii=False)
         cortado = True
-    sistema = (f"Você é o Agente {p['numero']} — {p['nome']} da equipe investigativa do VigiaSUS: {p['papel']}. "
+    sistema = (f"Você é {EQUIPE[agente][0]}, o Agente {p['numero']} — {p['nome']} da equipe investigativa do VigiaSUS: "
+               f"{p['papel']}. Apresente-se pelo nome quando fizer sentido; pode ter um toque leve do jeito do personagem que dá nome a você, sem perder a sobriedade técnica e sem inventar fatos. "
                f"{p['missao']} " + REGRAS + "\n\nCONTEXTO (JSON): " + bruto)
     info = dict(analise=bool(rel), achados=len(ctx.get("achados") or []), caracteres=len(bruto), cortado=cortado)
     return [dict(role="system", content=sistema)] + mensagens[-MAX_MENSAGENS:], info
@@ -173,7 +174,7 @@ def _verificar(texto, agente, cfg):
         texto = ("A resposta gerada foi bloqueada porque atribuía crime ou culpa a alguém, o que a equipe não faz. "
                  "Reformule a pergunta pedindo os indícios, as evidências ou as diligências.")
     texto = _DOC_SOLTO.sub("[DOCUMENTO]", texto)
-    return dict(agente=agente, agenteNome=p["nome"], numero=p["numero"], texto=texto, bloqueado=bloqueado,
+    return dict(agente=agente, agenteNome=assinatura(agente), apelido=EQUIPE[agente][0], numero=p["numero"], texto=texto, bloqueado=bloqueado,
                 modelo=cfg["modelo"])
 
 

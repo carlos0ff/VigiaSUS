@@ -2,3 +2,4 @@ cryptography>=44,<49
 requests>=2.32.4,<3
 gunicorn>=23,<28
 fpdf2>=2.8,<3
+psycopg[binary]>=3.2,<4

@@ -31,7 +31,7 @@ describe('markdown do chat', () => {
   });
 
   it('identifica menções aos agentes', () => {
-    expect(mencoes('@midas e @NEXUS, depois @Midas de novo e @fulano')).toEqual(['financeiro', 'societario']);
+    expect(mencoes('@cifra e @ELO, depois @Cifra de novo, @sintese e @fulano')).toEqual(['financeiro', 'societario', 'relator']);
     expect(mencoes('sem menções')).toEqual([]);
   });
 });

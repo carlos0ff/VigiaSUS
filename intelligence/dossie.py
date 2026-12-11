@@ -398,7 +398,12 @@ def _linha_do_tempo(registros, extras):
                                     referencia=r["id"], evidencia=r["evidencia"],
                                     contrato=r.get("contrato"), orgao=r.get("orgao")))
     for x in extras:
-        if x.get("inicio"):
+        if x.get("inicio") and x["tipo"] == "FONTE_PLATAFORMA":
+            if not x.get("mesmoContrato"):
+                eventos.append(dict(data=data_iso(x["inicio"]), tipo=x["tipo"], fonte=x["fonte"], referencia=x["id"],
+                                    entidade=x["entidade"], valor=x.get("valor"),
+                                    evento=f"Em outra fonte: {x.get('orgao') or x['cadastro']}"))
+        elif x.get("inicio"):
             eventos.append(dict(data=data_iso(x["inicio"]), tipo=x["tipo"], evento=f"{x['cadastro']}: início ({x.get('categoria') or ''})",
                                 fonte=x["fonte"], referencia=x["id"], entidade=x["entidade"]))
     eventos = [e for e in eventos if e["data"]]
@@ -470,6 +475,8 @@ def _riscos(entidades, alertas, registros_por_id, extras, ps):
             p["pontos"] += PESOS_CONFIANCA.get(a.get("confianca"), 1) * 6
             p["sinais"].append(dict(sinal=a["tipo"], referencia=a["id"], peso=PESOS_CONFIANCA.get(a.get("confianca"), 1) * 6))
     for x in extras:
+        if x["tipo"] not in ("SANCAO", "PEP"):
+            continue  # ocorrência em outra fonte é contexto, não sinal de risco
         p = pontos[x["entidade"]]
         if x["tipo"] == "SANCAO":
             peso = 25 if x.get("situacao") in ("vigente", True, "Vigente") else 10
@@ -517,6 +524,10 @@ def _alertas_sancao(registros, extras, ps):
         descricao = (f"Fornecedor com {len(alvo)} registro(s) de sanção ({cadastros}) "
                      + ("vigente(s) na data do registro." if na_data else "fora do período do registro ou sem datas comparáveis.")
                      + (" Correspondência por CNPJ idêntico." if exata else " Correspondência pela raiz do CNPJ (outro estabelecimento)."))
+        outros = {norm(x["orgao"]) for x in extras if x["tipo"] == "FONTE_PLATAFORMA" and x["entidade"] == rot
+                  and x.get("orgao") and not x.get("mesmoContrato")}
+        if outros:
+            descricao += f" O fornecedor também aparece em registros de {len(outros)} outro(s) ente(s) nas fontes da plataforma."
         ident = hashlib.sha256(repr(("FORNECEDOR_SANCIONADO", r["id"], sorted(x["id"] for x in alvo))).encode()).hexdigest()[:24]
         alertas.append(dict(
             id=ident, tipo="FORNECEDOR_SANCIONADO", categoria="societário", classificacao="indício",
@@ -529,7 +540,58 @@ def _alertas_sancao(registros, extras, ps):
     return alertas
 
 
-def consolidar(state, foco=None, registros_abertos=None):
+def _plataforma(entidades, ps, plataforma, registros):
+    """Ocorrências dos CNPJs da investigação nos registros coletados pelas fontes da plataforma (/app/fontes).
+
+    As ocorrências que são os próprios registros da investigação (mesmo contrato) também aparecem:
+    o que interessa aos agentes é onde mais o fornecedor está, e em quantos entes.
+    """
+    vazio = dict(consultada=False, fontesComDados=0, fontesComOcorrencia=0, registrosEncontrados=0,
+                 porFonte=[], porEntidade={}, erro=None)
+    if plataforma is None:
+        return [], vazio, ["Fontes da plataforma (/app/fontes) não consultadas neste servidor."]
+    cnpjs = [ps.identidade[r]["chave"] for r in entidades if re.fullmatch(r"\d{14}", ps.identidade[r]["chave"])]
+    resultado = plataforma(cnpjs)
+    if resultado.get("erro"):
+        return [], dict(vazio, erro=resultado["erro"]), [resultado["erro"] + " Cruzamento com as fontes da plataforma não realizado."]
+    extras, por_fonte, por_entidade = [], {}, {}
+    proprios = {str(r.get("contrato") or "") for r in registros if r.get("contrato")}
+    for o in resultado["ocorrencias"]:
+        rot = ps.mapa.get(o["cnpj"])
+        if not rot:
+            continue
+        ident = hashlib.sha256(repr(("PLAT", o["fonte"], o["chave"], o["cnpj"])).encode()).hexdigest()[:24]
+        extras.append(dict(id=ident, tipo="FONTE_PLATAFORMA", entidade=rot, fonte=o["fonte"], cadastro=o["nomeFonte"],
+                           categoria=o.get("categoria"), orgao=o.get("ente"), uf=o.get("uf"), data=o.get("data"),
+                           inicio=o.get("data"), valor=o.get("valor"), objeto=o.get("objeto"),
+                           modalidade=o.get("modalidade"), origem=o.get("origem"), sha256=o.get("sha256"),
+                           coletadoEm=o.get("coletadoEm"), confianca="alta",
+                           mesmoContrato=bool(o["chave"] in proprios)))
+        f = por_fonte.setdefault(o["fonte"], dict(fonte=o["fonte"], nome=o["nomeFonte"], categoria=o.get("categoria"),
+                                                  registros=0, entidades=set()))
+        f["registros"] += 1
+        f["entidades"].add(rot)
+        e = por_entidade.setdefault(rot, dict(registros=0, fontes=set(), entes=set(), valor=Decimal(0)))
+        e["registros"] += 1
+        e["fontes"].add(o["fonte"])
+        if o.get("ente"):
+            e["entes"].add(norm(o["ente"]))
+        if o.get("valor"):
+            e["valor"] += amount(o["valor"])
+    resumo = dict(consultada=True, fontesComDados=resultado.get("fontesComDados", 0),
+                  fontesComOcorrencia=len(por_fonte), registrosEncontrados=len(extras),
+                  porFonte=sorted(({**f, "entidades": len(f["entidades"])} for f in por_fonte.values()),
+                                  key=lambda f: -f["registros"]),
+                  porEntidade={r: dict(registros=e["registros"], fontes=len(e["fontes"]), entes=len(e["entes"]),
+                                       valor=money(e["valor"])) for r, e in por_entidade.items()},
+                  cnpjsConsultados=len(cnpjs), truncado=bool(resultado.get("truncado")), erro=None)
+    lacunas = []
+    if resultado.get("truncado"):
+        lacunas.append("Muitas ocorrências nas fontes da plataforma: só as primeiras foram cruzadas.")
+    return extras, resumo, lacunas
+
+
+def consolidar(state, foco=None, registros_abertos=None, plataforma=None):
     """Monta o dossiê (com identidades) e o pseudonimizador da investigação."""
     registros = recortar(state, foco)
     ids = {r["id"] for r in registros}
@@ -539,6 +601,9 @@ def consolidar(state, foco=None, registros_abertos=None):
     entidades = _entidades(registros, ps)
     orgaos = _orgaos(registros)
     extras, lacunas = _cadastros(entidades, ps, registros_abertos)
+    extras_plat, resumo_plat, lacunas_plat = _plataforma(entidades, ps, plataforma, registros)
+    extras += extras_plat
+    lacunas += lacunas_plat
     evid_usadas = {r["evidencia"] for r in registros}
     evidencias = [e for e in state.get("evidencias", []) if e["id"] in evid_usadas]
     fontes = Counter(r["fonte"] for r in registros)
@@ -551,6 +616,7 @@ def consolidar(state, foco=None, registros_abertos=None):
         e["valor"] = money(e["valor"])
         e["sancoes"] = sum(x["tipo"] == "SANCAO" and x["entidade"] == rot for x in extras)
         e["pep"] = any(x["tipo"] == "PEP" and x["entidade"] == rot for x in extras)
+        e["outrasFontes"] = resumo_plat["porEntidade"].get(rot)
         e["documento"] = rot  # reidentificado na exibição
     for o in orgaos.values():
         o["valor"] = money(o["valor"])
@@ -588,7 +654,7 @@ def consolidar(state, foco=None, registros_abertos=None):
                                                              if c.get("orgao") in orgaos],
         financeiro=_financeiro(registros), linhaDoTempo=_linha_do_tempo(registros, extras),
         rede=_rede(state, registros, ps, orgaos), riscos=_riscos(entidades, alertas, por_id, extras, ps),
-        lacunas=lacunas, revisoes=state.get("revisoes", {}),
+        lacunas=lacunas, revisoes=state.get("revisoes", {}), plataforma=resumo_plat,
     ), ps
 
 

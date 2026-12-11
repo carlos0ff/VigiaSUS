@@ -15,11 +15,11 @@
 .linha.agrupada { margin-top: 2px; }
 .linha.minha { justify-content: flex-end; }
 .avatar-coluna { width: 30px; flex: none; }
-.balao { position: relative; max-width: min(620px, 82%); padding: 7px 10px 6px; border-radius: 10px; background: var(--cc-recebida);
+.balao { position: relative; max-width: min(620px, 82%); padding: 8px 12px 6px; border-radius: 16px; background: var(--cc-recebida);
   border: 1px solid var(--cc-borda); font-size: 13.5px; line-height: 1.5; color: var(--cc-texto); box-shadow: 0 1px 1px rgba(0, 0, 0, .12); }
-.balao.cauda { border-top-left-radius: 3px; }
+.balao.cauda { border-top-left-radius: 4px; }
 .minha .balao { background: var(--cc-enviada); border-color: transparent; color: var(--cc-enviada-texto); }
-.minha .balao.cauda { border-top-left-radius: 10px; border-top-right-radius: 3px; }
+.minha .balao.cauda { border-top-left-radius: 16px; border-top-right-radius: 4px; }
 .balao[data-estado='erro'], .balao[data-estado='bloqueado'] { background: var(--cc-erro-fundo); border-color: color-mix(in srgb, var(--cc-erro) 40%, transparent); }
 .balao[data-estado='cancelado'] { opacity: .75; }
 .destacada .balao { box-shadow: 0 0 0 2px var(--cc-alerta); }

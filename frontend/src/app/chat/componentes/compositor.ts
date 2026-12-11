@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
-import { AGENTES, Agente, CENTRAL, RESSALVA, SUGESTOES_SEM_ANALISE, agente } from '../agentes';
+import { AGENTES, Agente, CENTRAL, RESSALVA, SUGESTOES_SEM_ANALISE, agente, sem } from '../agentes';
 import { ChatStore, Conversa } from '../chat.store';
 import { Icone } from '../../shared/icone';
 
@@ -40,7 +40,7 @@ const LIMITE = 1500;
       <div class="campo">
         <label class="sr-only" [for]="'compositor-' + conversa().id">Mensagem para {{ destino() }}</label>
         <textarea #campo [id]="'compositor-' + conversa().id" [attr.data-compositor]="conversa().id" rows="1" [attr.maxlength]="limite"
-          [placeholder]="grupo() ? 'Pergunte à equipe ou mencione @MIDAS, @NEXUS…' : 'Mensagem para ' + destino()"
+          [placeholder]="grupo() ? 'Pergunte à equipe ou mencione @Cifra, @Elo…' : 'Mensagem para ' + destino()"
           [value]="texto()" (input)="digitar($any($event.target).value)" (keydown)="tecla($event)"
           role="combobox" aria-autocomplete="list" [attr.aria-expanded]="opcoes().length > 0" aria-controls="lista-mencoes"
           [attr.aria-activedescendant]="opcoes().length ? 'mencao-' + ativa() : null"></textarea>
@@ -126,7 +126,7 @@ export class Compositor {
   });
   opcoes = computed(() => {
     const q = this.consulta();
-    return q === null || !this.grupo() ? [] : AGENTES.filter((a) => a.codinome.startsWith(q.toUpperCase()));
+    return q === null || !this.grupo() ? [] : AGENTES.filter((a) => sem(a.codinome).startsWith(sem(q)));
   });
 
   constructor() {
@@ -148,7 +148,7 @@ export class Compositor {
     this.ajustarAltura();
     const el = this.campo().nativeElement;
     const antes = valor.slice(0, el.selectionStart ?? valor.length);
-    const m = /(?:^|\s)@([A-Za-z]*)$/.exec(antes);
+    const m = /(?:^|\s)@([\p{L}]*)$/u.exec(antes);
     this.consulta.set(m ? m[1] : null);
     this.ativa.set(0);
   }
@@ -179,7 +179,7 @@ export class Compositor {
   mencionar(a: Agente) {
     const el = this.campo().nativeElement;
     const pos = el.selectionStart ?? this.texto().length;
-    const antes = this.texto().slice(0, pos).replace(/@([A-Za-z]*)$/, '@' + a.codinome + ' ');
+    const antes = this.texto().slice(0, pos).replace(/@([\p{L}]*)$/u, '@' + a.codinome + ' ');
     const novo = antes + this.texto().slice(pos);
     this.texto.set(novo);
     this.store.rascunho(this.conversa().id, novo);

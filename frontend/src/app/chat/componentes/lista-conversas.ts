@@ -132,7 +132,7 @@ export class ListaConversas {
     return {
       participante, conversa: c,
       titulo: participante === 'central' ? CENTRAL.curto : a!.codinome,
-      sub: participante === 'central' ? 'ATLAS, ARGOS, MIDAS, NEXUS, SENTINEL e ORACLE' : a!.titulo,
+      sub: participante === 'central' ? 'Síntese, Cifra, Edital, Elo, Rastro e Prova' : a!.titulo,
       ultima: c?.mensagens.at(-1) ?? null,
     };
   }

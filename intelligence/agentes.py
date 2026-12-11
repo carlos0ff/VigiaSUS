@@ -154,7 +154,7 @@ def chamar_ollama(sistema, usuario, esquema, limite, cfg):
 # Cada tipologia declara de que tipos de registro ou alerta depende; sem eles, vira lacuna no prompt.
 AGENTES = [
     dict(
-        id="financeiro", numero=1, nome="Auditor financeiro",
+        id="financeiro", numero=1, nome="Auditor financeiro", apelido="Lisbeth",
         papel="auditor financeiro de um órgão de controle externo, especialista em execução orçamentária e "
               "contabilidade pública (Lei 4.320/64, LRF, MCASP)",
         missao="Analise orçamento, despesas, empenhos, liquidações, pagamentos e diferenças contábeis.",
@@ -177,11 +177,11 @@ AGENTES = [
         limite=1800,
     ),
     dict(
-        id="contratos", numero=2, nome="Auditor de contratos",
+        id="contratos", numero=2, nome="Auditor de contratos", apelido="Monk",
         papel="auditor de licitações e contratos públicos (Lei 14.133/2021 e Lei 8.666/93), com experiência em "
               "análise de preços e execução contratual",
         missao="Analise licitações, propostas, contratos, aditivos, preços e execução dos serviços.",
-        registros={"CONTRATO", "LICITACAO", "ADITIVO", "ITEM", "OBRA"},
+        registros={"CONTRATO", "LICITACAO", "ADITIVO", "ITEM", "OBRA", "FONTE_PLATAFORMA"},
         alertas={"PRECO_ATIPICO", "PRECO_ACIMA_REFERENCIA", "PAGAMENTO_ACIMA_MEDICAO", "POSSIVEL_FRACIONAMENTO",
                  "COMPETICAO_RESTRITA_RECORRENTE", "ADITIVOS_RECORRENTES", "CONCENTRACAO", "PAGO_ACIMA_CONTRATO",
                  "FORNECEDOR_SANCIONADO"},
@@ -194,17 +194,19 @@ AGENTES = [
             "concentracao_fornecedor": ({"CONTRATO", "PAGAMENTO"}, "concentração de contratos ou pagamentos"),
             "execucao_incompativel": ({"OBRA", "ITEM", "CONTRATO"}, "execução física ou entrega incompatível com o pago"),
             "fornecedor_sancionado": ({"SANCAO"}, "contrato com fornecedor que tinha sanção (CEIS/CNEP) vigente na data"),
+            "fornecedor_em_outros_entes": ({"FONTE_PLATAFORMA"}, "o mesmo fornecedor em contratos e licitações de outros "
+                                           "órgãos e municípios, coletados pelas fontes da plataforma"),
         },
         limite=1800,
     ),
     dict(
-        id="societario", numero=3, nome="Analista societário",
+        id="societario", numero=3, nome="Analista societário", apelido="Mulder",
         papel="analista de inteligência especializado em estruturas societárias, beneficiário final e vínculos entre "
               "agentes públicos e fornecedores",
         missao="Construa a rede de empresas, sócios, administradores e relacionamentos documentados e identifique "
                "vínculos relevantes para a investigação.",
         registros={"EMPRESA", "ESTABELECIMENTO", "SOCIO", "ADMINISTRADOR", "AGENTE_PUBLICO", "CERTIDAO",
-                   "SANCAO", "PEP"},
+                   "SANCAO", "PEP", "FONTE_PLATAFORMA"},
         alertas={"VINCULO_SOCIO", "VINCULO_ADMINISTRADOR", "VINCULO_ENDERECO", "CONSTITUICAO_RECENTE",
                  "EMPRESA_RECENTE", "POSSIVEL_CONFLITO", "DIVERGENCIA_BENEFICIARIO", "FORNECEDOR_SANCIONADO"},
         tipologias={
@@ -217,11 +219,13 @@ AGENTES = [
                                         "entre contratante e contratado"),
             "fornecedor_sancionado": ({"SANCAO", "CERTIDAO"}, "fornecedor com sanção vigente ou certidão negativa"),
             "ocultacao_de_beneficiario": ({"SOCIO", "EMPRESA"}, "cadeias societárias que afastam o beneficiário final"),
+            "presenca_em_outros_entes": ({"FONTE_PLATAFORMA"}, "empresa presente em vários entes públicos ou com "
+                                         "sanção e contratos em outros municípios (fontes da plataforma)"),
         },
         limite=1800,
     ),
     dict(
-        id="lavagem", numero=4, nome="Analista de lavagem",
+        id="lavagem", numero=4, nome="Analista de lavagem", apelido="Conan",
         papel="analista de inteligência financeira com experiência nas tipologias de lavagem de dinheiro do COAF e do "
               "GAFI aplicadas a recursos públicos",
         missao="Procure padrões compatíveis com tipologias de lavagem, ocultação patrimonial e interposição de "
@@ -244,12 +248,41 @@ AGENTES = [
 ]
 
 
+# Nomes da equipe: detetives da ficção, cada um no papel que combina com ele, sempre ao lado do papel real.
+#   Lisbeth (Millennium) segue o dinheiro nos extratos; Monk (Monk) não deixa passar uma cláusula;
+#   Mulder (Arquivo X) vê as conexões escondidas; Conan (Detetive Conan) segue cada pista;
+#   L (Death Note) só aceita o que se prova; Sherlock (Sherlock Holmes) junta tudo na conclusão.
+EQUIPE = {
+    "financeiro": ("Lisbeth", "Auditora financeira"),
+    "contratos": ("Monk", "Auditor de contratos"),
+    "societario": ("Mulder", "Analista societário"),
+    "lavagem": ("Conan", "Analista de lavagem"),
+    "evidencias": ("L", "Analista de evidências"),
+    "relator": ("Sherlock", "Relator investigativo"),
+}
+
+
+def assinatura(agente_id):
+    """'Lisbeth · Auditora financeira'."""
+    apelido, papel = EQUIPE[agente_id]
+    return f"{apelido} · {papel}"
+
+
 def _tipos_presentes(dossie):
     tipos = set(dossie["quantidades"]["porTipo"])
     tipos |= {x["tipo"] for x in dossie["cadastros"]}
     if any("patrimonioFinal" in r for r in dossie["registros"]):
         tipos.add("PATRIMONIO")
     return tipos
+
+
+def _presenca(dossie, limite=25):
+    """Empresas da investigação que aparecem em outras fontes da plataforma: em quantas fontes, entes e com que valor."""
+    plat = dossie.get("plataforma") or {}
+    linhas = [dict(entidade=r, **v) for r, v in (plat.get("porEntidade") or {}).items()]
+    linhas.sort(key=lambda x: (-x["entes"], -float(x["valor"] or 0)))
+    return dict(fontesComDados=plat.get("fontesComDados"), fontesComOcorrencia=plat.get("fontesComOcorrencia"),
+                empresas=linhas[:limite])
 
 
 def _fatia(agente, dossie, ps, cfg, anteriores):
@@ -261,7 +294,10 @@ def _fatia(agente, dossie, ps, cfg, anteriores):
     peso = {"alto": 0, "moderado": 1, "baixo": 2}
     alertas = sorted((a for a in dossie["alertas"] if a["tipo"] in agente["alertas"]),
                      key=lambda a: (peso.get(a.get("confianca"), 3), -abs(amount(a["valor"])) if a.get("valor") else 0))
-    cadastros = [x for x in dossie["cadastros"] if x["tipo"] in agente["registros"]]
+    # Ocorrências em outras fontes: primeiro as de outros contratos (não o próprio), e as de maior valor.
+    cadastros = sorted((x for x in dossie["cadastros"] if x["tipo"] in agente["registros"]),
+                       key=lambda x: (x["tipo"] == "FONTE_PLATAFORMA", bool(x.get("mesmoContrato")),
+                                      -float(x.get("valor") or 0) if x["tipo"] == "FONTE_PLATAFORMA" else 0))
     contexto = {}
     if agente["id"] == "financeiro":
         contexto = dict(orcamento=dossie["orcamento"], totais=dossie["financeiro"]["totais"],
@@ -269,9 +305,11 @@ def _fatia(agente, dossie, ps, cfg, anteriores):
                         contratoVersusPago=dossie["financeiro"]["contratos"][:30])
     elif agente["id"] == "contratos":
         contexto = dict(concentracao=sorted(dossie["concentracao"], key=lambda c: -float(c["percentual"]))[:30],
+                        presencaEmOutrasFontes=_presenca(dossie),
                         contratoVersusPago=dossie["financeiro"]["contratos"][:40])
     elif agente["id"] == "societario":
-        contexto = dict(entidades=sorted(dossie["entidades"].values(), key=lambda e: -e["quantidadeRegistros"])[:80],
+        contexto = dict(presencaEmOutrasFontes=_presenca(dossie),
+                        entidades=sorted(dossie["entidades"].values(), key=lambda e: -e["quantidadeRegistros"])[:80],
                         vinculos=[a for a in dossie["rede"]["arestas"] if a["tipo"] != "contratou"][:200],
                         indicadoresDeRisco=[r for r in dossie["riscos"] if r["pontuacao"]][:30])
     elif agente["id"] == "lavagem":
@@ -345,7 +383,8 @@ def montar_prompt(agente, dossie, lote, omitidos):
     recorte = ("toda a investigação" if foco.get("tipo") == "investigacao"
                else f"o alvo selecionado ({foco['tipo']}) e os registros ligados a ele em até dois saltos")
     q = dossie["quantidades"]
-    sistema = (f"Você é o Agente {agente['numero']} — {agente['nome']}: {agente['papel']}. {agente['missao']} "
+    sistema = (f"Você é {agente['apelido']}, o Agente {agente['numero']} — {agente['nome']}: {agente['papel']}. "
+               f"{agente['missao']} "
                + REGRAS)
     usuario = "\n".join([
         f"Investigação: {dossie['objeto']}",
@@ -431,7 +470,7 @@ def validar_achados(bruto, agente, permitidas, ids_registros, entidades_validas)
             continue  # o mesmo achado repetido pelo modelo
         vistos.add(chave)
         ident = hashlib.sha256(encode([agente["id"], titulo, texto, validas])).hexdigest()[:16]
-        achados.append(dict(id=f"{agente['id'][:3].upper()}-{ident}", agente=agente["id"], agenteNome=agente["nome"],
+        achados.append(dict(id=f"{agente['id'][:3].upper()}-{ident}", agente=agente["id"], agenteNome=assinatura(agente["id"]),
                             classe=classe, classeOriginal=original, tipologia=tipologia, titulo=titulo, texto=texto,
                             justificativa=justificativa, criticidade=criticidade, referencias=validas,
                             entidades=entidades))
@@ -522,7 +561,7 @@ def agente_evidencias(achados, dossie, lacunas, cfg, chamar):
                    criticidade=a["criticidade"], titulo=a["titulo"], texto=a["texto"][:600],
                    justificativa=a["justificativa"][:600], referencias=len(a["referencias"]),
                    **checagens[a["id"]]) for a in achados]
-    sistema = ("Você é o Agente 5 — Analista de evidências de um órgão de controle. Verifique a consistência dos "
+    sistema = ("Você é L, o Agente 5 — Analista de evidências de um órgão de controle. Verifique a consistência dos "
                "achados dos agentes 1 a 4, procure contradições entre eles e identifique lacunas. Para cada achado, "
                "diga se a classe se sustenta ('mantido'), se deve ser rebaixada ('rebaixado'), se conflita com outro "
                "('contraditorio') ou se o lastro é insuficiente ('insuficiente'). Você pode manter ou rebaixar a "
@@ -589,7 +628,7 @@ def agente_relator(achados, evidencias, dossie, lacunas, cfg, chamar):
     numeros = dict(quantidades=q, totais=dossie["financeiro"]["totais"],
                    maioresRiscos=[{k: r[k] for k in ("entidade", "pontuacao", "nivel")} for r in dossie["riscos"][:10]
                                   if r["pontuacao"]])
-    sistema = ("Você é o Agente 6 — Relator investigativo de um órgão de controle. Consolide os resultados da equipe "
+    sistema = ("Você é Sherlock, o Agente 6 — Relator investigativo de um órgão de controle. Consolide os resultados da equipe "
                "num relatório técnico, sóbrio e verificável. Use apenas os achados listados, preserve a classe de cada "
                "um (fato, indício, hipótese, inconclusivo) e cite os identificadores dos achados entre colchetes, como "
                "[FIN-abc123]. Diferencie explicitamente fatos comprovados de indícios e hipóteses. " + REGRAS)
@@ -662,7 +701,8 @@ def _evidencias_por_achado(achados, dossie):
                                   valor=al.get("valor"), calculo=al.get("calculo"), registros=al["documentos"][:20]))
             elif ref in cadastros:
                 c = cadastros[ref]
-                itens.append(dict(referencia=ref, natureza="cadastro oficial", tipo=c["tipo"], fonte=c["fonte"],
+                itens.append(dict(referencia=ref, natureza="registro de fonte da plataforma" if c["tipo"] == "FONTE_PLATAFORMA"
+                                  else "cadastro oficial", tipo=c["tipo"], fonte=c["fonte"],
                                   origem=c.get("origem"), sha256=c.get("sha256"), coletadoEm=c.get("coletadoEm")))
         saida.append(dict(achado=a["id"], titulo=a["titulo"], classe=a["classe"], evidencias=itens))
     return saida
@@ -694,8 +734,8 @@ def montar_relatorio(dossie, achados, evidencias, relator, lacunas, diligencias,
         dict(numero=4, titulo="Fontes de dados consultadas",
              dados=dict(consultas=fontes, evidencias=dossie["evidencias"],
                         cadastros=sorted({(x["cadastro"], x.get("origem") or "", x.get("referencia") or "")
-                                          for x in dossie["cadastros"]}),
-                        porFonte=q["porFonte"])),
+                                          for x in dossie["cadastros"] if x["tipo"] in ("SANCAO", "PEP")}),
+                        plataforma=dossie.get("plataforma"), porFonte=q["porFonte"])),
         dict(numero=5, titulo="Análise financeira e patrimonial", texto=rel.get("analiseFinanceira", ""),
              dados=dict(orcamento=dossie["orcamento"], totais=dossie["financeiro"]["totais"],
                         serieMensal=dossie["financeiro"]["serieMensal"]),
@@ -753,12 +793,12 @@ def executar(dossie, ps, chamar=None, progresso=lambda etapa, pct: None):
     presentes = _tipos_presentes(dossie)
 
     for i, agente in enumerate(AGENTES):
-        progresso(f"Agente {agente['numero']} — {agente['nome']}", 10 + i * 18)
+        progresso(f"Agente {agente['numero']} — {assinatura(agente['id'])}", 10 + i * 18)
         relevantes = (agente["registros"] & presentes) or any(a["tipo"] in agente["alertas"] for a in dossie["alertas"])
         if not relevantes:
             lacunas.append(f"{agente['nome']}: o recorte não tem dados da área "
                            f"({', '.join(sorted(agente['registros'])[:6])}…); análise não realizada.")
-            execucao.append(dict(agente=agente["id"], nome=agente["nome"], situacao="sem dados", achados=0))
+            execucao.append(dict(agente=agente["id"], nome=assinatura(agente["id"]), situacao="sem dados", achados=0))
             continue
         lote, permitidas, omitidos, alertas_omitidos = _fatia(agente, dossie, ps, cfg, achados)
         if omitidos or alertas_omitidos:
@@ -769,7 +809,8 @@ def executar(dossie, ps, chamar=None, progresso=lambda etapa, pct: None):
         try:
             bruto = chamar(sistema, usuario, ESQUEMA_ACHADOS, agente["limite"], cfg)
         except (requests.RequestException, KeyError, ValueError) as e:
-            execucao.append(dict(agente=agente["id"], nome=agente["nome"], situacao="falhou", erro=str(e)[:300], achados=0))
+            execucao.append(dict(agente=agente["id"], nome=assinatura(agente["id"]), situacao="falhou", erro=str(e)[:300],
+                                 achados=0))
             lacunas.append(f"{agente['nome']}: falha na chamada ao modelo; área não analisada.")
             continue
         novos, lac, dil, desc = validar_achados(bruto, agente, permitidas, ids_registros, entidades_validas)
@@ -777,14 +818,14 @@ def executar(dossie, ps, chamar=None, progresso=lambda etapa, pct: None):
         lacunas += [f"{agente['nome']}: {x}" for x in lac]
         diligencias += dil
         descartes += desc
-        execucao.append(dict(agente=agente["id"], nome=agente["nome"], situacao="concluido", achados=len(novos),
+        execucao.append(dict(agente=agente["id"], nome=assinatura(agente["id"]), situacao="concluido", achados=len(novos),
                              registrosEnviados=len(lote["registros"]), alertasEnviados=len(lote["alertasCalculados"])))
 
     # Alertas de confiança alta entram sempre como indício, mesmo que nenhum agente os tenha escolhido:
     # o achado mais importante não pode depender da escolha de um modelo pequeno.
     achados += achados_do_sistema(dossie, ps, achados)
 
-    progresso("Agente 5 — Analista de evidências", 82)
+    progresso("Agente 5 — " + assinatura("evidencias"), 82)
     try:
         evidencias, prompt5 = agente_evidencias(achados, dossie, lacunas, cfg, chamar)
         situacao5 = evidencias["situacao"]
@@ -798,10 +839,10 @@ def executar(dossie, ps, chamar=None, progresso=lambda etapa, pct: None):
     lacunas += evidencias["lacunas"]
     diligencias += evidencias["diligencias"]
     descartes += evidencias.get("descartes", [])
-    execucao.append(dict(agente="evidencias", nome="Analista de evidências", situacao=situacao5,
+    execucao.append(dict(agente="evidencias", nome=assinatura("evidencias"), situacao=situacao5,
                          avaliacoes=len(evidencias["avaliacoes"]), contradicoes=len(evidencias["contradicoes"])))
 
-    progresso("Agente 6 — Relator investigativo", 92)
+    progresso("Agente 6 — " + assinatura("relator"), 92)
     relator = None
     try:
         relator, desc6, prompt6 = agente_relator(achados, evidencias, dossie, lacunas, cfg, chamar)
@@ -810,7 +851,7 @@ def executar(dossie, ps, chamar=None, progresso=lambda etapa, pct: None):
         situacao6 = relator.get("situacao", "concluido")
     except (requests.RequestException, KeyError, ValueError) as e:
         situacao6 = "falhou: " + str(e)[:200]
-    execucao.append(dict(agente="relator", nome="Relator investigativo", situacao=situacao6))
+    execucao.append(dict(agente="relator", nome=assinatura("relator"), situacao=situacao6))
 
     lacunas = list(dict.fromkeys(lacunas))
     diligencias = list(dict.fromkeys(diligencias))
@@ -818,6 +859,7 @@ def executar(dossie, ps, chamar=None, progresso=lambda etapa, pct: None):
     relatorio["descartes"] = descartes
     relatorio["modelo"] = cfg["modelo"]
     relatorio["objetoPseudonimizado"] = dossie["objeto"]
+    relatorio["fontesPlataforma"] = dossie.get("plataforma")
     relatorio["objeto"] = objeto_original
     for s in relatorio["secoes"]:
         if s["numero"] == 3:

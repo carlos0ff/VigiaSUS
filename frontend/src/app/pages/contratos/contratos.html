@@ -7,7 +7,8 @@
       @if (atual(); as i) { <app-icone nome="chevron-right" [tamanho]="12" /><span aria-current="page">{{ i.ficha.numero }}</span> }
     </nav>
     @if (estado() === 'carregando') {
-      <h1 class="titulo">Contrato</h1>
+      <div class="ficha-cabecalho"><div><span class="osso" style="width: 180px; height: 14px"></span><span class="osso" style="width: 280px; height: 28px; margin-top: 8px"></span></div></div>
+      <div class="ficha-numeros" aria-hidden="true">@for (n of [1, 2, 3, 4]; track n) { <div><span class="osso" style="height: 36px"></span></div> }</div>
       <div class="osso osso-bloco" role="status" aria-label="Carregando contrato"></div>
     } @else if (estado() === 'erro') {
       <div class="estado-erro" role="alert">
@@ -20,12 +21,13 @@
       @if (atual(); as i) {
         <header class="ficha-cabecalho">
           <div class="min-w-0">
-            <p class="sobretitulo">Dossiê do contrato · {{ i.r.fonte.toUpperCase() }}</p>
+            <p class="sobretitulo">Dossiê do contrato · {{ i.r.fonte.toUpperCase() }}{{ i.r.situacao ? ' · ' + i.r.situacao : '' }}</p>
             <h1 class="titulo">Contrato {{ i.ficha.numero }}</h1>
-            @if (i.r.nomeOrgao) { <p class="subtitulo">{{ i.r.nomeOrgao }}</p> }
+            <p class="subtitulo">{{ i.r.nomeOrgao || 'Órgão não informado' }}@if (i.r.municipio || i.r.uf) { · {{ i.r.municipio ? nomeMunicipio(i.r.municipio) : i.r.uf }} }</p>
           </div>
           <div class="acoes">
-            <app-selo-risco [nivel]="i.risco.nivel" [pontuacao]="i.risco.pontuacao" />
+            <a class="botao secundario" routerLink="/app/investigacao/contratos" [queryParams]="{ caso: casoId() }"><app-icone nome="chevron-left" [tamanho]="14" />Contratos</a>
+            <button type="button" class="botao secundario" (click)="copiar(i.ficha.id, 'Identificador')"><app-icone nome="copy" [tamanho]="14" />Copiar identificador</button>
             @if (i.ficha.url) {
               <a class="botao primario" [href]="i.ficha.url" target="_blank" rel="noopener noreferrer">
                 <app-icone nome="external-link" [tamanho]="14" />Ver no PNCP<span class="sr-only"> (abre em nova aba)</span></a>
@@ -33,46 +35,108 @@
             @if (i.caso.id) { <app-link-pesquisa-caso [id]="i.caso.id"/> }
           </div>
         </header>
+
+        <dl class="ficha-numeros">
+          <div><dt>Valor contratado</dt><dd class="grande">{{ valorTabela(i) }}</dd>
+            @if (i.r.valorSuspeito) { <small class="alerta-texto">valor implausível na fonte · fora das somas</small> } @else { <small>valor global publicado</small> }</div>
+          <div><dt>Valor inicial</dt><dd>{{ valorInicialTabela(i) }}</dd>
+            @if (acrescimo(i); as a) { <small>{{ a.valor === 0 ? 'sem variação sobre o inicial' : a.texto + ' sobre o inicial (' + moedaCompleta(a.valor) + ')' }}</small> } @else { <small>não informado na fonte</small> }</div>
+          <div><dt>Vigência</dt>
+            @if (vigencia(i); as v) {
+              <dd>{{ v.texto }}</dd>
+              <div class="trilho" role="progressbar" aria-label="Tempo de vigência decorrido" [attr.aria-valuenow]="v.pct" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="v.pct"></span></div>
+              <small>{{ dataTabela(i.r.inicioVigencia) }} a {{ dataTabela(i.r.fimVigencia) }}</small>
+            } @else { <dd>Não informada</dd> }
+          </div>
+          <div><dt>Publicação no PNCP</dt><dd>{{ dataTabela(i.r.data) }}</dd><small>{{ i.r.modalidade || 'modalidade não informada' }}</small></div>
+          <div><dt>Risco</dt><dd><app-selo-risco [nivel]="i.risco.nivel" [pontuacao]="i.risco.pontuacao" /></dd>
+            <small>{{ alertasItem().length ? alertasItem().length + (alertasItem().length === 1 ? ' indício vinculado' : ' indícios vinculados') : 'nenhum indício vinculado' }}</small></div>
+        </dl>
+
         <div class="ficha-colunas">
           <div class="ficha-coluna">
-            <section class="cartao"><app-contrato-publico [registro]="i.r" [caso]="i.caso.id" [pagina]="true" /></section>
             <section class="cartao">
-              <h2>Contratação de origem</h2>
-              @if (i.r.licitacao) {
-                <code>{{ i.r.licitacao }}</code>
-                @if (origemPNCP(); as url) {
-                  <a [href]="url" target="_blank" rel="noopener noreferrer">Abrir contratação no PNCP<span class="sr-only"> (abre em nova aba)</span> ↗</a>
-                }
-              } @else {
-                <p class="discreto">Identificador da contratação de origem não informado nesta consulta.</p>
+              <h2>Objeto do contrato</h2>
+              <p class="objeto-texto" [class.recolhido]="!objetoAberto() && (i.ficha.objeto || '').length > 420">{{ i.ficha.objeto || 'Objeto não informado.' }}</p>
+              @if ((i.ficha.objeto || '').length > 420) {
+                <button type="button" class="botao-link" (click)="objetoAberto.set(!objetoAberto())">{{ objetoAberto() ? 'Ver menos' : 'Ver o texto completo' }}</button>
               }
             </section>
-            @for (g of grupos(); track g.nome) {
+
+            <section class="cartao">
+              <h2>Partes</h2>
+              <div class="partes">
+                <div class="parte">
+                  <span class="parte-rotulo"><app-icone nome="landmark" [tamanho]="14" />Órgão contratante</span>
+                  <strong>{{ i.r.nomeOrgao || 'Não informado' }}</strong>
+                  @if (i.r.orgao) { <span class="mono discreto">CNPJ {{ documento(i.r.orgao) }}</span> }
+                  @if (i.unidade) { <span class="discreto">Unidade: {{ i.unidade }}</span> }
+                  @if (i.r.orgao) { <a class="botao-link" routerLink="/app/investigacao/contratos" [queryParams]="{ orgao: i.r.orgao, aba: 'contratos' }">Outros contratos do órgão →</a> }
+                </div>
+                <div class="parte">
+                  <span class="parte-rotulo"><app-icone nome="building-2" [tamanho]="14" />Fornecedor</span>
+                  <strong>{{ i.r.nome || 'Não informado' }}</strong>
+                  @if (i.r.fornecedor) { <span class="mono discreto">{{ tipoDocumento(i.r.fornecedor) }} {{ documento(i.r.fornecedor) }}</span> }
+                  @if (i.r.fornecedor) { <a class="botao-link" routerLink="/app/investigacao/contratos" [queryParams]="{ fornecedor: i.r.fornecedor, aba: 'contratos' }">Outros contratos do fornecedor →</a> }
+                </div>
+              </div>
+            </section>
+
+            <section class="cartao">
+              <h2>Contratação</h2>
+              <dl class="pares-ficha">
+                <div><dt>Instrumento</dt><dd>{{ i.r.situacao || 'Não informado' }}</dd></div>
+                <div><dt>Modalidade</dt><dd>{{ i.r.modalidade || 'Não informada' }}</dd></div>
+                @if (i.processo) { <div><dt>Processo</dt><dd class="mono">{{ i.processo }}</dd></div> }
+                <div><dt>Contratação de origem</dt><dd>
+                  @if (i.r.licitacao) {
+                    <code>{{ i.r.licitacao }}</code>
+                    @if (origemPNCP(); as url) { <a class="link-icone" [href]="url" target="_blank" rel="noopener noreferrer"><app-icone nome="external-link" [tamanho]="12" />Abrir no PNCP<span class="sr-only"> (abre em nova aba)</span></a> }
+                  } @else { <span class="discreto">Não informada nesta consulta</span> }
+                </dd></div>
+                <div><dt>Identificador</dt><dd><code>{{ i.ficha.id }}</code></dd></div>
+              </dl>
+            </section>
+
+            @if (registrosVinculados().length) {
               <section class="cartao">
-                <h2>{{ g.nome }}</h2>
-                @for (r of g.itens; track r.id) {
-                  <p>{{ data(r.data) }} · {{ r.descricao || r.registro }}</p>
-                } @empty {
-                  <p class="discreto">Nenhum registro desta categoria na consulta.</p>
-                }
-                @if (g.nome === 'Documentos') {
-                  @for (e of evidencias(); track e.id) {
-                    <a [href]="e.origem" target="_blank" rel="noopener noreferrer">Evidência da coleta oficial<span class="sr-only"> (abre em nova aba)</span> ↗</a>
-                  }
+                <h2>Registros vinculados</h2>
+                @for (g of registrosVinculados(); track g.nome) {
+                  <h3 class="subtitulo-cartao">{{ g.nome }}</h3>
+                  <ul class="lista-simples">@for (r of g.itens; track r.id) { <li><span class="mono">{{ data(r.data) }}</span> {{ r.descricao || r.registro }}</li> }</ul>
                 }
               </section>
             }
           </div>
+
           <div class="ficha-coluna">
-            <section class="cartao">
-              <h2>Indícios vinculados</h2>
+            <section class="cartao" [class.cartao-alerta]="alertasItem().length">
+              <h2>Indícios</h2>
               @for (a of alertasItem(); track a.id) {
-                <div class="indicio"><strong>{{ nomeTipoAlerta(a.tipo) }}</strong><p>{{ a.descricao }}</p><small>Diligência: {{ a.diligencia }}</small></div>
-              } @empty { <p class="discreto">Nenhum alerta vinculado a este contrato.</p> }
+                <div class="indicio"><div class="indicio-topo"><strong>{{ nomeTipoAlerta(a.tipo) }}</strong><span class="etiqueta">confiança {{ a.confianca }}</span></div>
+                  <p>{{ a.descricao }}</p><small>Diligência sugerida: {{ a.diligencia }}</small></div>
+              } @empty {
+                <p class="vazio-linha"><app-icone nome="circle-check" [tamanho]="16" />Nenhum alerta das regras automáticas vinculado a este contrato.</p>
+              }
+              <p class="nota-pequena">Indícios são pontos de partida para diligência, não comprovação de irregularidade.</p>
             </section>
+
             <section class="cartao">
-              <h2>Relações documentadas</h2>
-              @if (rede(); as g) {
+              <h2>Linha do tempo</h2>
+              @if (vinculados().length > 1) {
+                <app-eventos-publicos [registros]="vinculados()" [evidencias]="evidencias()" [alertas]="alertasItem()" [caso]="i.caso.id" />
+              } @else {
+                <ol class="linha-tempo-ficha">
+                  @for (e of linhaDoTempo(i); track e.nome) {
+                    <li [class.futuro]="e.futuro"><span class="mono">{{ e.texto }}</span><span>{{ e.nome }}@if (e.futuro) { <small> · prevista</small> }</span></li>
+                  } @empty { <li class="discreto">Datas não informadas na fonte.</li> }
+                </ol>
+              }
+            </section>
+
+            @if (rede(); as g) {
+              <section class="cartao">
+                <h2>Relações documentadas</h2>
                 <svg class="diagrama" [attr.viewBox]="'0 0 ' + g.largura + ' 88'" aria-label="Minigrafo das relações documentadas" role="img">
                   <defs>
                     <marker id="seta-contrato" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="7" markerHeight="7" orient="auto">
@@ -94,16 +158,45 @@
                     </g>
                   }
                 </svg>
-              }
-              @for (v of vinculos(); track $index) {
-                <div class="mini-rede"><b>{{ nomes(v.de) }}</b><span>→ {{ v.tipo }} →</span><b>{{ nomes(v.para) }}</b></div>
-              } @empty {
-                <p class="discreto">Nenhum vínculo documentado.</p>
+                @for (v of vinculos(); track $index) {
+                  <div class="mini-rede"><b>{{ nomes(v.de) }}</b><span>→ {{ v.tipo }} →</span><b>{{ nomes(v.para) }}</b></div>
+                }
+              </section>
+            }
+
+            <section class="cartao">
+              <h2>Análises da equipe de IA</h2>
+              @if (analisesFicha() === null) {
+                <p class="discreto" role="status">Procurando análises publicadas…</p>
+              } @else {
+                @for (a of analisesFicha(); track a.id) {
+                  <div class="analise-ficha">
+                    <strong><app-icone nome="sparkles" [tamanho]="13" />{{ a.objeto.trim() }}</strong>
+                    @if (a.porClasse; as c) { <span class="discreto">{{ c['fato'] || 0 }} fatos · {{ c['indicio'] || 0 }} indícios · {{ c['hipotese'] || 0 }} hipóteses</span> }
+                    <div class="linha-botoes">
+                      <a class="botao fantasma pequeno" [href]="urlPdfAnalise(a.id)" target="_blank" rel="noopener"><app-icone nome="file-text" [tamanho]="13" />PDF</a>
+                      <button type="button" class="botao secundario pequeno" (click)="conversarSobre(a.id)"><app-icone nome="sparkles" [tamanho]="13" />Perguntar à equipe</button>
+                    </div>
+                  </div>
+                } @empty {
+                  <p class="discreto">Nenhuma análise da equipe de agentes foi publicada com este contrato como alvo. As análises partem de uma investigação: <a routerLink="/app/inteligencia">inicie uma</a> e escolha o contrato como alvo.</p>
+                }
               }
             </section>
+
             <section class="cartao">
-              <h2>Linha do tempo do contrato</h2>
-              <app-eventos-publicos [registros]="vinculados()" [evidencias]="evidencias()" [alertas]="alertasItem()" [caso]="i.caso.id" />
+              <h2>Evidência e rastreabilidade</h2>
+              @if (i.evidencia; as e) {
+                <dl class="pares-ficha">
+                  <div><dt>Coletado em</dt><dd>{{ dataHoraUnix(e.coletadoEm) }}</dd></div>
+                  <div><dt>SHA-256</dt><dd><code class="quebrar">{{ e.sha256 }}</code></dd></div>
+                </dl>
+                <a class="link-icone" [href]="e.origem" target="_blank" rel="noopener noreferrer"><app-icone nome="database" [tamanho]="13" />Consulta original à API do PNCP<span class="sr-only"> (abre em nova aba)</span></a>
+              } @else {
+                @for (e of evidencias(); track e.id) {
+                  <a class="link-icone" [href]="e.origem" target="_blank" rel="noopener noreferrer"><app-icone nome="database" [tamanho]="13" />Evidência da coleta oficial<span class="sr-only"> (abre em nova aba)</span></a>
+                } @empty { <p class="discreto">Evidência da coleta não disponível nesta consulta.</p> }
+              }
             </section>
           </div>
         </div>
@@ -141,10 +234,6 @@
         }
         <button type="button" class="botao secundario" [attr.aria-expanded]="mostrarIa()" aria-controls="painel-ia"
           (click)="alternarIa()"><app-icone nome="sparkles" [tamanho]="14" />Agentes de IA</button>
-        <button type="button" class="botao icone-so" (click)="alternarTema()"
-          [attr.aria-label]="tema() === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro'" [attr.title]="tema() === 'escuro' ? 'Tema claro' : 'Tema escuro'">
-          <app-icone [nome]="tema() === 'escuro' ? 'sun' : 'moon'" [tamanho]="15" />
-        </button>
         <button type="button" class="botao secundario" (click)="atualizar()" [disabled]="atualizando()">
           <app-icone nome="refresh-cw" [tamanho]="14" [class.girando]="atualizando()" />Atualizar dados
         </button>
@@ -528,7 +617,7 @@
                   </div>
                 </header>
                 @if (resumoPronto()) {
-                  <app-mapa-ufs [tema]="tema()" [valores]="resumo()!.porUf ?? []" [formato]="metricaUf()" [selecionada]="filtros().uf || null"
+                  <app-mapa-ufs [valores]="resumo()!.porUf ?? []" [formato]="metricaUf()" [selecionada]="filtros().uf || null"
                     (escolher)="filtrarPorGrafico('uf', $event)" />
                 } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
               </section>
@@ -629,7 +718,7 @@
               <section class="cartao">
                 <header class="cartao-topo"><div><h2>Valor por UF</h2><p>Escolha uma UF para filtrar.</p></div></header>
                 @if (resumoPronto()) {
-                  <app-mapa-ufs [tema]="tema()" [valores]="resumo()!.porUf ?? []" formato="moeda" [selecionada]="filtros().uf || null" (escolher)="filtrarPorGrafico('uf', $event)" />
+                  <app-mapa-ufs [valores]="resumo()!.porUf ?? []" formato="moeda" [selecionada]="filtros().uf || null" (escolher)="filtrarPorGrafico('uf', $event)" />
                 } @else { <ng-container *ngTemplateOutlet="ossoGrafico" /> }
               </section>
             </div>

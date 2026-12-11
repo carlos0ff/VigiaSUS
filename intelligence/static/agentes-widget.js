@@ -16,12 +16,12 @@
     concluida_com_falhas: "Concluída com falhas", falhou: "Não concluída" };
   var ALVO = { investigacao: "Investigação inteira", pessoa: "Pessoa", empresa: "Empresa", orgao: "Órgão", contrato: "Contrato" };
   var EQUIPE = [
-    ["Financeiro", "Orçamento, empenhos, liquidações e pagamentos"],
-    ["Contratos", "Licitações, aditivos, preços e execução"],
-    ["Societário", "Empresas, sócios e vínculos"],
-    ["Lavagem", "Tipologias de lavagem e ocultação"],
-    ["Evidências", "Confronta os achados e aponta lacunas"],
-    ["Relator", "Redige o relatório final"]
+    ["Lisbeth", "Auditora financeira: orçamento, empenhos, liquidações e pagamentos"],
+    ["Monk", "Auditor de contratos: licitações, aditivos, preços e execução"],
+    ["Mulder", "Analista societário: empresas, sócios e vínculos"],
+    ["Conan", "Analista de lavagem: caminho do dinheiro e ocultação"],
+    ["L", "Analista de evidências: confronta os achados e aponta lacunas"],
+    ["Sherlock", "Relator investigativo: redige o relatório final"]
   ];
   var timer = null, lista = null, aberto = null, atualizadoEm = 0, falhou = false;
   var cartoes = {};  // id -> { el, assinatura }
@@ -76,7 +76,7 @@
     var cab = el("div", "vgs-cab");
     var tit = el("div");
     tit.appendChild(el("h2", "vgs-titulo", "Análises dos agentes de IA"));
-    tit.appendChild(el("p", "vgs-sub", "Seis agentes cruzam os dados de cada investigação. Visão pública: pessoas e empresas " +
+    tit.appendChild(el("p", "vgs-sub", "Seis detetives (Lisbeth, Monk, Mulder, Conan, L e Sherlock) cruzam os dados de cada investigação. Visão pública: pessoas e empresas " +
       "aparecem só por rótulos (PESSOA_001, EMPRESA_002). Indícios não são prova; todo apontamento passa por revisão humana."));
     cab.appendChild(tit);
     var vivo = el("span", "vgs-vivo");
@@ -123,6 +123,7 @@
       li.title = (i + 1) + ". " + ag[0] + " — " + ag[1];
       li.appendChild(el("span", "vgs-bola", i < atual ? "✓" : String(i + 1)));
       li.appendChild(el("span", "vgs-nome", ag[0]));
+      li.appendChild(el("span", "vgs-papel", ag[1].split(":")[0]));
       box.appendChild(li);
     });
     return box;
@@ -326,6 +327,7 @@
     ".vgs-feito,.vgs-agora{opacity:1}.vgs-feito .vgs-bola{border-color:var(--vgs-verde);color:var(--vgs-verde)}",
     ".vgs-agora .vgs-bola{border-color:var(--vgs-azul);background:var(--vgs-azul);color:#fff;animation:vgsPulso 1.4s infinite}",
     ".vgs-agora .vgs-nome{color:var(--vgs-azul);font-weight:600}",
+    ".vgs-papel{font-size:.6rem;opacity:.6;text-align:center;line-height:1.1}",
     "@keyframes vgsPulso{0%{box-shadow:0 0 0 0 rgba(111,140,255,.6)}70%{box-shadow:0 0 0 8px rgba(111,140,255,0)}100%{box-shadow:0 0 0 0 rgba(111,140,255,0)}}",
     ".vgs-rodape{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}.vgs-rodape .vgs-meta{flex:1}",
     ".vgs-chips{display:flex;gap:6px;flex-wrap:wrap}.vgs-chip{font-size:.7rem;padding:1px 8px;border-radius:10px;background:rgba(148,163,184,.18)}",
@@ -338,6 +340,9 @@
     ".vgs-acoes{display:flex;gap:14px;align-items:center;font-size:.78rem}.vgs-link{color:var(--vgs-azul);white-space:nowrap}",
     ".vgs-quadro{display:block;width:100%;height:900px;border:0;background:transparent}",
     ".vgs-inv{margin:20px 0 28px}.vgs-quadro-inv{height:640px}",
+    ".vgs-fontes{margin:18px 0 26px}.vgs-tabela-fontes{width:100%;border-collapse:collapse;font-size:.8rem}",
+    ".vgs-tabela-fontes th,.vgs-tabela-fontes td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--vgs-borda);vertical-align:top}",
+    ".vgs-tabela-fontes th{font-weight:500;opacity:.65;font-size:.72rem}.vgs-num{text-align:right !important;font-family:ui-monospace,monospace}",
     ".vgs-chat{position:fixed;right:20px;bottom:20px;z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:10px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}",
     ".vgs-chat-botao{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:0;border-radius:24px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#6f8cff,#8b5cf6);box-shadow:0 8px 24px rgba(0,0,0,.35)}",
     ".vgs-chat-botao:hover{filter:brightness(1.1)}.vgs-chat-icone{font-size:15px}",
@@ -346,7 +351,7 @@
     ".vgs-chat-barra{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;color:#e5e7eb;font-size:13px;border-bottom:1px solid rgba(148,163,184,.2)}",
     ".vgs-chat-fechar{background:transparent;border:0;color:#94a3b8;font-size:15px;cursor:pointer}",
     ".vgs-chat-quadro{flex:1;width:100%;border:0;background:#0b0d12}",
-    "@media (max-width:760px){.vgs-kpis{grid-template-columns:repeat(2,1fr)}.vgs-kpi:nth-child(3){border-left:0}.vgs-nome{display:none}.vgs-cab{flex-direction:column}}"
+    "@media (max-width:760px){.vgs-kpis{grid-template-columns:repeat(2,1fr)}.vgs-kpi:nth-child(3){border-left:0}.vgs-papel{display:none}.vgs-cab{flex-direction:column}}"
   ].join("");
   document.head.appendChild(estilo);
 
@@ -356,6 +361,80 @@
   var ID_INV = "vigiasus-investigacao-ia";
 
   function naInvestigacao() { return /\/app\/investigacao\/contratos\/?$/.test(location.pathname); }
+
+  // ── /app/fontes: quais fontes os agentes cruzaram ─────────────────────────
+  var ID_FONTES = "vigiasus-fontes-ia";
+  var CATEGORIAS = { PORTAIS_CENTRAIS: "Portais de dados abertos", BANCO_CENTRAL: "Banco Central",
+    TRANSPARENCIA_CGU: "Transparência / CGU", RECEITA_FEDERAL: "Receita Federal", SAUDE_DATASUS: "Saúde / DATASUS" };
+
+  function naFontes() { return /\/app\/fontes\/?$/.test(location.pathname); }
+
+  function montarFontes() {
+    if (!naFontes() || document.getElementById(ID_FONTES)) return;
+    var host = document.querySelector("app-fontes");
+    var cab = host && host.querySelector("h1");
+    var ancoraFontes = cab && (cab.closest("header") || cab.parentElement);
+    if (!ancoraFontes || !ancoraFontes.parentElement) return;
+    var sec = el("section", "vgs vgs-fontes");
+    sec.id = ID_FONTES;
+    var topo = el("div", "vgs-cab");
+    var tit = el("div");
+    tit.appendChild(el("h2", "vgs-titulo", "Fontes usadas pelos agentes de IA"));
+    tit.appendChild(el("p", "vgs-sub", "A cada análise, Lisbeth, Monk e Mulder cruzam os CNPJs da investigação com os registros " +
+      "que estas fontes já coletaram (contratos e licitações de outros órgãos e municípios, PNCP, Banco Central). " +
+      "Aqui aparecem só as fontes e as contagens, sem identificar empresas."));
+    topo.appendChild(tit);
+    sec.appendChild(topo);
+    var corpo = el("div", "vgs-fontes-corpo");
+    corpo.appendChild(el("p", "vgs-vazio", "Carregando…"));
+    sec.appendChild(corpo);
+    ancoraFontes.parentElement.insertBefore(sec, ancoraFontes.nextSibling);
+    fetch(API + "/ia/publico/fontes-usadas", { credentials: "same-origin", cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (d) {
+        corpo.replaceChildren();
+        var kpis = el("div", "vgs-kpis");
+        [["Fontes com dados", d.fontesComDados == null ? "—" : d.fontesComDados, "registros já coletados"],
+         ["Cruzadas pelos agentes", d.fontes.length, "com ocorrência em alguma análise"],
+         ["Registros cruzados", d.fontes.reduce(function (t, f) { return t + f.registros; }, 0), "ocorrências de CNPJs investigados"],
+         ["Análises com cruzamento", d.analisesComCruzamento,
+          d.ultimaAnalise ? "última em " + new Date(d.ultimaAnalise * 1000).toLocaleDateString("pt-BR") : "nenhuma ainda"]
+        ].forEach(function (k) {
+          var c = el("div", "vgs-kpi");
+          c.appendChild(el("span", "vgs-kpi-rot", k[0]));
+          c.appendChild(el("strong", "vgs-kpi-val", k[1]));
+          c.appendChild(el("span", "vgs-kpi-sub", k[2]));
+          kpis.appendChild(c);
+        });
+        corpo.appendChild(kpis);
+        if (!d.fontes.length) {
+          corpo.appendChild(el("p", "vgs-vazio", "Nenhuma análise cruzou as fontes ainda. Solicite uma análise em /app/agente ou em uma investigação."));
+          return;
+        }
+        var tab = el("table", "vgs-tabela-fontes");
+        var cab2 = el("tr");
+        ["Fonte", "Categoria", "Registros cruzados", "Análises", "Última"].forEach(function (h) { cab2.appendChild(el("th", null, h)); });
+        var th = el("thead"); th.appendChild(cab2); tab.appendChild(th);
+        var tb = el("tbody");
+        d.fontes.slice(0, 30).forEach(function (f) {
+          var tr = el("tr");
+          var nome = el("td");
+          nome.appendChild(el("div", null, f.nome));
+          nome.appendChild(el("div", "vgs-meta", f.fonte));
+          tr.appendChild(nome);
+          tr.appendChild(el("td", null, CATEGORIAS[f.categoria] || (f.categoria || "—").replace(/_/g, " ").toLowerCase()));
+          tr.appendChild(el("td", "vgs-num", f.registros.toLocaleString("pt-BR")));
+          tr.appendChild(el("td", "vgs-num", f.analises));
+          tr.appendChild(el("td", null, f.ultimaAnalise ? new Date(f.ultimaAnalise * 1000).toLocaleDateString("pt-BR") : "—"));
+          tb.appendChild(tr);
+        });
+        tab.appendChild(tb);
+        var caixa = el("div", "vgs-relatorio");
+        caixa.appendChild(tab);
+        corpo.appendChild(caixa);
+      })
+      .catch(function () { corpo.replaceChildren(el("p", "vgs-vazio", "O serviço de inteligência não respondeu.")); });
+  }
 
   function montarInvestigacao() {
     if (!naInvestigacao() || document.getElementById(ID_INV)) return;
@@ -397,6 +476,11 @@
   var ID_CHAT = "vigiasus-chat-ia";
 
   function abrirChat(analise) {
+    // Com o chat novo do Angular (app-mini-chat), "Conversar" abre a conversa nele.
+    if (document.querySelector("app-mini-chat")) {
+      window.dispatchEvent(new CustomEvent("vigiasus:abrir-chat", { detail: { analise: analise || "" } }));
+      return;
+    }
     var caixa = document.getElementById(ID_CHAT);
     if (!caixa) return;
     var painel = caixa.querySelector(".vgs-chat-painel");
@@ -408,6 +492,12 @@
   }
 
   function montarChat() {
+    // O frontend já traz o chat com os agentes (app-mini-chat): o antigo sai de cena.
+    if (document.querySelector("app-mini-chat")) {
+      var antigo = document.getElementById(ID_CHAT);
+      if (antigo) antigo.remove();
+      return;
+    }
     if (document.getElementById(ID_CHAT) || !/\/app(\/|$)/.test(location.pathname)) return;
     var caixa = el("div", "vgs-chat");
     caixa.id = ID_CHAT;
@@ -447,8 +537,10 @@
   // O Angular troca de rota sem recarregar a página e redesenha a tela: observa os dois casos.
   var rota = location.pathname;
   new MutationObserver(function () {
-    if (location.pathname !== rota) { rota = location.pathname; verificar(); montarInvestigacao(); montarChat(); return; }
+    if (document.getElementById(ID_CHAT) && document.querySelector("app-mini-chat")) montarChat();
+    if (location.pathname !== rota) { rota = location.pathname; verificar(); montarInvestigacao(); montarFontes(); montarChat(); return; }
     if (naInvestigacao()) { montarInvestigacao(); return; }
+    if (naFontes()) { montarFontes(); return; }
     if (!naRota()) return;
     var raiz = document.querySelector("app-agente");
     if (!raiz) return;
@@ -457,5 +549,6 @@
   }).observe(document.documentElement, { childList: true, subtree: true });
   verificar();
   montarInvestigacao();
+  montarFontes();
   montarChat();
 })();

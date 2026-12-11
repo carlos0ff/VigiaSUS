@@ -81,12 +81,18 @@ services:
       INTELLIGENCE_RETENTION_DAYS: ${INTELLIGENCE_RETENTION_DAYS:-365}
       TRANSPARENCIA_API_KEY: ${TRANSPARENCIA_API_KEY:-}
       DATAJUD_API_KEY: ${DATAJUD_API_KEY:-}
+      DADOSGOV_API_TOKEN: ${DADOSGOV_API_TOKEN:-}
       # Equipe de agentes investigativos (intelligence/agentes.py): Ollama local.
       # Ex.: INTELLIGENCE_AI_URL=http://host.docker.internal:11434 e INTELLIGENCE_AI_MODEL=qwen2.5:14b
       INTELLIGENCE_AI_URL: ${INTELLIGENCE_AI_URL:-}
       INTELLIGENCE_AI_MODEL: ${INTELLIGENCE_AI_MODEL:-}
       INTELLIGENCE_AI_CTX: ${INTELLIGENCE_AI_CTX:-16384}
       INTELLIGENCE_AI_CHARS: ${INTELLIGENCE_AI_CHARS:-36000}
+      # Leitura dos registros coletados pelas fontes (/app/fontes) para os agentes cruzarem CNPJs.
+      # Sessão só de leitura (fontes_plataforma.py); vazio desliga o cruzamento.
+      INTELLIGENCE_PG_DSN: "host=postgres dbname=vigisus user=vigisus password=${PG_PASSWORD} connect_timeout=5"
+      # Coletores das fontes sem adaptador Java (coletores_plataforma.py): gravam no catálogo, uma vez por dia.
+      INTELLIGENCE_PG_DSN_COLETA: "host=postgres dbname=vigisus user=vigisus password=${PG_PASSWORD} connect_timeout=5"
       # Cookie de sessão sem "Secure", para funcionar em http://localhost.
       INTELLIGENCE_LOCAL_HTTP: "1"
     ports:

@@ -68,6 +68,11 @@ export const routes: Routes = [
           import('./pages/inteligencia/inteligencia').then(m => m.InteligenciaComponent)
       },
       {
+        // Chat com a equipe de agentes de IA em tela cheia; o mini chat usa o mesmo estado.
+        path: 'intelligence/chat',
+        loadComponent: () => import('./chat/chat-tela-cheia').then(m => m.ChatTelaCheia)
+      },
+      {
         // VigiaSUS Intelligence: agente autônomo de coleta e monitoramento (recuperado do build publicado).
         path: 'agente',
         loadComponent: () => import('./pages/agente/agente').then(m => m.AgenteComponent)

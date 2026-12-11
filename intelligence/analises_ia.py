@@ -207,6 +207,44 @@ def publico_obter(store, ident):
     return pedido, rel
 
 
+def publico_fontes_usadas(store, limite=50):
+    """Quais fontes da plataforma os agentes cruzaram nas análises concluídas (sem entidades)."""
+    fontes, analises, ultima, com_dados = {}, 0, None, None
+    for p in listar(store)[:limite]:
+        if p["status"] not in ("concluida", "concluida_com_falhas"):
+            continue
+        try:
+            plat = resultado(store, p["id"])["relatorio"].get("fontesPlataforma") or {}
+        except KeyError:
+            continue
+        if not plat.get("consultada"):
+            continue
+        analises += 1
+        ultima = max(ultima or 0, p["finalizadoEm"] or 0)
+        com_dados = com_dados if com_dados is not None else plat.get("fontesComDados")
+        for f in plat.get("porFonte", []):
+            item = fontes.setdefault(f["fonte"], dict(fonte=f["fonte"], nome=f["nome"], categoria=f.get("categoria"),
+                                                      registros=0, analises=0, ultimaAnalise=None))
+            item["registros"] += f["registros"]
+            item["analises"] += 1
+            item["ultimaAnalise"] = max(item["ultimaAnalise"] or 0, p["finalizadoEm"] or 0)
+    if com_dados is None and os.getenv("INTELLIGENCE_PG_DSN"):
+        # Antes da primeira análise com cruzamento, o número vem direto do banco das fontes.
+        try:
+            from fontes_plataforma import conectar
+            conexao = conectar()
+            try:
+                cur = conexao.cursor()
+                cur.execute("SELECT count(DISTINCT fonte) FROM fonte_registros")
+                com_dados = cur.fetchone()[0]
+            finally:
+                conexao.close()
+        except Exception:
+            com_dados = None
+    return dict(analisesComCruzamento=analises, ultimaAnalise=ultima, fontesComDados=com_dados,
+                fontes=sorted(fontes.values(), key=lambda f: -f["registros"]))
+
+
 # ─── Processamento ──────────────────────────────────────────────────────────
 
 def _reivindicar(store):
@@ -275,7 +313,10 @@ def processar_proximo(path, key, chamar=None):
         try:
             state = store.version(pedido["investigacao"], pedido["versao"])
             cadastros = _abrir_cadastros()
-            dossie, ps = consolidar(state, pedido["foco"], cadastros)
+            progresso("Cruzando com as fontes da plataforma", 5)
+            from fontes_plataforma import consultar
+            dossie, ps = consolidar(state, pedido["foco"], cadastros,
+                                    plataforma=consultar if os.getenv("INTELLIGENCE_PG_DSN") else None)
             relatorio, envio = executar(dossie, ps, chamar=chamar, progresso=progresso)
             dados = dict(relatorio=relatorio, exibicao=ps.exibicao(), envio=envio, mapa=ps.mapa)
             status = "concluida_com_falhas" if com_falhas(relatorio) else "concluida"

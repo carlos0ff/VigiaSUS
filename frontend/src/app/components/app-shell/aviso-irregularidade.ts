@@ -58,7 +58,7 @@ const MAXIMO = 3;
     </div>
   `,
   styles: `
-    .avisos { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: grid; gap: 10px; width: min(400px, calc(100vw - 32px)); }
+    .avisos { position: fixed; right: 20px; bottom: 82px; z-index: 60; display: grid; gap: 10px; width: min(400px, calc(100vw - 32px)); }
     .aviso { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; padding: 14px 14px 16px;
       border-radius: 10px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border-2);
       border-left: 4px solid #fb923c; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); animation: entrar 0.25s ease-out; }

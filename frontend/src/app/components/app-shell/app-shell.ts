@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { ApiService } from '../../services/api.service';
 import { AvisoIrregularidadeComponent } from './aviso-irregularidade';
+import { MiniChat } from '../../chat/mini-chat';
 
 interface NavItem {
   path: string;
@@ -36,7 +37,7 @@ interface NavLink {
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, AvisoIrregularidadeComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AvisoIrregularidadeComponent, MiniChat],
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.css',
 })
@@ -68,8 +69,13 @@ export class AppShellComponent implements OnInit {
     {
       id: 'monitoramento',
       label: 'Monitoramento',
-      prefixos: ['/app/investigacao', '/app/inteligencia', '/app/painel'],
+      prefixos: ['/app/investigacao', '/app/inteligencia', '/app/painel', '/app/intelligence'],
       itens: [
+        {
+          path: '/app/intelligence/chat', label: 'Chat com os agentes',
+          descricao: 'Pergunte à equipe de IA sobre uma análise',
+          iconPath: 'M8 10h8M8 14h5m-9 7 3.6-3H19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 1 1.73z',
+        },
         {
           path: '/app/investigacao', label: 'Investigação',
           descricao: 'Contratos, fornecedores e vínculos',
