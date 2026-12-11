@@ -46,7 +46,7 @@ O problema não é falta de dado: os dados estão espalhados em dezenas de bases
 
 O VigiaSUS liga essas bases num **grafo de conhecimento**. Cada hospital, repasse, CNPJ e medicamento vira um nó; cada relação suspeita vira uma aresta vermelha. O que portais isolados escondem, o grafo mostra.
 
-| | |
+| Recurso | O que faz |
 |---|---|
 | 🕸️ **Grafo interativo** | Entidades e relações navegáveis com Cytoscape.js, com cores e formas por tipo e por risco |
 | 🚨 **Alertas** | Regras que cruzam CNES, estoque de medicamentos, gastos federais e sanções do TCU |
