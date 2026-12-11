@@ -1,0 +1,196 @@
+<main [class.tela-investigacao]="!!vistaInvestigacao">
+  @if (vistaInvestigacao) {
+    @if (cases().length > 1) {
+      <div class="faixa">
+        <select
+          aria-label="Investigações públicas"
+          [ngModel]="reports()[0]?.id || ''"
+          (ngModelChange)="select($event)"
+          [disabled]="busy()"
+        >
+          @for (c of cases(); track c.id) {
+            <option [value]="c.id">{{ c.objeto }}</option>
+          }
+        </select>
+      </div>
+    }
+  } @else {
+    <header>
+      <div>
+        <h1>Inteligência investigativa</h1>
+        <p>Consultas públicas a contratos, despesas e vínculos documentados.</p>
+      </div>
+    </header>
+  }
+  @if (error()) {
+    <p role="alert" class="error">{{ error() }}</p>
+  }
+  @if (!vistaInvestigacao) {
+    <section>
+      <h2>Consultar fonte oficial</h2>
+      <form (ngSubmit)="analyze()">
+        <label
+          >Fonte<select name="fonte" [(ngModel)]="source" (ngModelChange)="params = {}">
+            @for (s of sources(); track s.fonte) {
+              <option [value]="s.fonte">{{ s.nome }}</option>
+            }
+          </select></label
+        >
+        @for (k of fields(); track k) {
+          <label
+            >{{ label(k)
+            }}<input
+              required
+              [name]="k"
+              [(ngModel)]="params[k]"
+              [type]="k === 'inicio' || k === 'fim' ? 'date' : 'text'"
+          /></label>
+        }
+        <button [disabled]="busy() || !sources().length">Consultar e abrir investigação</button>
+      </form>
+    </section>
+  }
+  @if (busy()) {
+    <p role="status">Carregando registros…</p>
+  }
+  @if (!vistaInvestigacao && cases().length) {
+    <div class="picker">
+      <label
+        >Investigações públicas<select
+          [ngModel]="reports()[0]?.id || ''"
+          (ngModelChange)="select($event)"
+          [disabled]="busy()"
+        >
+          @for (c of cases(); track c.id) {
+            <option [value]="c.id">{{ c.objeto }}</option>
+          }
+        </select></label
+      >
+    </div>
+  }
+  @for (r of reports(); track r.id + '-' + r.versao) {
+    @if (!vistaInvestigacao) {
+      <app-link-pesquisa-caso [id]="r.id"/>
+    }
+    <app-grafo-publico
+      [relatorio]="r"
+      [vistaInicial]="vistaInvestigacao || 'grafo'"
+      [telaInteira]="!!vistaInvestigacao"
+    >
+      <div class="relatorio-acoes">
+        @if (temContratos(r)) {
+          <button class="baixar" (click)="baixarContratos(r)">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /></svg
+            >Baixar contratos em texto
+          </button>
+        }
+        <details class="opcoes">
+          <summary>Opções do relatório ▾</summary>
+          <div class="menu-relatorio">
+            <label
+              >Formato<select [(ngModel)]="formato">
+                <option value="txt">Texto legível (.txt)</option>
+                <option value="json">Dados técnicos (.json)</option>
+              </select></label
+            >
+            <div class="periodo">
+              <label>De<input type="date" [(ngModel)]="de" /></label
+              ><label>Até<input type="date" [(ngModel)]="ate" /></label>
+            </div>
+            <label
+              >Nível de profundidade<select [(ngModel)]="profundidade">
+                <option value="completo">Detalhado</option>
+                <option value="resumo">Resumido</option>
+              </select></label
+            >
+            <button [disabled]="!!de && !!ate && de > ate" (click)="exportar(r)">
+              Exportar relatório
+            </button>
+            <label>Versão<input type="number" [(ngModel)]="version" min="1" /></label
+            ><button [disabled]="busy()" (click)="historical(r.id)">Consultar versão</button>
+          </div>
+        </details>
+      </div>
+    </app-grafo-publico>
+  } @empty {
+    @if (!busy() && !error()) {
+      @if (vistaInvestigacao) {
+        <p>
+          Nenhuma investigação pública disponível.
+          <a routerLink="/app/inteligencia" class="underline">Consultar uma fonte oficial</a>
+        </p>
+      } @else {
+        <p>Selecione uma fonte e seus filtros para abrir a primeira investigação.</p>
+      }
+    }
+  }
+  @if (!vistaInvestigacao) {
+    <section>
+      <h2>Indicadores das consultas públicas</h2>
+      <details>
+        <summary>Filtrar indicadores</summary>
+        <div class="fields">
+          @for (k of filterNames; track k) {
+            <label
+              >{{ label(k)
+              }}<input
+                [(ngModel)]="filters[k]"
+                [type]="k === 'inicio' || k === 'fim' ? 'date' : 'text'"
+            /></label>
+          }
+        </div>
+        <button (click)="applyFilters()">Aplicar filtros</button>
+      </details>
+      @if (metrics(); as m) {
+        <dl>
+          <div>
+            <dt>Recursos recebidos</dt>
+            <dd>{{ money(m.recursos) }}</dd>
+          </div>
+          <div>
+            <dt>Pagamentos documentados</dt>
+            <dd>{{ money(m.despesas) }}</dd>
+          </div>
+          <div>
+            <dt>Contratos</dt>
+            <dd>{{ m.contratos }}</dd>
+          </div>
+          <div>
+            <dt>Fornecedores</dt>
+            <dd>{{ m.fornecedores }}</dd>
+          </div>
+          <div>
+            <dt>Alertas financeiros / societários</dt>
+            <dd>{{ m.alertasFinanceiros }} / {{ m.alertasSocietarios }}</dd>
+          </div>
+          <div>
+            <dt>Investigações em andamento</dt>
+            <dd>{{ m.investigacoes }}</dd>
+          </div>
+        </dl>
+        <details>
+          <summary>Distribuição territorial, histórico e valores em análise</summary>
+          <h3>Alertas por localidade</h3>
+          @for (t of entries(m.territorial); track t) {
+            <p>{{ t }}</p>
+          } @empty {
+            <p>Sem alertas neste recorte.</p>
+          }
+          <h3>Pagamentos por mês (R$)</h3>
+          @for (t of entries(m.evolucao); track t) {
+            <p>{{ t }}</p>
+          } @empty {
+            <p>Sem pagamentos datados.</p>
+          }
+          <h3>Valores por apontamento</h3>
+          @for (t of m.valoresQuestionaveis; track t.alerta) {
+            <p>{{ t.alerta }} · {{ money(t.valor) }}</p>
+          } @empty {
+            <p>Sem valor questionável demonstrado.</p>
+          }
+        </details>
+      }
+    </section>
+  }
+</main>

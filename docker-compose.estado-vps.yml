@@ -1,0 +1,118 @@
+# Ambiente local idêntico à demo pública (https://carlos0ff.dev/demo/vigiasus/).
+#
+# Usa os mesmos artefatos e dados que rodam no VPS (snapshot de 23/11/2026):
+#   - backend:      dados-vps/app.jar (o jar exato do VPS; o código em backend/src
+#                   foi reconstruído a partir dele e ainda não compila 100%)
+#   - intelligence: código em intelligence/ (fonte original do VPS)
+#   - frontend:     código-fonte de frontend/ (Dockerfile); o build copiado do VPS fica em
+#                   frontend/build-vps/ só como referência
+#   - dados:        dump do Postgres, Neo4j e SQLite do intelligence (dados-vps/)
+#
+# Primeira vez:  ./scripts/restaurar-estado-vps.sh
+# Depois:        docker compose -f docker-compose.estado-vps.yml up -d
+# Segredos em .env (mesmo do VPS; o INTELLIGENCE_KEY decifra os dados do intelligence).
+name: vigiasus-local
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vigisus
+      POSTGRES_USER: vigisus
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?defina PG_PASSWORD no .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vigisus"]
+      interval: 10s
+      retries: 10
+
+  neo4j:
+    image: neo4j:5
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?defina NEO4J_PASSWORD no .env}
+      NEO4J_server_memory_heap_max__size: 256m
+      NEO4J_server_memory_heap_initial__size: 128m
+      NEO4J_server_memory_pagecache_size: 64m
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j_data:/data
+
+  backend:
+    image: eclipse-temurin:21-jre-alpine
+    restart: unless-stopped
+    working_dir: /app
+    command: ["java", "-jar", "/app/app.jar"]
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      PG_URL: jdbc:postgresql://postgres:5432/vigisus
+      PG_USER: vigisus
+      PG_PASSWORD: ${PG_PASSWORD}
+      JAVA_TOOL_OPTIONS: "-Xmx448m -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m"
+      # Igual à demo: sem ingestões agendadas nem agente.
+      VIGISUS_AGENDAMENTO_CRON: "-"
+      VIGISUS_AGENTE_HABILITADO: "false"
+      VIGISUS_AGENTE_CRON_CONTINUO: "-"
+      VIGISUS_AGENTE_CRON_SEMANAL: "-"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      # BACKEND_JAR=backend/target/vigisus-0.0.1-SNAPSHOT.jar roda o backend compilado do código.
+      - ./${BACKEND_JAR:-dados-vps/app.jar}:/app/app.jar:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+      neo4j: { condition: service_started }
+
+  intelligence:
+    build: ./intelligence
+    image: vigiasus-local-intelligence
+    restart: unless-stopped
+    environment:
+      INTELLIGENCE_KEY: ${INTELLIGENCE_KEY:?defina INTELLIGENCE_KEY no .env}
+      INTELLIGENCE_USERS: ${INTELLIGENCE_USERS:-}
+      INTELLIGENCE_RETENTION_DAYS: ${INTELLIGENCE_RETENTION_DAYS:-365}
+      TRANSPARENCIA_API_KEY: ${TRANSPARENCIA_API_KEY:-}
+      DATAJUD_API_KEY: ${DATAJUD_API_KEY:-}
+      DADOSGOV_API_TOKEN: ${DADOSGOV_API_TOKEN:-}
+      # Equipe de agentes investigativos (intelligence/agentes.py): Ollama local.
+      # Ex.: INTELLIGENCE_AI_URL=http://host.docker.internal:11434 e INTELLIGENCE_AI_MODEL=qwen2.5:14b
+      INTELLIGENCE_AI_URL: ${INTELLIGENCE_AI_URL:-}
+      INTELLIGENCE_AI_MODEL: ${INTELLIGENCE_AI_MODEL:-}
+      INTELLIGENCE_AI_CTX: ${INTELLIGENCE_AI_CTX:-16384}
+      INTELLIGENCE_AI_CHARS: ${INTELLIGENCE_AI_CHARS:-36000}
+      # Leitura dos registros coletados pelas fontes (/app/fontes) para os agentes cruzarem CNPJs.
+      # Sessão só de leitura (fontes_plataforma.py); vazio desliga o cruzamento.
+      INTELLIGENCE_PG_DSN: "host=postgres dbname=vigisus user=vigisus password=${PG_PASSWORD} connect_timeout=5"
+      # Coletores das fontes sem adaptador Java (coletores_plataforma.py): gravam no catálogo, uma vez por dia.
+      INTELLIGENCE_PG_DSN_COLETA: "host=postgres dbname=vigisus user=vigisus password=${PG_PASSWORD} connect_timeout=5"
+      # Cookie de sessão sem "Secure", para funcionar em http://localhost.
+      INTELLIGENCE_LOCAL_HTTP: "1"
+    ports:
+      - "127.0.0.1:8091:8091"
+    volumes:
+      - intelligence_data:/data
+    security_opt:
+      - no-new-privileges:true
+
+  frontend:
+    build: ./frontend
+    image: vigiasus-local-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4200:80"
+    depends_on:
+      - backend
+      - intelligence
+
+volumes:
+  pg_data:
+  neo4j_data:
+  intelligence_data:

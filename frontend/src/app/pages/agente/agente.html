@@ -1,0 +1,208 @@
+<main class="pagina">
+  <header class="cabecalho">
+    <div class="min-w-0">
+      <span class="etiqueta">Monitoramento · agente autônomo</span>
+      <h1>VigiaSUS Intelligence</h1>
+      <p class="sub">Coleta contínua das fontes integradas, varredura semanal completa e cruzamento das bases. Toda conclusão segue para revisão humana.</p>
+    </div>
+    @if (painel(); as p) {
+      <div class="acoes">
+        <button type="button" class="botao" title="Dispara só as fontes com prazo vencido ou retentativa liberada"
+          [disabled]="ocupado() || p.estado.pausado || !p.estado.habilitado" (click)="executar('CONTINUO')">Rodada contínua agora</button>
+        <button type="button" class="botao" title="Dispara todas as fontes habilitadas e reavalia todas as regras"
+          [disabled]="ocupado() || p.estado.pausado || !p.estado.habilitado" (click)="executar('SEMANAL')">Varredura completa</button>
+        <button type="button" class="botao" [class.primario]="p.estado.pausado" [disabled]="ocupado() || !p.estado.habilitado"
+          (click)="alternarPausa()">{{ p.estado.pausado ? 'Retomar agente' : 'Pausar agente' }}</button>
+      </div>
+    }
+  </header>
+
+  @if (aviso(); as av) {
+    <p class="aviso" role="status" [class.erro]="!av.ok">{{ av.texto }} <button type="button" aria-label="Fechar aviso" (click)="aviso.set(null)">×</button></p>
+  }
+
+  @if (painel() === undefined) {
+    <div class="esq" role="status" aria-label="Carregando" style="height: 120px"></div>
+  } @else if (painel(); as p) {
+    @let a = ativ(p);
+    <section class="estado" [attr.data-status]="p.estado.status">
+      <div class="estado-principal">
+        <span class="pulso" aria-hidden="true" [class.parado]="p.estado.status === 'PAUSADO' || p.estado.status === 'DESABILITADO'"></span>
+        <div>
+          <strong>{{ p.estado.rotulo }}</strong>
+          <span class="estado-sub">
+            @if (p.estado.pausado) {
+              Pausado {{ rel(p.estado.alteradoEm) }}{{ p.estado.motivoPausa ? ' — ' + p.estado.motivoPausa : '' }}. Nenhuma coleta automática é disparada.
+            } @else if (a.status === 'TRABALHANDO') {
+              {{ a.execucoes.length }} ingestão(ões) em andamento agora
+            } @else {
+              Aguardando a próxima rodada · última verificação {{ rel(p.estado.ultimaVerificacao) }}
+            }
+          </span>
+        </div>
+      </div>
+      <dl class="proximas">
+        <div><dt>Próxima rodada contínua</dt><dd [title]="p.estado.cadenciaContinua">{{ p.estado.proximaContinua ? data(p.estado.proximaContinua) + ' · ' + rel(p.estado.proximaContinua) : '—' }}</dd></div>
+        <div><dt>Próxima varredura semanal</dt><dd [title]="p.estado.cadenciaSemanal">{{ p.estado.proximaSemanal ? data(p.estado.proximaSemanal) + ' · ' + rel(p.estado.proximaSemanal) : '—' }}</dd></div>
+        <div><dt>Hoje</dt><dd>{{ num(a.concluidasHoje) }} concluídas · {{ num(a.falhasHoje) }} com falha</dd></div>
+      </dl>
+    </section>
+
+    <section class="ao-vivo">
+      <div class="secao-cab">
+        <h2>Atividade ao vivo</h2>
+        <span class="conexao" [attr.data-estado]="aoVivo()"><i></i>{{ aoVivo() === 'conectado' ? 'ao vivo · atualiza a cada 3 s' : aoVivo() === 'conectando' ? 'conectando…' : 'reconectando…' }}</span>
+      </div>
+      @if (a.ciclosAbertos.length) {
+        <div class="ciclos-abertos">
+          @for (c of a.ciclosAbertos; track c.id) {
+            <span class="chip">{{ c.tipoRotulo }} #{{ c.id }} · {{ c.statusRotulo }} · {{ c.fontesDisparadas }} ingestões · {{ duracaoCiclo(c) }}</span>
+          }
+        </div>
+      }
+      @if (a.execucoes.length) {
+        <ul class="execucoes">
+          @for (e of a.execucoes; track e.id) {
+            <li>
+              <span class="ponto" [class.fila]="e.status === 'AGENDADA'"></span>
+              <span class="nome">{{ e.fonteNome }}</span>
+              <span class="mudo mono">{{ e.fonteCodigo }}</span>
+              <span class="mudo">{{ e.status === 'AGENDADA' ? 'na fila' : 'consultando' }} · {{ e.disparo.toLowerCase() }}</span>
+              <span class="mono dir">{{ decorrido(e.iniciadoEm) }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="vazio">Nenhuma base sendo consultada neste momento.</p>
+      }
+    </section>
+
+    <section class="kpis">
+      <div class="kpi"><span>APIs monitoradas</span><strong class="mono">{{ num(p.apisMonitoradas) }}</strong>
+        <small>de {{ num(p.fontesIntegradas) }} integradas · {{ num(p.pendentesConfiguracao) }} aguardando configuração</small></div>
+      <div class="kpi"><span>Bases sincronizadas</span><strong class="mono">{{ num(p.basesSincronizadas) }}</strong>
+        <small>com ao menos uma coleta bem-sucedida</small></div>
+      <div class="kpi"><span>Registros gravados · 7 dias</span><strong class="mono">{{ num(p.semana.registrosGravados) }}</strong>
+        <small>novos ou alterados · {{ num(p.semana.registrosSemAlteracao) }} sem alteração</small></div>
+      <div class="kpi"><span>Execuções · 7 dias</span><strong class="mono">{{ num(p.semana.execucoes) }}</strong>
+        <small>{{ num(p.semana.concluidas) }} concluídas · {{ num(p.semana.falhas) }} com falha</small></div>
+      <div class="kpi"><span>Taxa de sucesso · 30 dias</span><strong class="mono">{{ pct(p.mes.taxaSucesso) }}</strong>
+        <small>{{ num(p.mes.concluidas) }} de {{ num(p.mes.concluidas + p.mes.falhas) }} execuções</small></div>
+      <div class="kpi"><span>Tempo médio de processamento</span><strong class="mono">{{ duracao(p.mes.duracaoMediaSegundos) }}</strong>
+        <small>por ingestão concluída, 30 dias</small></div>
+      <a class="kpi link" routerLink="/app/alertas"><span>Inconsistências identificadas</span><strong class="mono">{{ num(p.alertas.ativos) }}</strong>
+        <small>alertas não descartados · {{ num(p.alertas.novos7Dias) }} novos em 7 dias</small></a>
+      <a class="kpi link destaque" routerLink="/app/alertas" [queryParams]="pendentes"><span>Pendentes de revisão humana</span>
+        <strong class="mono">{{ num(p.alertas.pendentesRevisao) }}</strong>
+        <small>{{ num(p.alertas.abertos) }} abertos · {{ num(p.alertas.emAnalise) }} em análise →</small></a>
+    </section>
+
+    <section class="secao">
+      <div class="secao-cab"><div><h2>Cobertura nacional</h2>
+        <p class="secao-sub">Progresso por base, sobre os municípios da base territorial do IBGE</p></div></div>
+      <div class="cobertura">
+        <article class="cartao">
+          <p class="rot">Indicadores territoriais (CNES, SICONFI, IBGE)</p>
+          @if (coberturaInd() === undefined) {
+            <div class="esq" style="height: 60px"></div>
+          } @else if (coberturaInd(); as c) {
+            <p class="grande mono">{{ num(c.municipiosColetados) }} <small>de {{ num(c.municipiosTotal) }} municípios</small></p>
+            <div class="trilho"><div class="enchimento" [style.width.%]="c.municipiosTotal ? (100 * c.municipiosColetados) / c.municipiosTotal : 0"></div></div>
+            <p class="mudo pequeno">{{ num(c.municipiosComAlertas) }} com alertas · {{ c.ufsComColeta }} de {{ c.ufsTotal }} UFs com coleta</p>
+            <div class="ufs">
+              @for (u of c.porUf; track u.uf) {
+                <span class="uf" [style.--p]="u.percentual" [attr.title]="u.uf + ': ' + u.coletados + ' de ' + u.total + ' municípios · ' + u.comAlertas + ' com alertas'">{{ u.uf }}</span>
+              }
+            </div>
+          } @else {
+            <p class="vazio">O backend não respondeu à rota de cobertura.</p>
+          }
+        </article>
+        <article class="cartao">
+          <p class="rot">Contratos públicos (PNCP, coleta nacional)</p>
+          @if (coberturaPncp() === undefined) {
+            <div class="esq" style="height: 60px"></div>
+          } @else if (coberturaPncp(); as c) {
+            <p class="grande mono">{{ num(c.contratos) }} <small>contratos</small></p>
+            <div class="trilho"><div class="enchimento" [style.width.%]="c.execucao.progresso"></div></div>
+            <p class="mudo pequeno">{{ pct(c.execucao.progresso) }} dos dias desde {{ c.periodo.inicio }} · {{ num(c.dias.ok) }} de {{ num(c.dias.total) }} dias coletados
+              @if (c.dias.erro) { · {{ num(c.dias.erro) }} com erro }</p>
+            <p class="mudo pequeno">Estado: {{ c.execucao.estado }}@if (c.execucao.diaAtual) { · dia em coleta {{ c.execucao.diaAtual }} } · coletado de {{ c.periodo.coletadoDe ?? '—' }} a {{ c.periodo.coletadoAte ?? '—' }}</p>
+            <a class="link-texto pequeno" routerLink="/app/investigacao/contratos">Abrir painel de contratos →</a>
+          } @else {
+            <p class="vazio">O serviço de inteligência não respondeu.</p>
+          }
+        </article>
+      </div>
+    </section>
+
+    <section class="secao">
+      <div class="secao-cab">
+        <div><h2>Integrações</h2><p class="secao-sub">Última execução e próxima consulta prevista de cada fonte com adaptador</p></div>
+        <div class="segmentos" role="tablist" aria-label="Filtrar integrações">
+          <button type="button" role="tab" [class.ativo]="filtro() === 'todas'" [attr.aria-selected]="filtro() === 'todas'" (click)="filtro.set('todas')">Todas · {{ p.integracoes.length }}</button>
+          <button type="button" role="tab" [class.ativo]="filtro() === 'falha'" [attr.aria-selected]="filtro() === 'falha'" (click)="filtro.set('falha')">Com falha · {{ contagemFalha() }}</button>
+          <button type="button" role="tab" [class.ativo]="filtro() === 'sincronizadas'" [attr.aria-selected]="filtro() === 'sincronizadas'" (click)="filtro.set('sincronizadas')">Sincronizadas · {{ p.basesSincronizadas }}</button>
+        </div>
+      </div>
+      <div class="tabela-rolagem">
+        <table class="t-int">
+          <thead><tr><th>Fonte</th><th>Situação</th><th>Frequência</th><th>Última sincronização</th><th>Última execução</th><th>Próxima consulta</th></tr></thead>
+          <tbody>
+            @for (i of integracoes(); track i.codigo) {
+              <tr>
+                <td><span class="nome">{{ i.nome }}</span><span class="mudo pequeno mono codigo" [title]="i.codigo + ' · ' + i.orgao">{{ i.codigo }} · {{ i.orgao }}</span></td>
+                <td><span class="selo" [attr.data-s]="i.status">{{ rotuloStatusFonte(i) }}</span>
+                  @if (i.falhasSeguidas) { <span class="mudo pequeno falhas">{{ i.falhasSeguidas }} falha(s) seguida(s)</span> }</td>
+                <td class="mudo" [title]="i.frequencia ?? ''">{{ i.frequencia ?? '—' }}</td>
+                <td><span [title]="data(i.ultimaSincronizacao)">{{ rel(i.ultimaSincronizacao) }}</span></td>
+                <td><span [class.texto-erro]="i.ultimaExecucaoStatus === 'FALHA'">{{ rotuloExecucao(i.ultimaExecucaoStatus) }}</span>
+                  @if (i.ultimaExecucaoFim) { <span class="mudo"> · {{ rel(i.ultimaExecucaoFim) }}</span> }
+                  @if (i.ultimaExecucaoStatus === 'FALHA' && i.ultimoErro) { <span class="erro-linha" [title]="i.ultimoErro">{{ i.ultimoErro }}</span> }</td>
+                <td [title]="i.criterioProxima"><span>{{ i.proximaPrevista ? rel(i.proximaPrevista) : '—' }}</span><span class="mudo pequeno criterio">{{ i.criterioProxima }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="vazio">Nenhuma integração neste filtro.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="secao">
+      <div class="secao-cab"><div><h2>Histórico de ciclos</h2>
+        <p class="secao-sub">Rodadas contínuas só são registradas quando disparam alguma ingestão</p></div></div>
+      <div class="tabela-rolagem">
+        <table>
+          <thead><tr><th>#</th><th>Tipo</th><th>Início</th><th>Duração</th><th>Ingestões</th><th>Gravados</th><th>Alertas novos</th><th>Situação</th></tr></thead>
+          <tbody>
+            @for (c of p.ciclos; track c.id) {
+              <tr class="clicavel" tabindex="0" [attr.aria-expanded]="cicloAberto() === c.id"
+                (click)="cicloAberto.set(cicloAberto() === c.id ? null : c.id)"
+                (keydown.enter)="cicloAberto.set(cicloAberto() === c.id ? null : c.id)">
+                <td class="mono mudo">{{ c.id }}</td>
+                <td>{{ c.tipoRotulo }} <span class="mudo pequeno">{{ c.disparo === 'MANUAL' ? 'manual' : 'agendado' }}</span></td>
+                <td>{{ data(c.iniciadoEm) }}</td>
+                <td class="mono">{{ duracaoCiclo(c) }}</td>
+                <td class="mono">{{ c.fontesConcluidas ?? '…' }}/{{ c.fontesDisparadas ?? 0 }}@if (c.fontesComFalha) { <span class="texto-erro"> · {{ c.fontesComFalha }} falha(s)</span> }</td>
+                <td class="mono">{{ num(c.registrosGravados) }}</td>
+                <td class="mono">{{ num(c.alertasNovos) }}</td>
+                <td><span class="selo" [attr.data-c]="c.status">{{ c.statusRotulo }}</span></td>
+              </tr>
+              @if (cicloAberto() === c.id) {
+                <tr class="detalhe"><td colspan="8">{{ c.resumo ?? 'Ciclo ainda em andamento.' }}
+                  @if (c.regrasAvaliadas != null) { <span class="mudo"> {{ c.regrasAvaliadas }} regras reavaliadas.</span> }</td></tr>
+              }
+            } @empty {
+              <tr><td colspan="8" class="vazio">Nenhum ciclo registrado ainda. A primeira rodada contínua roda {{ rel(p.estado.proximaContinua) }}.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="nota">Os alertas são indícios para análise humana: o agente não classifica nenhuma ocorrência como fraude ou corrupção. Cada alerta traz a regra, os valores comparados, o período e a procedência (fonte, data de coleta e link oficial), e a revisão (confirmar, descartar, observar) fica registrada no histórico do alerta. Contagens de "gravados" somam registros novos e alterados: o gravador não separa as duas situações.</p>
+  } @else {
+    <p class="vazio">O backend não respondeu ao painel do agente. Nenhum número é exibido sem resposta do servidor.</p>
+  }
+</main>

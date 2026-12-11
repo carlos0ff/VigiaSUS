@@ -1,0 +1,32 @@
+/* Tokens do chat com os agentes (tema escuro, como o restante da plataforma). */
+:host {
+  --cc-fundo: #09090b;
+  --cc-lateral: #111113;
+  --cc-superficie: #18181b;
+  --cc-superficie-2: #1f1f23;
+  --cc-borda: #27272a;
+  --cc-borda-forte: #3f3f46;
+  --cc-recebida: #1c1c21;
+  --cc-enviada: #312e81;
+  --cc-enviada-texto: #eef2ff;
+  --cc-primaria: #6366f1;
+  --cc-primaria-hover: #4f46e5;
+  --cc-primaria-texto: #a5b4fc;
+  --cc-primaria-fundo: rgba(99, 102, 241, 0.14);
+  --cc-texto: #fafafa;
+  --cc-texto-2: #a1a1aa;
+  --cc-texto-3: #71717a;
+  --cc-foco: #818cf8;
+  --cc-sombra: 0 18px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --cc-sucesso: #22c55e;
+  --cc-alerta: #f59e0b;
+  --cc-erro: #f87171;
+  --cc-erro-fundo: rgba(248, 113, 113, 0.1);
+  --cc-ref-fundo: rgba(99, 102, 241, 0.16);
+  --cc-rotulo-fundo: rgba(161, 161, 170, 0.16);
+  --cc-fonte: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --cc-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
+  color-scheme: dark;
+  font-family: var(--cc-fonte);
+  color: var(--cc-texto);
+}

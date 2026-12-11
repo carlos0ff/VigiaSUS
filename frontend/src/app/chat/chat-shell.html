@@ -1,0 +1,109 @@
+<div class="grade">
+  <!-- ───── Conversas ───── -->
+  <aside class="lateral" aria-label="Conversas">
+    <header class="cab">
+      <div class="marca">
+        <span class="logo" aria-hidden="true"><app-icone nome="sparkles" [tamanho]="16" /></span>
+        <div class="min-w-0"><strong>VigiaSUS Intelligence</strong><small>{{ statusEquipe() }}</small></div>
+      </div>
+      <div class="botoes">
+        <div class="ancora">
+          <button type="button" class="ico" aria-label="Nova conversa" title="Nova conversa" aria-haspopup="menu"
+            [attr.aria-expanded]="menu() === 'nova'" (click)="alternarMenu('nova', $event)"><app-icone nome="plus" [tamanho]="18" /></button>
+          @if (menu() === 'nova') {
+            <div class="menu" role="menu" (click)="$event.stopPropagation()">
+              <p class="menu-tit">Nova conversa com…</p>
+              <button type="button" role="menuitem" (click)="nova('central')"><app-agente-avatar participante="central" [tamanho]="24" />{{ central.curto }}</button>
+              @for (a of agentes; track a.id) {
+                <button type="button" role="menuitem" (click)="nova(a.id)"><app-agente-avatar [participante]="a.id" [tamanho]="24" />{{ a.codinome }} <small>{{ a.titulo }}</small></button>
+              }
+            </div>
+          }
+        </div>
+        @if (modo() === 'mini') {
+          <button type="button" class="ico" aria-label="Abrir em tela cheia" title="Tela cheia" (click)="expandir.emit()"><app-icone nome="external-link" [tamanho]="16" /></button>
+        } @else {
+          <button type="button" class="ico" aria-label="Voltar ao mini chat" title="Mini chat" (click)="encolher.emit()"><app-icone nome="rows-2" [tamanho]="16" /></button>
+        }
+      </div>
+    </header>
+    <app-lista-conversas />
+  </aside>
+
+  <!-- ───── Conversa ───── -->
+  <section class="conversa" aria-label="Conversa">
+    @if (atual(); as c) {
+      <header class="cab cab-conversa">
+        <button type="button" class="ico voltar" aria-label="Voltar para as conversas" (click)="voltar()"><app-icone nome="chevron-left" [tamanho]="20" /></button>
+        <button type="button" class="quem" (click)="contexto.set(!contexto())" [attr.aria-label]="'Perfil e contexto de ' + store.titulo(c)">
+          <app-agente-avatar [participante]="c.participante" [tamanho]="38" [status]="statusPonto(c.participante)" />
+          <span class="min-w-0">
+            <strong [attr.title]="c.participante === 'central' ? central.nome : null">{{ c.participante === 'central' ? central.curto : ag()?.codinome }}</strong>
+            <small [class.ativo]="store.processando(c.id)">{{ subtitulo() }}</small>
+          </span>
+        </button>
+        <div class="botoes">
+          <div class="ancora">
+            <button type="button" class="ico" aria-label="Trocar de agente" title="Trocar de agente" aria-haspopup="menu"
+              [attr.aria-expanded]="menu() === 'agentes'" (click)="alternarMenu('agentes', $event)"><app-icone nome="users" [tamanho]="17" /></button>
+            @if (menu() === 'agentes') {
+              <div class="menu" role="menu" (click)="$event.stopPropagation()">
+                <p class="menu-tit">Conversar com…</p>
+                <button type="button" role="menuitem" [class.atual]="c.participante === 'central'" (click)="abrir('central')">
+                  <app-agente-avatar participante="central" [tamanho]="24" />{{ central.curto }}</button>
+                @for (a of agentes; track a.id) {
+                  <button type="button" role="menuitem" [class.atual]="c.participante === a.id" (click)="abrir(a.id)">
+                    <app-agente-avatar [participante]="a.id" [tamanho]="24" [status]="statusPonto(a.id)" />{{ a.codinome }} <small>{{ a.titulo }}</small></button>
+                }
+              </div>
+            }
+          </div>
+          <button type="button" class="ico" aria-label="Pesquisar na conversa" title="Pesquisar na conversa" [attr.aria-pressed]="buscando()"
+            (click)="alternarBusca()"><app-icone nome="search" [tamanho]="17" /></button>
+          <button type="button" class="ico so-largo" aria-label="Painel de contexto" title="Contexto investigativo" [attr.aria-pressed]="contexto()"
+            (click)="contexto.set(!contexto())"><app-icone nome="columns-3" [tamanho]="17" /></button>
+          @if (modo() === 'mini') {
+            <button type="button" class="ico" aria-label="Abrir em tela cheia" title="Tela cheia" (click)="expandir.emit()"><app-icone nome="external-link" [tamanho]="16" /></button>
+          }
+          <div class="ancora">
+            <button type="button" class="ico" aria-label="Mais opções" title="Mais opções" aria-haspopup="menu"
+              [attr.aria-expanded]="menu() === 'mais'" (click)="alternarMenu('mais', $event)"><app-icone nome="ellipsis" [tamanho]="18" /></button>
+            @if (menu() === 'mais') {
+              <div class="menu" role="menu" (click)="$event.stopPropagation()">
+                <button type="button" role="menuitem" (click)="contexto.set(true); menu.set(null)">Perfil e contexto investigativo</button>
+                <button type="button" role="menuitem" [disabled]="!c.mensagens.length" (click)="exportar(false)">Exportar conversa (.md)</button>
+                <button type="button" role="menuitem" [disabled]="!c.mensagens.length" (click)="exportar(true)">Gerar relatório investigativo (.md)</button>
+                <button type="button" role="menuitem" (click)="nova(c.participante)">Nova conversa com {{ store.titulo(c) }}</button>
+                <button type="button" role="menuitem" (click)="arquivar()">Arquivar conversa</button>
+              </div>
+            }
+          </div>
+        </div>
+      </header>
+      @if (buscando()) {
+        <div class="busca-conversa">
+          <app-icone nome="search" [tamanho]="14" />
+          <label class="sr-only" for="busca-na-conversa-{{ modo() }}">Pesquisar nesta conversa</label>
+          <input id="busca-na-conversa-{{ modo() }}" type="search" placeholder="Pesquisar nesta conversa" [value]="termo()" (input)="termo.set($any($event.target).value)" />
+        </div>
+      }
+      <app-lista-mensagens class="mensagens" [conversa]="c" [busca]="termo()" (citar)="store.citacao.set({ analise: c.analise, referencia: $event })" />
+      <app-compositor [conversa]="c" />
+    } @else {
+      <div class="inicio">
+        <app-agente-avatar participante="central" [tamanho]="72" />
+        <h2>VigiaSUS Intelligence</h2>
+        <p>Converse com a equipe de agentes sobre uma análise concluída. Escolha uma conversa ao lado, ou abra a Central de Investigação para perguntar a todos os agentes.</p>
+        <button type="button" class="primario" (click)="abrir('central')">Abrir a Central de Investigação</button>
+        @if (store.estadoModelo(); as e) {
+          <p class="situacao" [class.erro]="!e.disponivel">{{ e.disponivel ? 'Modelo ' + e.modelo + ' disponível' + (e.carregado ? ' e carregado' : '') : e.mensagem }}</p>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ───── Contexto ───── -->
+  @if (contexto() && atual(); as c) {
+    <app-contexto-investigacao class="contexto" [conversa]="c" (fechar)="contexto.set(false)" />
+  }
+</div>
