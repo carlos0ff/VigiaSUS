@@ -1,32 +1,18 @@
 <p align="center">
-  <img src="./.github/vigiasus-banner.svg" width="100%" alt="VigiaSUS — Detecção de irregularidades no SUS com grafos">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/wordmark-dark.svg">
+    <img src="./.github/wordmark.svg" width="640" alt="VigiaSUS">
+  </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/carlos0ff/VigiaSUS/stargazers"><img src="https://img.shields.io/github/stars/carlos0ff/VigiaSUS?style=for-the-badge&labelColor=1f2328&label=Stars&logo=github&logoColor=white&color=e3b341" alt="Stars"></a>
-  <a href="https://github.com/carlos0ff/VigiaSUS/network/members"><img src="https://img.shields.io/github/forks/carlos0ff/VigiaSUS?style=for-the-badge&labelColor=1f2328&label=Forks&logo=git&logoColor=F05032&color=2f81f7" alt="Forks"></a>
-  <a href="https://github.com/carlos0ff/VigiaSUS/issues"><img src="https://img.shields.io/github/issues/carlos0ff/VigiaSUS?style=for-the-badge&labelColor=1f2328&label=Issues&logo=github&logoColor=white&color=3fb950" alt="Issues"></a>
+  <a href="https://github.com/carlos0ff/VigiaSUS/stargazers"><img src="https://img.shields.io/github/stars/carlos0ff/VigiaSUS?labelColor=1f2328&style=for-the-badge&color=e3b341&label=STARS&logo=github" alt="Stars"></a>
+  <a href="https://github.com/carlos0ff/VigiaSUS/network/members"><img src="https://img.shields.io/github/forks/carlos0ff/VigiaSUS?labelColor=1f2328&style=for-the-badge&color=2f81f7&label=FORKS&logo=git" alt="Forks"></a>
+  <a href="https://github.com/carlos0ff/VigiaSUS/issues"><img src="https://img.shields.io/github/issues/carlos0ff/VigiaSUS?labelColor=1f2328&style=for-the-badge&color=3fb950&label=ISSUES&logo=github" alt="Issues"></a>
   <a href="https://github.com/carlos0ff/VigiaSUS/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-f0883e?style=for-the-badge&labelColor=1f2328&label=License&logo=opensourceinitiative&logoColor=26843e&color=f0883e" alt="License AGPL-3.0"></a>
-  <a href="https://github.com/carlos0ff/VigiaSUS/tree/main/backend"><img src="https://img.shields.io/badge/Linguagem-Java-ED8B00?style=for-the-badge&labelColor=1f2328&label=Linguagem&logo=openjdk&logoColor=ED8B00&color=ED8B00" alt="Linguagem Java"></a>
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Java-E87500?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java">
-  <img src="https://img.shields.io/badge/Neo4j-126DA3?style=for-the-badge&logo=neo4j&logoColor=white" alt="Neo4j">
-  <img src="https://img.shields.io/badge/Angular-C51D48?style=for-the-badge&logo=angular&logoColor=white" alt="Angular">
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
-  <img src="https://img.shields.io/badge/Docker-156BC1?style=for-the-badge&logo=docker&logoColor=white" alt="Docker">
-</p>
-
-<p align="center">
-  <a href="#primeira-consulta">Primeira consulta</a> ·
-  <a href="#execução-local">Execução local</a> ·
-  <a href="#arquitetura">Arquitetura</a> ·
-  <a href="#api">API</a> ·
-  <a href="#regras-de-alerta">Alertas</a> ·
-  <a href="#bases-de-dados">Fontes</a> ·
-  <a href="#como-contribuir">Contribuir</a>
-</p>
+# VigiaSUS
 
 O **VigiaSUS** reúne dados públicos sobre estabelecimentos de saúde, estoques de medicamentos e gastos federais. A partir do código CNES de uma unidade, você pode explorar suas conexões no grafo e identificar registros que merecem revisão.
 

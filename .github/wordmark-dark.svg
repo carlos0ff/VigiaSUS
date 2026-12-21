@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="670" height="123" viewBox="0 0 670 123" role="img" aria-label="VigiaSUS">
+<style>
+@media(prefers-reduced-motion:no-preference){
+  .symbol{animation:lift 5s ease-in-out infinite}
+  .accent{animation:glint 5s ease-in-out infinite}
+  @keyframes lift{0%,35%,100%{transform:translateY(0)}15%{transform:translateY(-6px)}}
+  @keyframes glint{0%,16%,52%,100%{fill:#27d4f2}31%{fill:#f1f4ff}}
+}
+</style>
+<g transform="translate(35 11.5)" stroke-linecap="round" stroke-linejoin="round"><g class="symbol"><g transform="translate(50 50) scale(2.24)"><path d="M-6 -6V-16Q-6 -19 -3 -19H3Q6 -19 6 -16V-6H16Q19 -6 19 -3V3Q19 6 16 6H6V16Q6 19 3 19H-3Q-6 19 -6 16V6H-16Q-19 6 -19 3V-3Q-19 -6 -16 -6Z" fill="#f1f4ff" stroke="none" stroke-width="0"/><path d="M-19 -3Q-19 -6 -16 -6C-4 -6 6 4 6 16Q6 19 3 19H-3Q-6 19 -6 16Q-7 7 -16 6Q-19 6 -19 3Z" fill="#27d4f2" stroke="none" stroke-width="0"/></g></g></g>
+<text x="158" y="101.18" font-family="Arial, Helvetica, sans-serif" font-size="124" font-weight="900" letter-spacing="-3" textLength="477" lengthAdjust="spacingAndGlyphs" fill="#f1f4ff">Vigia<tspan class="accent" fill="#27d4f2">SUS</tspan></text>
+</svg>
