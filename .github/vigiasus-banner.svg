@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="300" viewBox="0 0 1120 300" role="img" aria-labelledby="title desc">
+<title id="title">VigiaSUS</title>
+<desc id="desc">Detecção de irregularidades no SUS com grafos</desc>
+<defs>
+<linearGradient id="bg" x2="1" y2=".25"><stop stop-color="#10143d"/><stop offset=".56" stop-color="#191f58"/><stop offset="1" stop-color="#0b2246"/></linearGradient>
+<radialGradient id="halo"><stop stop-color="#00c6ed" stop-opacity=".23"/><stop offset="1" stop-color="#00c6ed" stop-opacity="0"/></radialGradient>
+<clipPath id="bounds"><rect width="1120" height="300" rx="26"/></clipPath>
+</defs>
+<style>
+@media(prefers-reduced-motion:no-preference){
+.signal{animation:flow 5s linear infinite}
+.pulse{animation:ping 2.5s ease-out infinite}
+@keyframes flow{to{stroke-dashoffset:-360}}
+@keyframes ping{0%{r:13px;opacity:.85}85%,100%{r:39px;opacity:0}}
+}
+</style>
+<g clip-path="url(#bounds)">
+<rect width="1120" height="300" fill="url(#bg)"/>
+<circle cx="885" cy="150" r="290" fill="url(#halo)"/>
+<g fill="none" stroke="#5b99dd" stroke-width="2" opacity=".39">
+<polyline points="626,30 688,98 778,53 885,-12 964,90 1090,43 1150,126 1046,171 1127,266 1019,322 911,238 806,323 732,217 665,304"/>
+<polyline points="688,98 732,217 829,143 688,98"/>
+<polyline points="778,53 829,143 964,90 1046,171 911,238 829,143"/>
+<polyline points="732,217 911,238 964,90"/>
+<polyline points="1046,171 1090,43"/>
+<polyline points="778,53 964,90"/>
+</g>
+<path d="M688 98L829 143 964 90 1046 171 911 238 732 217 829 143" fill="none" stroke="#45e2ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="19 161" class="signal"/>
+<g transform="translate(688 98)"><circle r="9" fill="#8bb5ff" stroke="#153360" stroke-width="5"/><circle r="3" fill="white"/></g>
+<g transform="translate(778 53)"><circle r="9" fill="#8bb5ff" stroke="#153360" stroke-width="5"/><circle r="3" fill="white"/></g>
+<g transform="translate(829 143)"><circle class="pulse" r="24" fill="none" stroke="#47deff" opacity=".55"/><circle r="14" fill="#21d2f6" stroke="#153360" stroke-width="5"/><circle r="3" fill="white"/></g>
+<g transform="translate(732 217)"><circle r="9" fill="#8bb5ff" stroke="#153360" stroke-width="5"/><circle r="3" fill="white"/></g>
+<g transform="translate(911 238)"><circle r="9" fill="#8bb5ff" stroke="#153360" stroke-width="5"/><circle r="3" fill="white"/></g>
+<g transform="translate(964 90)"><circle class="pulse" r="24" fill="none" stroke="#47deff" opacity=".55" style="animation-delay:-1.25s"/><circle r="14" fill="#21d2f6" stroke="#153360" stroke-width="5"/><circle r="3" fill="white"/></g>
+<g transform="translate(1046 171)"><circle r="9" fill="#8bb5ff" stroke="#153360" stroke-width="5"/><circle r="3" fill="white"/></g>
+<g transform="translate(1090 43)"><circle r="9" fill="#8bb5ff" stroke="#153360" stroke-width="5"/><circle r="3" fill="white"/></g>
+<g transform="translate(119 120) scale(2.9)"><path d="M-6 -6V-16Q-6 -19 -3 -19H3Q6 -19 6 -16V-6H16Q19 -6 19 -3V3Q19 6 16 6H6V16Q6 19 3 19H-3Q-6 19 -6 16V6H-16Q-19 6 -19 3V-3Q-19 -6 -16 -6Z" fill="#FFFFFF" stroke="none" stroke-width="0"/><path d="M-19 -3Q-19 -6 -16 -6C-4 -6 6 4 6 16Q6 19 3 19H-3Q-6 19 -6 16Q-7 7 -16 6Q-19 6 -19 3Z" fill="#00B9DF" stroke="none" stroke-width="0"/></g>
+<g font-family="Arial, Helvetica, sans-serif" fill="#fff">
+<text x="195" y="155" font-size="102" font-weight="bold" letter-spacing="-5">Vigia<tspan fill="#27d4f2">SUS</tspan></text>
+<text x="65" y="226" font-size="26" fill="#d6e5ff">Detecção de irregularidades no SUS com grafos</text>
+</g>
+</g>
+</svg>
