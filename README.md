@@ -32,6 +32,8 @@ O **VigiaSUS** reúne dados públicos sobre estabelecimentos de saúde, estoques
 
 Projeto de conclusão de curso em Ciência da Computação, em desenvolvimento.
 
+> **Uso de IA** — Desenvolvo o código do projeto sem IA. Usei IA para criar as imagens e editar este README.
+
 ## Primeira consulta
 
 1. [Inicie a interface](#só-a-interface) e abra [localhost:4200](http://localhost:4200).
