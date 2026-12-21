@@ -1,12 +1,8 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./.github/wordmark-dark.svg">
-    <img src="./.github/wordmark.svg" width="640" alt="VigiaSUS">
+    <img src="./.github/wordmark.svg" width="640" alt="VigiaSUS — Análise de dados do SUS com grafos">
   </picture>
-</p>
-
-<p align="center">
-  Análise de dados públicos do SUS com grafos.
 </p>
 
 <p align="center">
