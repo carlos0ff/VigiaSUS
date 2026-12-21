@@ -11,6 +11,14 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Java-E87500?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java">
+  <img src="https://img.shields.io/badge/Neo4j-126DA3?style=for-the-badge&logo=neo4j&logoColor=white" alt="Neo4j">
+  <img src="https://img.shields.io/badge/Angular-C51D48?style=for-the-badge&logo=angular&logoColor=white" alt="Angular">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Docker-156BC1?style=for-the-badge&logo=docker&logoColor=white" alt="Docker">
+</p>
+
+<p align="center">
   <a href="#primeira-consulta">Primeira consulta</a> ·
   <a href="#execução-local">Execução local</a> ·
   <a href="#arquitetura">Arquitetura</a> ·
