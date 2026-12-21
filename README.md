@@ -1,92 +1,73 @@
 <p align="center">
-  <img src="./.github/vigiasus-banner.svg" width="100%" alt="VigiaSUS — Detecção de irregularidades no SUS com grafos">
-</p>
-
-<!--p align="center">
-  <img src="https://img.shields.io/static/v1?label=Linguagem&message=Java&style=for-the-badge&color=ED8B00&labelColor=1f2328&logo=openjdk" alt="Linguagem: Java">
-  <a href="https://angular.io/"><img src="https://img.shields.io/static/v1?label=Angular&message=21&style=for-the-badge&color=DD0031&labelColor=1f2328&logo=angular" alt="Angular 21"></a>
-  <a href="https://spring.io/"><img src="https://img.shields.io/static/v1?label=Spring%20Boot&message=3&style=for-the-badge&color=6DB33F&labelColor=1f2328&logo=springboot" alt="Spring Boot 3"></a>
-  <a href="https://neo4j.com/"><img src="https://img.shields.io/static/v1?label=Neo4j&message=5&style=for-the-badge&color=018BFF&labelColor=1f2328&logo=neo4j" alt="Neo4j 5"></a>
-</p -->
-
-<p align="center">
-   <img src="https://img.shields.io/static/v1?label=Linguagem&message=Java&style=for-the-badge&color=ED8B00&labelColor=1f2328&logo=openjdk" alt="Linguagem: Java" />
-  <a href="https://angular.io/"><img src="https://img.shields.io/static/v1?label=Angular&message=21&style=for-the-badge&color=DD0031&labelColor=1f2328&logo=angular" alt="Angular 21"></a>
-  <a href="https://github.com/carlos0ff/VigiaSUS/stargazers"><img src="https://img.shields.io/github/stars/carlos0ff/VigiaSUS?style=for-the-badge&color=e3b341&labelColor=1f2328&label=STARS&logo=github" alt="Stars"></a>
-  <a href="https://github.com/carlos0ff/VigiaSUS/network/members"><img src="https://img.shields.io/github/forks/carlos0ff/VigiaSUS?style=for-the-badge&color=2f81f7&labelColor=1f2328&label=FORKS&logo=git" alt="Forks"></a>
-  <a href="https://github.com/carlos0ff/VigiaSUS/issues"><img src="https://img.shields.io/github/issues/carlos0ff/VigiaSUS?style=for-the-badge&color=3fb950&labelColor=1f2328&label=ISSUES&logo=github" alt="Issues"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/static/v1?label=&message=AGPL-3.0&style=for-the-badge&color=f0883e&labelColor=1f2328&logo=opensourceinitiative" alt="Licença: AGPL-3.0"></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/vigiasus-banner-dark.svg">
+    <img src="./.github/vigiasus-banner.svg" width="100%" alt="VigiaSUS — Análise de dados públicos de saúde">
+  </picture>
 </p>
 
 <p align="center">
-  <b>Vigilância de irregularidades no SUS com grafos de conhecimento.</b><br>
-  Cruza bases públicas de saúde e de transparência para revelar desvios, superfaturamento e empresas de fachada.
+  <img src="https://img.shields.io/badge/Java-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java">
+  <img src="https://img.shields.io/badge/Spring%20Boot-48872C?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
+  <img src="https://img.shields.io/badge/Angular-C31B50?style=flat-square&logo=angular&logoColor=white" alt="Angular">
+  <img src="https://img.shields.io/badge/Neo4j-126DA3?style=flat-square&logo=neo4j&logoColor=white" alt="Neo4j">
+  <img src="https://img.shields.io/badge/PostgreSQL-365985?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Docker-156BC1?style=flat-square&logo=docker&logoColor=white" alt="Docker">
 </p>
 
 <p align="center">
-  <a href="#-sobre">Sobre</a> •
-  <a href="#-início-rápido">Início rápido</a> •
-  <a href="#-arquitetura">Arquitetura</a> •
-  <a href="#-api">API</a> •
-  <a href="#-bases-de-dados">Bases de dados</a> •
-  <a href="#-roadmap">Roadmap</a> •
-  <a href="#-como-contribuir">Contribuir</a>
+  <a href="#primeira-consulta">Primeira consulta</a> ·
+  <a href="#execução-local">Execução local</a> ·
+  <a href="#arquitetura">Arquitetura</a> ·
+  <a href="#api">API</a> ·
+  <a href="#regras-de-alerta">Alertas</a> ·
+  <a href="#bases-de-dados">Fontes</a> ·
+  <a href="#como-contribuir">Contribuir</a>
 </p>
 
----
+O **VigiaSUS** reúne dados públicos sobre estabelecimentos de saúde, estoques de medicamentos e gastos federais. A partir do código CNES de uma unidade, você pode explorar suas conexões no grafo e identificar registros que merecem revisão.
 
-## 🔎 Sobre
+Projeto de conclusão de curso em Ciência da Computação, em desenvolvimento.
 
-O Brasil destina **R$ 244 bilhões por ano ao SUS**. Estimativas do TCU e da CGU indicam que mais de **R$ 20 bilhões são desviados anualmente**, por superfaturamento, empresas fantasma e fraudes em AIH.
+## Primeira consulta
 
-O problema não é falta de dado: os dados estão espalhados em dezenas de bases do governo que não conversam entre si.
+1. [Inicie a interface](#só-a-interface) e abra [localhost:4200](http://localhost:4200).
+2. Pesquise pelo código CNES `2078015`. Confira o nome da unidade e a origem dos dados exibidos.
+3. Explore os nós do grafo e confira quais vínculos aparecem para a unidade. Se houver alertas, consulte as [regras de classificação](#regras-de-alerta).
 
-O VigiaSUS liga essas bases num **grafo de conhecimento**. Cada hospital, repasse, CNPJ e medicamento vira um nó; cada relação suspeita vira uma aresta vermelha. O que portais isolados escondem, o grafo mostra.
+> [!NOTE]
+> Um alerta orienta a investigação. Por exemplo, um estoque registrado em uma unidade sem farmácia pode indicar um cadastro desatualizado. Confira as datas e a fonte antes de concluir que houve irregularidade.
 
-| Recurso | O que faz |
-|---|---|
-| 🕸️ **Grafo interativo** | Entidades e relações navegáveis com Cytoscape.js, com cores e formas por tipo e por risco |
-| 🚨 **Alertas** | Regras que cruzam CNES, estoque de medicamentos, gastos federais e sanções do TCU |
-| 📊 **Dashboard** | KPIs nacionais: orçado × executado × desviado, alertas ativos por severidade |
-| 🌐 **Dados ao vivo** | Consulta direta às APIs abertas do DATASUS, Portal da Transparência, TCU e SIOPS |
-| 📴 **Funciona offline** | Sem backend nem internet, o frontend usa dados de demonstração |
+## Execução local
 
-> 🎓 **TCC de Ciência da Computação**, em desenvolvimento.
+| Objetivo | Opção | Requisitos |
+| --- | --- | --- |
+| Explorar a interface | [Só a interface](#só-a-interface) | Node.js e npm |
+| Executar todos os serviços | [Docker Compose](#docker-compose) | Docker com Compose |
+| Desenvolver a API | [Configuração manual](#configuração-manual) | Java, Maven, Neo4j e PostgreSQL |
 
----
-
-## 🚀 Início rápido
-
-Escolha o modo conforme o que você quer ver:
-
-| Modo | Precisa de | Para quê |
-|------|-----------|----------|
-| [1. Só o frontend](#1-só-o-frontend) | Node.js | Conhecer a interface em 2 minutos |
-| [2. Docker Compose](#2-docker-compose) | Docker | Stack completa com um comando |
-| [3. Manual](#3-manual) | Java, Node.js, Neo4j, PostgreSQL | Desenvolver no backend |
-
-### 1. Só o frontend
-
-Não precisa de Java nem de banco. Se o backend não responder, a interface consulta o DATASUS direto e, sem internet, usa dados de demonstração.
-
-```bash
-git clone https://github.com/carlos0ff/VigiaSUS.git
-cd VigiaSUS/frontend
-npm install
-npm start
-```
-
-Abra **http://localhost:4200**.
-
-> 💡 Para ver dados reais, busque o CNES `2078015` (Hospital das Clínicas da FMUSP).
-
-### 2. Docker Compose
+Clone o repositório uma vez. Os comandos de cada opção partem da raiz do projeto.
 
 ```bash
 git clone https://github.com/carlos0ff/VigiaSUS.git
 cd VigiaSUS
-cp .env.example .env      # troque as senhas se quiser
+```
+
+### Só a interface
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+Acesse [localhost:4200](http://localhost:4200). Se a API local estiver indisponível, a interface tenta consultar o DATASUS diretamente. Sem acesso às fontes, ela pode exibir dados de demonstração.
+
+### Docker Compose
+
+```bash
+cp .env.example .env
 docker compose up --build -d
+docker compose ps
 ```
 
 | Serviço | Endereço |
@@ -96,9 +77,9 @@ docker compose up --build -d
 | Neo4j Browser | http://localhost:7474 |
 | PostgreSQL | `localhost:5432` |
 
-Para parar: `docker compose down`. As senhas padrão ficam no [`.env.example`](.env.example) e servem só para desenvolvimento.
+Use `docker compose logs -f backend` para acompanhar a inicialização da API e `docker compose down` para parar os serviços. As credenciais de exemplo em [`.env.example`](.env.example) destinam-se ao desenvolvimento local.
 
-### 3. Manual
+### Configuração manual
 
 <details>
 <summary><b>Pré-requisitos</b></summary>
@@ -152,11 +133,10 @@ npm start
 
 O [`proxy.conf.json`](frontend/proxy.conf.json) encaminha `/api` para o backend e `/api-gov` para a API de dados abertos do Ministério da Saúde, sem problemas de CORS.
 
-Build de produção: `npm run build` (saída em `frontend/dist/frontend/browser/`).
+Para gerar a versão de produção, execute `npm run build` em `frontend/`. A saída fica em `frontend/dist/frontend/browser/`.
 
----
 
-## 🧱 Arquitetura
+## Arquitetura
 
 ```mermaid
 flowchart TB
@@ -197,9 +177,8 @@ VigiaSUS/
 └── docker-compose.yml  # Neo4j + PostgreSQL + backend + frontend
 ```
 
----
 
-## 🔌 API
+## API
 
 | Método | Rota | Retorna |
 |--------|------|---------|
@@ -207,6 +186,7 @@ VigiaSUS/
 | `GET` | `/api/estabelecimentos/{codigoCnes}` | Dados do CNES, estoque, gastos federais, situação no TCU e alertas |
 
 ```bash
+curl http://localhost:8080/api/dashboard/stats
 curl http://localhost:8080/api/estabelecimentos/2078015
 ```
 
@@ -224,11 +204,10 @@ curl http://localhost:8080/api/estabelecimentos/2078015
 
 > Um alerta indica um padrão que merece investigação, **não uma prova de irregularidade**.
 
----
 
-## 📚 Bases de dados
+## Bases de dados
 
-O projeto mapeia cerca de 40 bases públicas. As marcadas com ✅ já são consultadas pelo VigiaSUS; as demais estão no roadmap de ingestão.
+As fontes marcadas com ✅ já são consultadas pelo VigiaSUS. As demais estão mapeadas para possíveis integrações.
 
 <details>
 <summary><b>Saúde — Cadastros e Infraestrutura</b></summary>
@@ -342,9 +321,8 @@ O projeto mapeia cerca de 40 bases públicas. As marcadas com ✅ já são consu
 
 </details>
 
----
 
-## 🧭 Roadmap
+## Roadmap
 
 - [x] Grafo interativo com Cytoscape.js: cores e formas por tipo, arestas direcionais
 - [x] Destaque de empresas suspeitas (losango) e contas offshore (pentágono)
@@ -358,36 +336,33 @@ O projeto mapeia cerca de 40 bases públicas. As marcadas com ✅ já são consu
 - [ ] Cruzamento CNPJ × RAIS × COMPRASNET
 - [ ] Exportação de relatórios para CGU e TCU
 
----
 
-## 🤝 Como contribuir
+## Como contribuir
 
-1. Faça um fork e crie um branch: `git checkout -b feat/minha-melhoria`
+1. Faça um fork e crie uma branch com `git switch -c feat/minha-melhoria`.
 2. Faça commits pequenos, no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat:`, `fix:`, `docs:`...)
 3. Abra um pull request para `main` explicando o que mudou e como testar
 
 Encontrou um bug ou tem uma ideia? Abra uma [issue](https://github.com/carlos0ff/VigiaSUS/issues).
 
----
 
-## ⚖️ Aviso legal
+## Aviso legal
 
 O VigiaSUS é uma ferramenta de transparência e vigilância cívica em saúde pública. Os dados exibidos vêm de fontes governamentais abertas.
 
 Os padrões identificados indicam relações entre entidades e **não constituem prova de irregularidade**. O uso segue a Lei 12.527/2011 (LAI) e a Lei 13.709/2018 (LGPD), no tratamento de dados de interesse público.
 
----
 
-## Autor 👨‍💻
+## Autor
 
 | [<img src="https://avatars.githubusercontent.com/u/49466705?s=115" width="115" /><br /><sub>@carlos0ff</sub>](https://github.com/carlos0ff) |
 |:-:|
 
-## Contribuidores 🖖
+## Contribuidores
 
 | [<img src="https://avatars.githubusercontent.com/u/162178437?s=115" width="115" /><br /><sub>@Samuel-David-Oficial</sub>](https://github.com/Samuel-David-Oficial) | [<img src="https://avatars.githubusercontent.com/u/162184671?s=115" width="115" /><br /><sub>@alexandretoscano23</sub>](https://github.com/alexandretoscano23) | [<img src="https://avatars.githubusercontent.com/u/322829171?s=115" width="115" /><br /><sub>@NatanTheMan</sub>](https://github.com/NatanTheMan) |
 |:-:|:-:|:-:|
 
-## 📄 Licença
+## Licença
 
-Distribuído sob a licença [AGPL-3.0](LICENSE). Código aberto, porque dado público é bem público.
+Distribuído sob a licença [AGPL-3.0](LICENSE).
