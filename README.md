@@ -6,10 +6,15 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Java-B33321?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java">
   <a href="https://github.com/carlos0ff/VigiaSUS/stargazers"><img src="https://img.shields.io/github/stars/carlos0ff/VigiaSUS?labelColor=1f2328&style=for-the-badge&color=e3b341&label=STARS&logo=github" alt="Stars"></a>
+  <img src="https://img.shields.io/badge/Neo4j-1854A3?style=for-the-badge&logo=neo4j&logoColor=white" alt="Neo4j">
   <a href="https://github.com/carlos0ff/VigiaSUS/network/members"><img src="https://img.shields.io/github/forks/carlos0ff/VigiaSUS?labelColor=1f2328&style=for-the-badge&color=2f81f7&label=FORKS&logo=git" alt="Forks"></a>
+  <img src="https://img.shields.io/badge/Angular-C3002F?style=for-the-badge&logo=angular&logoColor=white" alt="Angular">
   <a href="https://github.com/carlos0ff/VigiaSUS/issues"><img src="https://img.shields.io/github/issues/carlos0ff/VigiaSUS?labelColor=1f2328&style=for-the-badge&color=3fb950&label=ISSUES&logo=github" alt="Issues"></a>
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
   <a href="https://github.com/carlos0ff/VigiaSUS/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-f0883e?style=for-the-badge&labelColor=1f2328&label=License&logo=opensourceinitiative&logoColor=26843e&color=f0883e" alt="License AGPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Docker-156BC1?style=for-the-badge&logo=docker&logoColor=white" alt="Docker">
 </p>
 
 # VigiaSUS
