@@ -1,4 +1,22 @@
 services:
+  intelligence:
+    build: ./intelligence
+    environment:
+      INTELLIGENCE_KEY: ${INTELLIGENCE_KEY:-}
+      INTELLIGENCE_USERS: ${INTELLIGENCE_USERS:-}
+      INTELLIGENCE_LOCAL_HTTP: ${INTELLIGENCE_LOCAL_HTTP:-0}
+      INTELLIGENCE_RETENTION_DAYS: ${INTELLIGENCE_RETENTION_DAYS:-365}
+      TRANSPARENCIA_API_KEY: ${TRANSPARENCIA_API_KEY:-}
+      DATAJUD_API_KEY: ${DATAJUD_API_KEY:-}
+      INTELLIGENCE_AI_URL: ${INTELLIGENCE_AI_URL:-}
+      INTELLIGENCE_AI_MODEL: ${INTELLIGENCE_AI_MODEL:-}
+    volumes:
+      - intelligence_data:/data
+    ports:
+      - "127.0.0.1:8091:8091"
+    security_opt:
+      - no-new-privileges:true
+
 
   # ── Banco de grafo ──────────────────────────────────────────
   neo4j:
@@ -78,5 +96,6 @@ services:
         condition: service_healthy
 
 volumes:
+  intelligence_data:
   neo4j_data:
   pg_data:

@@ -3,9 +3,12 @@ package com.saude.vigisus.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import java.time.Duration;
 
 /**
  * Configuração central de infraestrutura HTTP e CORS do VigiaSUS.
@@ -31,6 +34,9 @@ public class AppConfig implements WebMvcConfigurer {
     @Value("${dados.abertos.saude.base-url:https://dadosabertos.saude.gov.br}")
     private String dadosAbertosBaseUrl;
 
+    @Value("${ibge.api.base-url:https://servicodados.ibge.gov.br}")
+    private String ibgeBaseUrl;
+
     /**
      * {@link RestClient} para as APIs CNES e BNAFAR/HORUS do Ministério da Saúde.
      *
@@ -51,21 +57,18 @@ public class AppConfig implements WebMvcConfigurer {
      * @return cliente configurado com a URL base {@code transparencia.api.base-url}
      */
     @Bean
-    public RestClient transparenciaRestClient() {
+    public RestClient transparenciaRestClient() 
+    {
         return RestClient.builder().baseUrl(transparenciaBaseUrl).defaultHeader("Accept", "application/json").build();
     }
 
     /**
      * {@link RestClient} para a API de Certidões de Fornecedores do TCU.
-     *
      * @return cliente configurado com a URL base {@code tcu.api.base-url}
      */
     @Bean
     public RestClient tcuRestClient() {
-        return RestClient.builder()
-                .baseUrl(tcuBaseUrl)
-                .defaultHeader("Accept", "application/json")
-                .build();
+        return RestClient.builder().baseUrl(tcuBaseUrl).defaultHeader("Accept", "application/json").build();
     }
 
     /**
@@ -78,10 +81,7 @@ public class AppConfig implements WebMvcConfigurer {
      */
     @Bean
     public RestClient dadosAbertosRestClient() {
-        return RestClient.builder()
-                .baseUrl(dadosAbertosBaseUrl)
-                .defaultHeader("Accept", "application/json")
-                .build();
+        return RestClient.builder().baseUrl(dadosAbertosBaseUrl).defaultHeader("Accept", "application/json").build();
     }
 
     /**
@@ -90,6 +90,32 @@ public class AppConfig implements WebMvcConfigurer {
      * <p>Permite qualquer origem e os métodos GET, POST e OPTIONS,
      * possibilitando que o frontend Angular acesse a API sem restrição de origem.</p>
      */
+    /**
+     * Cliente das APIs públicas do IBGE (localidades e agregados).
+     *
+     * <p>O buffer padrão do {@code RestClient} não comporta a lista completa de
+     * municípios, por isso a resposta é lida com limite ampliado.</p>
+     *
+     * @return cliente HTTP configurado para o IBGE
+     */
+    @Bean
+    public RestClient ibgeRestClient() {
+        return RestClient.builder()
+                .baseUrl(ibgeBaseUrl)
+                .defaultHeader("Accept", "application/json")
+                .requestFactory(bufferAmpliado())
+                .build();
+    }
+
+    /** Fábrica HTTP com timeouts folgados, adequada a respostas grandes do IBGE. */
+    private SimpleClientHttpRequestFactory bufferAmpliado() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(15));
+        factory.setReadTimeout(Duration.ofMinutes(2));
+        
+        return factory;
+    }
+
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")

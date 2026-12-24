@@ -1,0 +1,175 @@
+<main class="pagina">
+  <nav class="trilha-nav" aria-label="Trilha de navegação">
+    <a routerLink="/app">Mapa nacional</a>
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>{{ municipal ? 'Municípios' : 'Estados' }}</span>
+  </nav>
+
+  @if (painel() === undefined) {
+    <div class="carregando" role="status" aria-live="polite">
+      <div class="esq esq-titulo"></div>
+      <div class="esq esq-meta"></div>
+      <div class="esq-grade">@for (n of [1,2,3,4,5,6]; track n) { <div class="esq esq-card"></div> }</div>
+      <span class="sr-only">Carregando dados territoriais…</span>
+    </div>
+  } @else if (painel(); as p) {
+
+    <!-- ─── Cabeçalho ─── -->
+    <header class="cabecalho">
+      <div class="min-w-0">
+        <span class="etiqueta">{{ municipal ? 'Município' : 'Estado' }} · {{ p.regiao }} · IBGE {{ p.codigoIbge }}</span>
+        <h1>{{ p.nome }}@if (municipal) {<span class="uf"> · {{ p.siglaUf }}</span>}</h1>
+      </div>
+      <a class="botao-primario" routerLink="/app/investigacao/contratos"
+         [queryParams]="municipal ? { municipio: p.codigoIbge } : { uf: p.siglaUf }">
+        Ver contratos {{ municipal ? 'do município' : 'do estado' }}
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </header>
+
+    <!-- ─── Barra de metadados ─── -->
+    @let pf = perfil();
+    <section class="metadados" aria-label="Dados do território">
+      <div class="meta">
+        <span class="meta-rotulo">População estimada @if ('anoPopulacao' in p && p.anoPopulacao) {({{ p.anoPopulacao }})}</span>
+        <strong class="meta-valor mono">{{ p.populacao == null ? 'Sem dado' : numero(p.populacao) }}</strong>
+        <span class="meta-fonte">IBGE</span>
+      </div>
+
+      <div class="meta">
+        <span class="meta-rotulo">Área territorial / Densidade</span>
+        @if (pf === undefined) {
+          <span class="esq esq-linha" aria-label="Carregando"></span>
+        } @else if (pf?.areaKm2 != null) {
+          <strong class="meta-valor mono" [attr.title]="pf!.fonteArea">
+            {{ numero(pf!.areaKm2, 1) }} km²<span class="sep">·</span>{{ pf!.densidade == null ? '—' : numero(pf!.densidade, 1) + ' hab/km²' }}
+          </strong>
+          <span class="meta-fonte">Malha IBGE</span>
+        } @else {
+          <strong class="meta-valor vazio">Sem resposta do IBGE</strong>
+        }
+      </div>
+
+      @if (municipal) {
+        <div class="meta">
+          <span class="meta-rotulo">Porte / Região de Saúde</span>
+          @if (pf === undefined) {
+            <span class="esq esq-linha" aria-label="Carregando"></span>
+          } @else if (pf) {
+            <strong class="meta-valor">
+              <span [attr.title]="pf.criterioPorte">{{ pf.porte ?? 'Porte sem população' }}</span><span class="sep">·</span>
+              @if (regiaoSaude(pf); as rs) {
+                <span [attr.title]="'Macrorregião ' + (pf.macrorregiaoSaude ?? '—') + ' · código ' + (pf.codigoRegiaoSaude ?? '—') + ' · ' + pf.fonteRegiao">{{ rs }}</span>
+              } @else { <span class="vazio">região não informada</span> }
+            </strong>
+            <span class="meta-fonte">PNAS · Ministério da Saúde</span>
+          } @else {
+            <strong class="meta-valor vazio">Sem resposta do backend</strong>
+          }
+        </div>
+        <div class="meta">
+          <span class="meta-rotulo">Estado</span>
+          <a class="meta-valor link" [routerLink]="['/app/mapa/estados', codigoUf()]">
+            {{ p.siglaUf }}<span class="sep">·</span><span class="link-texto">Abrir ficha estadual →</span>
+          </a>
+        </div>
+      } @else {
+        <div class="meta">
+          <span class="meta-rotulo">Municípios no painel</span>
+          <strong class="meta-valor mono">{{ 'municipios' in p ? numero(p.municipios) : '—' }}</strong>
+        </div>
+        <div class="meta">
+          <span class="meta-rotulo">Sinais abertos</span>
+          <a class="meta-valor link" routerLink="/app/alertas" [queryParams]="{ uf: p.siglaUf }">
+            {{ 'sinaisAbertos' in p ? numero(p.sinaisAbertos) : '—' }}<span class="sep">·</span><span class="link-texto">Ver alertas →</span>
+          </a>
+        </div>
+      }
+    </section>
+    @if (pf?.avisos?.length) {
+      <p class="avisos">{{ pf!.avisos.join(' ') }}</p>
+    }
+
+    <!-- ─── Bloco 1: rede assistencial ─── -->
+    <section class="secao">
+      <div class="secao-cab">
+        <div>
+          <h2>Rede assistencial</h2>
+          <p class="secao-sub">Estabelecimentos ativos no CNES{{ municipal ? ' · clique num card para ver as unidades' : ', somados nos municípios do estado' }}</p>
+        </div>
+        @if (rede().length) { <span class="contador mono">{{ numero(totalRede()) }} unidades</span> }
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        @for (i of rede(); track i.codigo) {
+          <button type="button" class="card" [class.clicavel]="municipal" [disabled]="!municipal"
+                  [attr.aria-label]="nomeRede(i) + ': ' + numero(i.valor) + (municipal ? '. Abrir lista de unidades' : '')"
+                  (click)="municipal && gaveta.set(i)">
+            <div class="card-cab">
+              <span class="card-nome">{{ nomeRede(i) }}</span>
+              <svg class="card-icone" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path [attr.d]="iconeRede(i)" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <strong class="card-numero mono" [attr.title]="taxa(i)">{{ numero(i.valor) }}</strong>
+            <div class="card-rodape">
+              <span>{{ fonteCurta(i.fonte) }} · {{ periodoCurto(i.periodo) }}</span>
+              @if (i.preliminar) { <span class="selo-preliminar" title="Retrato do mês em curso; pode mudar até a competência fechar">Preliminar</span> }
+            </div>
+          </button>
+        } @empty {
+          <p class="vazio-bloco md:col-span-3">Sem estabelecimentos do CNES importados para este território.</p>
+        }
+      </div>
+    </section>
+
+    <!-- ─── Bloco 2: contexto econômico e fiscal ─── -->
+    @if (municipal) {
+      <section class="secao">
+        <div class="secao-cab">
+          <div>
+            <h2>Contexto econômico e fiscal</h2>
+            <p class="secao-sub">Passe o mouse sobre o valor para ver o número exato</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          @for (i of economia(); track i.codigo) {
+            <article class="card estatico">
+              <div class="card-cab"><span class="card-nome">{{ nomeEconomia(i) }}</span></div>
+              <p class="card-valor mono" tabindex="0" [attr.aria-label]="valorExato(i)">
+                {{ valorCurto(i) }}
+                <span class="dica" role="tooltip">{{ valorExato(i) }}</span>
+              </p>
+              <div class="card-rodape">
+                <span>{{ fonteCurta(i.fonte) }} · {{ periodoCurto(i.periodo) }}</span>
+                @if (taxa(i); as t) { <span class="mono taxa" [attr.title]="t">{{ t }}</span> }
+              </div>
+            </article>
+          } @empty {
+            <p class="vazio-bloco md:col-span-3">Sem indicadores econômicos ou fiscais importados para este município.</p>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- ─── Finanças ─── -->
+    <section class="secao">
+      <div class="secao-cab">
+        <div>
+          <h2>Finanças da saúde</h2>
+          <p class="secao-sub">Declaração de Contas Anuais ao Tesouro{{ municipal ? '' : ' · soma dos municípios do estado' }}</p>
+        </div>
+      </div>
+      <app-financas-saude [financas]="p.financas" [populacao]="p.populacao"
+                          [anoPopulacao]="'anoPopulacao' in p ? p.anoPopulacao : null" />
+    </section>
+
+    @if (gaveta(); as g) {
+      <app-gaveta-estabelecimentos [codigoIbge]="p.codigoIbge" [municipio]="p.nome + ' · ' + p.siglaUf"
+                                   [item]="g" [titulo]="nomeRede(g)" (fechar)="gaveta.set(null)" />
+    }
+  } @else {
+    <h1>Ficha territorial indisponível</h1>
+    <p class="secao-sub">O backend não respondeu ou o código IBGE não existe. Confira o código ou pesquise a localidade no mapa.</p>
+  }
+</main>

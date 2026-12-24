@@ -1,0 +1,114 @@
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+label {
+  display: grid;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 5px;
+}
+.modo,
+.barra {
+  color: var(--link);
+  padding: 8px 0;
+  font-size: 12px;
+}
+.dia {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-2);
+  color: var(--text);
+  width: 100%;
+  text-align: left;
+  padding: 8px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+ol {
+  margin: 0 0 0 10px;
+  padding: 8px 0 8px 16px;
+  border-left: 1px solid var(--border);
+  list-style: none;
+}
+li {
+  position: relative;
+  --evento: var(--link);
+  padding: 4px 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+li[data-tipo='CONTRATO'] {
+  --evento: var(--contrato);
+}
+li[data-tipo='ADITIVO'] {
+  --evento: #b7a1fa;
+}
+li[data-tipo='SANCAO'],
+li[data-tipo='ALERTA'] {
+  --evento: var(--alerta);
+}
+.marcador {
+  position: absolute;
+  left: -25px;
+  top: 10px;
+  background: var(--surface);
+  color: var(--evento);
+  font-size: 13px;
+}
+.evento {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  padding: 6px;
+  color: var(--text);
+  cursor: pointer;
+}
+.evento b,
+.evento strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.evento small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.numeros {
+  text-align: right;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.atual > .evento {
+  background: var(--surface-2);
+  border-radius: 4px;
+}
+.barra {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+.barra i {
+  height: 7px;
+  display: block;
+  border-radius: 3px;
+  background: var(--contrato);
+}
+p {
+  color: var(--text-muted);
+  font-size: 13px;
+}

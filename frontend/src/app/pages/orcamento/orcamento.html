@@ -1,0 +1,198 @@
+<div class="pagina">
+  <header class="topo">
+    <div>
+      <a class="voltar" [routerLink]="rotaTerritorio()">← {{ municipal() ? 'Município' : 'Estado' }}</a>
+      <h1>Auditoria orçamentária @if (dados(); as d) { · {{ d.ente.nome }}@if (d.ente.uf && municipal()) { ({{ d.ente.uf }}) } }</h1>
+      <p class="sub">Planejamento × execução, calculados a partir do Relatório Resumido da Execução Orçamentária
+        que o próprio ente entrega ao Tesouro Nacional (SICONFI).</p>
+    </div>
+    <button type="button" class="botao" [disabled]="carregando() || !codigo()" (click)="carregar(true)"
+            title="Consulta o SICONFI de novo em vez de usar o original já guardado">
+      {{ carregando() ? 'Consultando…' : 'Consultar o SICONFI de novo' }}
+    </button>
+  </header>
+
+  <nav class="anos" aria-label="Exercício">
+    @for (a of anos; track a) {
+      <button type="button" [class.ativo]="a === exercicio()" [disabled]="carregando()" (click)="escolherAno(a)">{{ a }}</button>
+    }
+  </nav>
+
+  @if (erro()) {
+    <p role="alert" class="erro">{{ erro() }}</p>
+  }
+  @if (carregando() && !dados()) {
+    <p role="status" class="vazio">Consultando o RREO no SICONFI. A primeira consulta de um exercício leva alguns segundos.</p>
+  }
+
+  @if (dados(); as d) {
+    @for (a of d.avisos; track a) {
+      <p class="aviso">{{ a }}</p>
+    }
+    @if (d.semDados) {
+      <p class="vazio">{{ d.semDados }}</p>
+    }
+    @if (d.auditoria; as au) {
+      <p class="situacao">
+        @if (au.exercicioEncerrado) {
+          Exercício {{ au.exercicio }} encerrado · relatório do 6º bimestre.
+        } @else {
+          Exercício {{ au.exercicio }} em andamento · valores acumulados até o {{ au.periodo }}º bimestre. Saldos e percentuais ainda vão mudar.
+        }
+      </p>
+
+      <section class="cartoes">
+        <article><small>Receita prevista (atualizada)</small><strong [title]="completo(au.receita.previsaoAtualizada)">{{ reais(au.receita.previsaoAtualizada) }}</strong>
+          <span>inicial {{ reais(au.receita.previsaoInicial) }}</span></article>
+        <article><small>Receita arrecadada</small><strong [title]="completo(au.receita.arrecadada)">{{ reais(au.receita.arrecadada) }}</strong>
+          <span>{{ pct(au.receita.percentualArrecadado) }} da previsão</span></article>
+        <article><small>Recursos recebidos de outros entes</small><strong [title]="completo(au.receita.transferenciasRecebidas)">{{ reais(au.receita.transferenciasRecebidas) }}</strong>
+          <span>União {{ reais(au.receita.transferenciasUniao) }} · estados {{ reais(au.receita.transferenciasEstados) }}</span></article>
+        <article><small>Orçamento (dotação atualizada)</small><strong [title]="completo(au.despesa.dotacaoAtualizada)">{{ reais(au.despesa.dotacaoAtualizada) }}</strong>
+          <span>inicial (LOA) {{ reais(au.despesa.dotacaoInicial) }}</span></article>
+        <article><small>Empenhado</small><strong [title]="completo(au.despesa.empenhada)">{{ reais(au.despesa.empenhada) }}</strong>
+          <span>{{ pct(au.despesa.percentualEmpenhado) }} da dotação</span></article>
+        <article><small>Liquidado</small><strong [title]="completo(au.despesa.liquidada)">{{ reais(au.despesa.liquidada) }}</strong>
+          <span>{{ pct(au.despesa.percentualLiquidado) }} do empenhado</span></article>
+        <article class="destaque"><small>Pago</small><strong [title]="completo(au.despesa.paga)">{{ reais(au.despesa.paga) }}</strong>
+          <span>execução financeira {{ pct(au.despesa.execucaoFinanceira) }} da dotação</span></article>
+        <article><small>Saldo de dotação não empenhado</small><strong [title]="completo(au.despesa.saldoDotacao)">{{ reais(au.despesa.saldoDotacao) }}</strong>
+          <span>autorização não usada — não é dinheiro em caixa</span></article>
+        <article><small>Resultado (arrecadado − empenhado)</small><strong [title]="completo(au.resultadoOrcamentario)">{{ reais(au.resultadoOrcamentario) }}</strong>
+          <span>{{ (au.resultadoOrcamentario ?? 0) < 0 ? 'déficit de execução' : 'superávit de execução' }}</span></article>
+      </section>
+
+      <section class="bloco">
+        <h2>Planejado × executado</h2>
+        <ol class="etapas">
+          @for (c of au.planejadoExecutado; track c.codigo) {
+            <li>
+              <div class="etapa-topo"><strong>{{ c.titulo }}</strong><span class="mono">{{ pct(c.percentual) }}</span></div>
+              <div class="barra" [attr.aria-label]="c.rotuloExecutado + ' sobre ' + c.rotuloPlanejado">
+                <div [style.width.%]="largura(c.percentual)"></div>
+              </div>
+              <p class="numeros">{{ c.rotuloPlanejado }} <b>{{ completo(c.planejado) }}</b> · {{ c.rotuloExecutado }} <b>{{ completo(c.executado) }}</b></p>
+              <p class="leitura">{{ c.leitura }}</p>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <section class="bloco">
+        <h2>Constatações
+          <small>{{ contagem().INCONSISTENCIA }} inconsistência(s) · {{ contagem().PONTO_DE_ATENCAO }} ponto(s) de atenção · {{ contagem().INFORMATIVA }} informativa(s)</small>
+        </h2>
+        <p class="nota">Constatações apontam onde verificar. Nenhuma delas afirma irregularidade, e todas dependem de validação humana.</p>
+        @for (c of constatacoes(); track c.codigo) {
+          <article class="constatacao" [attr.data-natureza]="c.natureza">
+            <button type="button" class="cabeca" (click)="alternar(c)" [attr.aria-expanded]="aberta() === c.codigo">
+              <span class="selo">{{ rotuloNatureza(c.natureza) }}</span>
+              <strong>{{ c.titulo }}</strong>
+              @if (c.valor != null) { <span class="mono valor">{{ completo(c.valor) }}</span> }
+            </button>
+            <p>{{ c.descricao }}</p>
+            <p class="nao-significa"><b>O que isto não significa:</b> {{ c.naoSignifica }}</p>
+            @if (aberta() === c.codigo) {
+              <dl>
+                <dt>Fundamento</dt><dd>{{ c.fundamento }}</dd>
+                <dt>Diligências sugeridas</dt><dd><ul>@for (x of c.diligencias; track x) { <li>{{ x }}</li> }</ul></dd>
+                <dt>De onde saíram os valores</dt><dd><ul>@for (x of c.referencias; track x) { <li>{{ x }}</li> }</ul></dd>
+              </dl>
+            }
+          </article>
+        } @empty {
+          <p class="vazio">Nenhuma constatação com os limiares atuais.</p>
+        }
+      </section>
+
+      @if (au.restosAPagar; as rp) {
+        <section class="bloco">
+          <h2>Restos a pagar</h2>
+          <table>
+            <tbody>
+              @if (au.exercicioEncerrado) {
+                <tr><th>Inscritos no exercício — processados (entrega atestada, não paga)</th><td>{{ completo(rp.inscritosProcessados) }}</td></tr>
+                <tr><th>Inscritos no exercício — não processados (empenhado, sem atesto)</th><td>{{ completo(rp.inscritosNaoProcessados) }}</td></tr>
+                <tr><th>Total inscrito · % do empenhado</th><td>{{ completo(rp.inscritosNoExercicio) }} · {{ pct(rp.percentualDoEmpenhado) }}</td></tr>
+              }
+              <tr><th>Estoque vindo de exercícios anteriores</th><td>{{ completo(rp.estoqueInicial) }}</td></tr>
+              <tr><th>Pagos neste exercício</th><td>{{ completo(rp.pagos) }}</td></tr>
+              <tr><th>Cancelados neste exercício</th><td>{{ completo(rp.cancelados) }}</td></tr>
+              <tr><th>— dos quais já tinham entrega atestada (processados)</th><td>{{ completo(rp.canceladosProcessados) }}</td></tr>
+              <tr><th>Saldo ainda a pagar</th><td>{{ completo(rp.saldoAPagar) }}</td></tr>
+            </tbody>
+          </table>
+        </section>
+      }
+
+      @if (au.saude; as s) {
+        <section class="bloco">
+          <h2>Função saúde</h2>
+          <section class="cartoes compactos">
+            <article><small>Dotação atualizada</small><strong [title]="completo(s.dotacaoAtualizada)">{{ reais(s.dotacaoAtualizada) }}</strong><span>inicial {{ reais(s.dotacaoInicial) }}</span></article>
+            <article><small>Empenhado</small><strong [title]="completo(s.empenhada)">{{ reais(s.empenhada) }}</strong><span>{{ pct(s.percentualEmpenhado) }} da dotação</span></article>
+            <article><small>Liquidado</small><strong [title]="completo(s.liquidada)">{{ reais(s.liquidada) }}</strong><span>RP não processados {{ reais(s.restosNaoProcessados) }}</span></article>
+            <article><small>Participação na despesa</small><strong>{{ pct(s.participacaoNaDespesa) }}</strong><span>do empenhado total</span></article>
+          </section>
+          @if (s.subfuncoes.length) {
+            <table>
+              <thead><tr><th>Subfunção</th><th>Dotação atualizada</th><th>Empenhado</th><th>Liquidado</th><th>% empenhado</th></tr></thead>
+              <tbody>
+                @for (g of s.subfuncoes; track g.codigo) {
+                  <tr><th>{{ g.nome }}</th><td>{{ completo(g.planejado) }}</td><td>{{ completo(g.executado) }}</td><td>{{ completo(g.liquidado) }}</td><td>{{ pct(g.percentual) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          }
+          <p class="nota">O anexo por função não traz o valor pago. O mínimo constitucional da saúde é apurado no SIOPS, não aqui.</p>
+        </section>
+      }
+
+      <section class="bloco duas">
+        <div>
+          <h2>Despesa por grupo</h2>
+          <table>
+            <thead><tr><th>Grupo</th><th>Dotação</th><th>Empenhado</th><th>Pago</th></tr></thead>
+            <tbody>
+              @for (g of au.gruposDespesa; track g.codigo) {
+                <tr><th>{{ g.nome }}</th><td [title]="completo(g.planejado)">{{ reais(g.planejado) }}</td><td [title]="completo(g.executado)">{{ reais(g.executado) }}</td><td [title]="completo(g.pago)">{{ reais(g.pago) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h2>Receita por origem</h2>
+          <table>
+            <thead><tr><th>Origem</th><th>Previsão</th><th>Arrecadado</th><th>%</th></tr></thead>
+            <tbody>
+              @for (g of au.origensReceita; track g.codigo) {
+                <tr><th>{{ g.nome }}</th><td [title]="completo(g.planejado)">{{ reais(g.planejado) }}</td><td [title]="completo(g.executado)">{{ reais(g.executado) }}</td><td>{{ pct(g.percentual) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="bloco">
+        <h2>Fontes consultadas</h2>
+        <ul class="fontes">
+          @for (f of d.fontes; track f.id) {
+            <li>
+              <strong>{{ f.anexo }}</strong> · {{ f.periodo }}º bimestre · {{ f.instituicao || 'declarante não informado' }} · {{ f.linhas }} células
+              <br><span>coletado em {{ f.coletadoEm | date: 'dd/MM/yyyy HH:mm' }} · confirmado em {{ f.verificadoEm | date: 'dd/MM/yyyy HH:mm' }}{{ f.doBanco ? ' · original guardado' : ' · consultado agora' }}</span>
+              <br><span class="mono hash">SHA-256 {{ f.sha256 }}</span>
+              <br><a [href]="f.url" target="_blank" rel="noopener">Consulta pública no SICONFI</a> · <a [href]="urlOriginal(f.id)" target="_blank" rel="noopener">Original guardado</a>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="bloco">
+        <h2>Limitações da análise</h2>
+        <ul class="limitacoes">
+          @for (l of au.limitacoes; track l) { <li>{{ l }}</li> }
+        </ul>
+      </section>
+    }
+  }
+</div>

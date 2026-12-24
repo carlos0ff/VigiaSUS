@@ -1,0 +1,422 @@
+<div class="workbench" [class.ampliado]="ampliado()" (keydown.escape)="ampliado.set(false)">
+  <header class="cabecalho">
+    <nav class="breadcrumb" aria-label="Caminho de navegação">
+      <a routerLink="/">Início</a><span>›</span><a routerLink="/app/investigacao">Investigações</a
+      ><span>›</span><span class="ultimo">{{ titulo() }}</span>
+    </nav>
+    <div class="identidade">
+      <div class="marca" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="m12 2 8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM8 12h8m-4-4v8" />
+        </svg>
+      </div>
+      <div>
+        <small>Investigação pública</small>
+        <h1>{{ titulo() }}</h1>
+        <p class="subtitulo">Explore contratos, fornecedores e a origem de cada informação.</p>
+      </div>
+    </div>
+    <nav class="vistas" aria-label="Seções da investigação">
+      <button [attr.aria-pressed]="vista() === 'grafo' && aba() !== 'tempo'" (click)="vista.set('grafo'); abrirAba('insights')">ϟ Grafo e insights</button>
+      <button [attr.aria-pressed]="aba() === 'tempo'" (click)="abrirTempo()">☷ Linha do tempo</button>
+    </nav>
+    <div class="contadores">
+      <span
+        ><b>{{ qtdEntidades() }}</b
+        >Entidades</span
+      ><span><b>{{ relatorio().grafo.length }}</b>Conexões</span><span><b>{{ fontes().length }}</b>Fontes</span><span [class.alertado]="relatorio().alertas.length"
+        ><b>{{ relatorio().alertas.length }}</b
+        >Alertas</span
+      >
+    </div>
+    <ng-content />
+  </header>
+  @if (vista() === 'grafo') {
+    <div class="dividida">
+      <section
+        class="mapa"
+        [class.modo-lista]="modoRede() === 'lista'"
+        aria-label="Grafo de vínculos"
+      >
+        <div class="ferramentas">
+          <div class="camadas" aria-label="Níveis de vínculos">
+            @for (nome of niveis; track nome; let i = $index) {
+              <button [disabled]="!disponiveis().has(i)" [attr.aria-label]="'Nível ' + i + ': ' + nome" [title]="nome" [attr.aria-pressed]="disponiveis().has(i) && !ocultos().has(i)" (click)="alternarNivel(i)">L{{ i }}</button>
+            }
+          </div>
+          <details class="ferramentas-menu">
+            <summary>⌕ Buscar e filtrar</summary>
+            <div class="barra">
+              <div class="pesquisa">
+                <input type="search" aria-label="Buscar entidade por nome ou CNPJ" placeholder="Buscar nome ou CNPJ" [value]="busca()" (input)="busca.set($any($event.target).value)" (keydown.escape)="busca.set('')" (keydown.enter)="resultados()[0] && localizar(resultados()[0])" />
+                @if (busca().trim() && modoRede() === 'visual') {
+                  <div class="resultados">
+                    @for (n of resultados(); track n.id) { <button (click)="localizar(n)">{{ n.nome }} <small>{{ n.tipo }}</small></button> }
+                    @empty { <p>Nenhuma entidade encontrada.</p> }
+                  </div>
+                }
+              </div>
+              <button [attr.aria-pressed]="soAlertas()" (click)="soAlertas.set(!soAlertas())">Somente com alertas</button>
+              <button [attr.aria-pressed]="destacar()" (click)="destacar.set(!destacar())">Destacar conexões</button>
+              <button [attr.aria-pressed]="modoRede() === 'lista'" (click)="modoRede.set(modoRede() === 'lista' ? 'visual' : 'lista')">Lista de entidades</button>
+              <button (click)="vista.set('fontes')">Fontes e evidências</button><a routerLink="/app/investigacao/contratos" [queryParams]="{ orgao: orgaoCaso(), caso: relatorio().id }">Consultar contratos</a><button (click)="exportarGrafo()" [disabled]="modoRede() === 'lista'">Baixar mapa SVG</button>
+              <button [attr.aria-pressed]="ampliado()" (click)="ampliado.set(!ampliado())">{{ ampliado() ? 'Recolher tela' : 'Expandir tela' }}</button>
+            </div>
+          </details>
+        </div>        @if (modoRede() === 'lista') {
+          <section class="lista-entidades" aria-label="Entidades visíveis">
+            <p role="status">{{ entidadesLista().length }} entidades encontradas neste grupo</p>
+            @for (n of entidadesLista(); track n.id) {
+              <button
+                class="entidade-item"
+                [attr.aria-pressed]="escolhido()?.id === n.id"
+                (click)="escolher(n)"
+              >
+                <span class="entidade-tipo">{{ n.tipo }}</span>
+                <strong>{{ n.nome }}</strong>
+                <span class="entidade-id">{{ idPublico(n.id) }}</span>
+                @if (comAlerta(n)) {
+                  <span class="indicador-alerta">Com alerta</span>
+                }
+                <span class="abrir-detalhes">Ver detalhes →</span>
+              </button>
+            } @empty {
+              <p>Nenhuma entidade encontrada. Altere a busca ou limpe os filtros.</p>
+              <button (click)="busca.set(''); restaurarFiltros()">Limpar busca e filtros</button>
+            }
+          </section>
+        } @else {
+          <div class="palco"><span class="dica-grafo">scroll para zoom · arrastar para mover · clique num nó para o detalhe</span>
+            @if (nos().length) {
+              <svg
+                #rede
+                class="network"
+                [attr.viewBox]="box()"
+                aria-label="Rede dos registros públicos"
+                (wheel)="rolar($event)"
+                (pointerdown)="iniciar($event)"
+                (pointermove)="mover($event)"
+                (pointerup)="terminar()"
+                (pointercancel)="terminar()"
+              >
+                <defs>
+                  <marker
+                    id="ponta-vinculo"
+                    viewBox="0 0 8 8"
+                    refX="20"
+                    refY="4"
+                    markerWidth="7"
+                    markerHeight="7"
+                    markerUnits="userSpaceOnUse"
+                    orient="auto"
+                  >
+                    <path d="M0 0l8 4-8 4z" fill="#98aea2" />
+                  </marker>
+                </defs>
+                @for (e of arestas(); track $index) {
+                  <path
+                    class="vinculo"
+                    [class.dim]="sobre() && destacar() && e.a.id !== sobre() && e.b.id !== sobre()"
+                    [class.ligado]="destacar() && (e.a.id === sobre() || e.b.id === sobre())"
+                    [attr.d]="curva(e.a, e.b)"
+                    [attr.stroke-width]="1 + 2 * peso(valores().get(e.registro))"
+                    marker-end="url(#ponta-vinculo)"
+                  >
+                    <title>{{ e.a.nome }} · {{ e.tipo }} · {{ e.b.nome }}</title>
+                  </path>
+                }
+                @for (n of nos(); track n.id) {
+                  <g
+                    role="button"
+                    tabindex="0"
+                    [attr.aria-label]="
+                      n.tipo + ' · ' + n.nome + (comAlerta(n) ? ' · com alerta' : '')
+                    "
+                    [attr.aria-pressed]="escolhido()?.id === n.id"
+                    [class.dim]="sobre() && destacar() && !vizinhos().has(n.id)"
+                    (mouseenter)="sobre.set(n.id)"
+                    (mouseleave)="sobre.set('')"
+                    (focus)="sobre.set(n.id)"
+                    (blur)="sobre.set('')"
+                    (pointerdown)="iniciar($event, n)"
+                    (click)="escolher(n)"
+                    (dblclick)="expandir(n)"
+                    (keydown.enter)="escolher(n)"
+                    (keydown.space)="$event.preventDefault(); expandir(n)"
+                    [attr.transform]="'translate(' + pos(n).x + ' ' + pos(n).y + ')'"
+                    [class.no-orgao]="n.tipo === 'Órgão'"
+                    [class.no-fornecedor]="n.tipo === 'Fornecedor'"
+                    [style.color]="n.cor"
+                  >
+                    <title>
+                      {{ n.nome }} · {{ n.tipo }} · Duplo clique ou espaço para expandir vínculos
+                    </title>
+                    <circle [attr.r]="n.tipo === 'Órgão' ? 38 : 24" fill="transparent" />
+                    @if (comAlerta(n)) {
+                      <circle class="pulso" r="20" />
+                    }
+                    @if (n.id === escolhido()?.id) {
+                      <circle [attr.r]="n.tipo === 'Órgão' ? 34 : 22" class="anel selecao" />
+                    }
+                    @switch (n.tipo) {
+                      @case ('Órgão') {
+                        <circle r="40" class="halo-orgao" />
+                        <circle r="29" class="anel" />
+                        <circle r="22" class="ponto" />
+                      }
+                      @case ('Fornecedor') {
+                        <rect x="-14" y="-14" width="28" height="28" rx="6" class="ponto" />
+                      }
+                      @case ('Contrato') {
+                        <circle [attr.r]="7 + 3 * peso(n.registros[0]?.valor)" class="ponto" />
+                      }
+                      @default {
+                        <path d="m0-8 8 8-8 8-8-8z" class="ponto" />
+                      }
+                    }
+                    <rect
+                      class="rotulo-fundo"
+                      [attr.x]="-larguraRotulo(n) / 2"
+                      [attr.y]="n.tipo === 'Órgão' ? 44 : 25"
+                      [attr.width]="larguraRotulo(n)"
+                      height="28"
+                      rx="6"
+                    />
+                    <text [attr.y]="n.tipo === 'Órgão' ? 62 : 43" text-anchor="middle">
+                      {{ abreviar(n.nome) }}
+                    </text>
+                  </g>
+                }
+              </svg>
+            } @else {
+              <div class="vazio">
+                <b>{{
+                  desenho().nos.length
+                    ? 'Nenhuma entidade corresponde aos filtros'
+                    : 'Nenhum registro neste recorte'
+                }}</b>
+                @if (desenho().nos.length) {
+                  <button (click)="restaurarFiltros()">Limpar filtros</button>
+                }
+              </div>
+            }
+            <div class="legenda" aria-label="Legenda interativa"><span class="titulo-legenda">Legenda</span>
+              @for (t of tipos(); track t[0]) {
+                <button
+                  [attr.aria-pressed]="!tiposOcultos().has(t[0])"
+                  (click)="alternarTipo(t[0])"
+                >
+                  <i [attr.data-tipo]="t[0]" [style.background]="t[1]"></i>{{ t[0] }}
+                </button>
+              }
+            </div>
+            <div class="mini">
+              <svg [attr.viewBox]="miniBox()" aria-label="Minimapa da rede">
+                @for (e of arestas(); track $index) {
+                  <line
+                    [attr.x1]="pos(e.a).x"
+                    [attr.y1]="pos(e.a).y"
+                    [attr.x2]="pos(e.b).x"
+                    [attr.y2]="pos(e.b).y"
+                  />
+                }
+                @for (n of nos(); track n.id) {
+                  <circle [attr.cx]="pos(n).x" [attr.cy]="pos(n).y" r="7" [attr.fill]="n.cor" />
+                }
+                <rect
+                  [attr.x]="viewport()[0]"
+                  [attr.y]="viewport()[1]"
+                  [attr.width]="viewport()[2]"
+                  [attr.height]="viewport()[3]"
+                />
+              </svg>
+              <div>
+                <button aria-label="Aproximar" (click)="zoom(1.25)">+</button
+                ><button aria-label="Afastar" (click)="zoom(0.8)">−</button
+                ><button title="Ajustar toda a rede" (click)="ajustar()">FIT</button>
+              </div>
+            </div>
+          </div>
+        }
+        <footer>
+          <span
+            >Mostrando <b>{{ lote().length }}</b> de <b>{{ ordenados().length }}</b> registros</span
+          >
+          @if (lote().length < ordenados().length) {
+            <button (click)="carregar()">Carregar mais</button>
+          }
+        </footer>
+      </section>
+      <aside class="inspetor" aria-label="Painel da investigação">
+        <button
+          class="alca"
+          [attr.aria-expanded]="!recolhido()"
+          [attr.aria-label]="recolhido() ? 'Abrir painel inferior' : 'Recolher painel inferior'"
+          (click)="recolhido.set(!recolhido())"
+        >
+          <i></i>
+        </button>
+        <nav class="abas" aria-label="Abas do painel de investigação">
+          <button [attr.aria-pressed]="aba() === 'insights'" (click)="abrirAba('insights')">
+            Insights {{ relatorio().alertas.length }}</button
+          ><button [attr.aria-pressed]="aba() === 'detalhe'" (click)="abrirAba('detalhe')">
+            Detalhes</button
+          ><button [attr.aria-pressed]="aba() === 'tempo'" (click)="abrirTempo()">
+            Linha do tempo
+          </button>
+        </nav>
+        <div #painel class="painel" [class.recolhido]="recolhido()">
+          @if (aba() === 'insights') {
+            <app-insights-publicos
+              [relatorio]="relatorio()"
+              (localizar)="sinal($event)"
+              (verTempo)="abrirTempo()"
+            />
+          } @else if (aba() === 'tempo') {
+            <app-eventos-publicos
+              [registros]="ordenados()"
+              [evidencias]="relatorio().evidencias"
+              [alertas]="relatorio().alertas"
+              [selecionado]="focoTemporal()"
+              [caso]="relatorio().id"
+              (selecionar)="evento($event)"
+            />
+          } @else if (escolhido(); as n) {
+            @if (n.tipo !== 'Contrato') {
+              <div class="tipo">
+                <span
+                  [class.no-orgao]="n.tipo === 'Órgão'"
+                  [class.no-fornecedor]="n.tipo === 'Fornecedor'"
+                  [style.color]="n.cor"
+                  >{{ n.tipo }}</span
+                >
+                L{{ n.nivel }}
+              </div>
+              <h3>{{ n.nome }}</h3>
+              <p class="id">
+                {{ idPublico(n.id) === n.id ? 'Identificador' : 'CNPJ' }} · {{ idPublico(n.id) }}
+              </p>
+            }
+            @if (fornecedor(); as f) {
+              <dl class="dados-fornecedor">
+                <dt>Situação cadastral</dt>
+                <dd>{{ f.cadastro?.situacao || 'Não informada' }}</dd>
+                <dt>Data de abertura</dt>
+                <dd>{{ f.cadastro?.dataAbertura || 'Não informada' }}</dd>
+                <dt>Contratos no recorte</dt>
+                <dd>{{ f.quantidade }}</dd>
+                <dt>Soma dos valores informados</dt>
+                <dd>{{ f.soma || 'Sem valor informado' }}</dd>
+              </dl>
+              <a
+                href="https://portaldatransparencia.gov.br/sancoes/consulta"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Consultar sanções ↗</a
+              >
+            }
+            @if (n.tipo === 'Contrato' || !conexoes().length) {
+              @for (r of n.registros; track r.id) {
+                @if (r.tipo === 'CONTRATO') {
+                  <app-contrato-publico [registro]="r" [caso]="relatorio().id" />
+                } @else {
+                  <p>{{ r.descricao || r.registro }}</p>
+                  @if (r.valor) {
+                    <p>Valor informado · {{ moeda.format(+r.valor) }}</p>
+                  }
+                  @if (origem(r.evidencia); as url) {
+                    <a [href]="url" target="_blank" rel="noopener noreferrer"
+                      >Conferir fonte oficial ↗</a
+                    >
+                  }
+                }
+              }
+            }
+            <h4>
+              Conexões <small>{{ conexoes().length }}</small>
+            </h4>
+            @for (c of conexoes(); track $index) {
+              <button
+                class="conexao"
+                [title]="c.origem.nome + ' · ' + c.tipo + ' · ' + c.destino.nome"
+                (click)="escolher(c.no); focar(c.no.id)"
+              >
+                <i [style.background]="c.no.cor"></i><span>{{ c.no.nome }}</span
+                ><small>{{
+                  c.no.id === c.destino.id
+                    ? c.tipo
+                    : c.tipo === 'contratou'
+                      ? 'contratante'
+                      : c.tipo === 'fornecido por'
+                        ? 'forneceu'
+                        : 'origem do vínculo'
+                }}</small>
+              </button>
+            } @empty {
+              <p class="sem">Nenhum vínculo visível neste grupo.</p>
+            }
+            <h4>Alertas relacionados</h4>
+            @for (a of relacionados(); track a.id) {
+              <button class="achado" (click)="sinal(a.documentos)">{{ a.descricao }}</button>
+            } @empty {
+              <p class="sem">Nenhum indício associado aos registros desta entidade no grupo.</p>
+            }
+            @if (n.tipo !== 'Contrato' && conexoes().length) {
+              <details class="fonte">
+                <summary>Consultar registros vinculados ({{ n.registros.length }})</summary>
+                @for (r of n.registros; track r.id) {
+                  @if (r.tipo === 'CONTRATO') {
+                    <app-contrato-publico [registro]="r" [caso]="relatorio().id" />
+                  } @else {
+                    <p>{{ r.tipo }} · {{ r.descricao || r.registro }}</p>
+                    @if (r.valor) {
+                      <p>Valor informado · {{ moeda.format(+r.valor) }}</p>
+                    }
+                    @if (origem(r.evidencia); as url) {
+                      <a [href]="url" target="_blank" rel="noopener noreferrer"
+                        >Conferir fonte oficial ↗</a
+                      >
+                    }
+                  }
+                }
+              </details>
+            }
+          } @else {
+            <p class="sem">Selecione uma camada com registros para ver os detalhes.</p>
+          }
+        </div>
+      </aside>
+    </div>
+  } @else if (vista() === 'insights') {
+    <section class="leitura">
+      <h2>Alertas e análises da investigação</h2>
+      <app-insights-publicos
+        [relatorio]="relatorio()"
+        (localizar)="sinal($event)"
+        (verTempo)="abrirTempo()"
+      />
+    </section>
+  } @else {
+    <section class="leitura">
+      <h2 class="secao">Fontes e evidências</h2>
+      <p class="sem">
+        Coleta salva em {{ relatorio().atualizadoEm * 1000 | date: 'dd/MM/yyyy HH:mm' }}
+      </p>
+      @for (s of relatorio().sincronizacoes; track $index) {
+        <p class="fonte">
+          <strong>{{ s.fonte.toUpperCase() }}</strong> · {{ s.quantidade }} registros retornados
+        </p>
+      }
+      @for (e of relatorio().evidencias; track e.id) {
+        <details class="fonte">
+          <summary>Evidência {{ $index + 1 }}</summary>
+          <a [href]="e.origem" target="_blank" rel="noopener noreferrer">Abrir fonte oficial ↗</a>
+          <p class="sem">SHA-256 · {{ e.sha256 }}</p>
+        </details>
+      }
+    </section>
+  }
+</div>
+
+
+

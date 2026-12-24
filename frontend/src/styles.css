@@ -1,19 +1,21 @@
 @import 'tailwindcss';
+@import 'maplibre-gl/dist/maplibre-gl.css';
 
 :root {
-  --bg: #0d100e;
-  --surface: #111512;
-  --surface-2: #171c18;
-  --surface-3: #1d231e;
-  --border: #1e2520;
-  --border-2: #252d27;
-  --text: #dde8df;
-  --text-muted: #52635a;
-  --text-dim: #8a9e91;
-  --accent: #4ade80;
-  --accent-dim: #16a34a;
-  --accent-glow: rgba(74, 222, 128, 0.12);
-  --accent-glow-strong: rgba(74, 222, 128, 0.25);
+  --bg: #0f0e0d;
+  --surface: #171513;
+  --surface-2: #1c1917;
+  --surface-3: #26221f;
+  --border: #292524;
+  --border-2: #3a3531;
+  --text: #fafaf9;
+  --text-muted: #78716c;
+  --text-dim: #a8a29e;
+  --accent: #60a5fa;
+  --accent-dim: #2563eb;
+  --accent-glow: rgba(96, 165, 250, 0.12);
+  --accent-glow-strong: rgba(96, 165, 250, 0.25);
+  --accent-borda: rgba(96, 165, 250, 0.35);
 }
 
 * { box-sizing: border-box; }
@@ -33,7 +35,7 @@ code, kbd, pre, .mono {
 }
 
 ::selection {
-  background: rgba(74, 222, 128, 0.2);
+  background: rgba(96, 165, 250, 0.2);
   color: var(--text);
 }
 
@@ -62,3 +64,18 @@ code, kbd, pre, .mono {
 .animate-fade-up-3 { animation: fadeUp 0.6s 0.3s ease both; }
 .animate-fade-in   { animation: fadeIn 0.4s ease forwards; }
 .animate-pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
+
+/* ── Mapa nacional ─────────────────────────────────────────── */
+.rotulo-uf {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 2px 5px; border-radius: 4px; cursor: pointer;
+  background: rgba(15, 14, 13, 0.72); border: 1px solid rgba(214, 211, 209, 0.18);
+  font-family: 'Inter', system-ui, sans-serif; line-height: 1.1;
+}
+.rotulo-uf-sigla { font-size: 11px; font-weight: 700; color: #f1f5f9; }
+.rotulo-uf-valor { font-size: 10px; color: #bfdbfe; font-variant-numeric: tabular-nums; }
+.trilha { background: none; border: none; cursor: pointer; padding: 0; }
+.maplibregl-ctrl-group { background: var(--surface-2) !important; }
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+.maplibregl-ctrl-attrib { background: rgba(15, 14, 13, 0.7) !important; }
+.maplibregl-ctrl-attrib a, .maplibregl-ctrl-attrib-inner { color: var(--text-muted) !important; }

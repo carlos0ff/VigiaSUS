@@ -34,7 +34,8 @@ public class DadosAbertosClient {
      *
      * @return resposta da API CKAN ou {@link Optional#empty()} se o portal estiver indisponível
      */
-    public Optional<DadosAbertosResponse> buscarGrupoEconomiaSaude() {
+    public Optional<DadosAbertosResponse> buscarGrupoEconomiaSaude() 
+    {
         try {
             DadosAbertosResponse response = restClient.get()
                     .uri("/api/3/action/group_show?id=economia-da-saude&include_datasets=true")

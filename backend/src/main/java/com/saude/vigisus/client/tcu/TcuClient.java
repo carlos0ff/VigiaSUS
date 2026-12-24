@@ -43,10 +43,8 @@ public class TcuClient {
         if (cnpj == null || cnpj.isBlank()) return Optional.empty();
         String cnpjLimpo = cnpj.replaceAll("[.\\-/]", "");
         try {
-            TcuResponse response = restClient.get()
-                    .uri("/api/v1/fornecedor/pesquisar?cnpj={cnpj}", cnpjLimpo)
-                    .retrieve()
-                    .body(TcuResponse.class);
+            TcuResponse response = restClient.get().uri("/api/v1/fornecedor/pesquisar?cnpj={cnpj}", cnpjLimpo).retrieve().body(TcuResponse.class);
+            
             return Optional.ofNullable(response);
         } catch (RestClientException e) {
             log.warn("TCU Certidões indisponível para CNPJ {}: {}", cnpj, e.getMessage());

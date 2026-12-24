@@ -1,0 +1,480 @@
+<div class="flex flex-col min-h-full" style="background: var(--bg);">
+
+  <!-- ─── CABEÇALHO: recorte em vigor e indicadores ─── -->
+  <header class="flex items-center gap-4 px-4 py-3 flex-wrap"
+          style="background: var(--surface); border-bottom: 1px solid var(--border);">
+    <div class="min-w-0">
+      <h1 class="text-base font-semibold" style="color: var(--text);">
+        Monitoramento
+        <span class="ml-2 text-xs font-normal mono" style="color: var(--text-muted);">{{ resumo()?.abrangencia ?? '—' }}</span>
+      </h1>
+      <p class="text-[11px]" style="color: var(--text-muted);">
+        Cada item é um sinal para investigação, calculado sobre dados importados de fonte oficial. Nenhum é irregularidade comprovada.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-4 ml-auto flex-wrap">
+      <div class="indicador">
+        <div class="n" style="color: var(--accent);">{{ resumo()?.total ?? '—' }}</div>
+        <div class="r">SINAIS</div>
+      </div>
+      <div class="indicador">
+        <div class="n" style="color: #facc15;">{{ resumo() ? quantidade(resumo()!.porSituacao, 'ABERTO') : '—' }}</div>
+        <div class="r">ABERTOS</div>
+      </div>
+      <div class="indicador">
+        <div class="n" style="color: #f87171;">{{ resumo() ? quantidade(resumo()!.porSeveridade, 'ALTA') : '—' }}</div>
+        <div class="r">PRIORIDADE ALTA</div>
+      </div>
+      <div class="indicador">
+        <div class="n" style="color: #a78bfa;">{{ resumo()?.porUf?.length ?? '—' }}</div>
+        <div class="r">ESTADOS</div>
+      </div>
+      <button type="button" (click)="avaliar()" [disabled]="avaliando()"
+              class="text-xs px-3 py-2 rounded-lg" style="background: var(--accent-glow); color: var(--accent); border: 1px solid var(--accent-borda);">
+        {{ avaliando() ? 'Avaliando...' : 'Avaliar regras agora' }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ─── FILTROS ─── -->
+  <section class="px-4 py-3" style="border-bottom: 1px solid var(--border);" aria-label="Filtros">
+    <form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end" (ngSubmit)="aplicarFiltros()">
+
+      <label class="campo lg:col-span-2">
+        <span>Estado (UF)</span>
+        <select name="uf" [ngModel]="rascunho().uf" (ngModelChange)="escolherUf($event)">
+          <option value="">Todos os estados</option>
+          @for (uf of ufs(); track uf.codigoIbge) {
+            <option [value]="uf.siglaUf">{{ uf.siglaUf }} — {{ uf.nome }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="campo lg:col-span-3 relative">
+        <label for="campo-municipio"><span>Município</span></label>
+        <input id="campo-municipio" name="municipio" type="text" autocomplete="off"
+               [placeholder]="rascunho().uf ? 'Município de ' + rascunho().uf + ' ou código IBGE' : 'Nome do município ou código IBGE'"
+               [ngModel]="textoMunicipio()" (ngModelChange)="digitarMunicipio($event)"
+               (focus)="campoMunicipioAberto.set(true)" (blur)="fecharCampoMunicipio()"
+               role="combobox" [attr.aria-expanded]="campoMunicipioAberto() && opcoesMunicipio().length > 0"
+               aria-controls="lista-municipios">
+        @if (campoMunicipioAberto() && opcoesMunicipio().length > 0) {
+          <ul id="lista-municipios" role="listbox" class="sugestoes">
+            @for (m of opcoesMunicipio(); track m.codigoIbge) {
+              <li role="option" (mousedown)="escolherMunicipio(m)">
+                <span style="color: var(--text);">{{ m.nome }}</span>
+                <span class="mono" style="color: var(--text-muted);">{{ m.siglaUf }} · IBGE {{ m.codigoIbge }}</span>
+              </li>
+            }
+          </ul>
+        } @else if (campoMunicipioAberto() && textoMunicipio().trim().length >= 2 && !rascunho().municipio) {
+          <div class="sugestoes px-3 py-2 text-xs" style="color: var(--text-muted);">Nenhum município encontrado.</div>
+        }
+      </div>
+
+      <label class="campo lg:col-span-3">
+        <span>Tipo de sinal (regra)</span>
+        <select name="regra" [ngModel]="rascunho().regra" (ngModelChange)="alterar('regra', $event)">
+          <option value="">Todas as regras</option>
+          @for (r of regras(); track r.codigo) {
+            <option [value]="r.codigo">{{ r.nome }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="campo lg:col-span-1">
+        <span>Período</span>
+        <select name="periodo" [ngModel]="rascunho().periodo" (ngModelChange)="alterar('periodo', $event)">
+          <option value="">Todos</option>
+          @for (p of periodos(); track p) {
+            <option [value]="p">{{ p }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="flex gap-2 lg:col-span-3">
+        <button type="submit" class="botao-principal flex-1" [disabled]="!haPendencia()">Aplicar filtros</button>
+        <button type="button" class="botao flex-1" (click)="limparFiltros()" [disabled]="!haFiltro() && !haPendencia()">Limpar filtros</button>
+      </div>
+
+      <div class="lg:col-span-12 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px]" style="color: var(--text-muted);">Situação</span>
+          @for (s of situacoes; track s.value) {
+            <button type="button" class="chip" [class.chip-ativo]="rascunho().situacao === s.value"
+                    (click)="alterar('situacao', s.value)">{{ s.label }}</button>
+          }
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px]" style="color: var(--text-muted);">Prioridade</span>
+          @for (s of severidades; track s.value) {
+            <button type="button" class="chip" [class.chip-ativo]="rascunho().severidade === s.value"
+                    (click)="alterar('severidade', s.value)">{{ s.label }}</button>
+          }
+        </div>
+        @if (haPendencia()) {
+          <span class="text-[11px]" style="color: #facc15;">Há filtros alterados e ainda não aplicados.</span>
+        }
+      </div>
+    </form>
+  </section>
+
+  <!-- ─── COBERTURA ─── -->
+  @if (cobertura(); as c) {
+    <div class="mx-4 mt-3 px-3 py-2 rounded-lg text-xs flex flex-wrap items-center gap-x-3 gap-y-1"
+         style="background: var(--surface); border: 1px solid var(--border); color: var(--text-dim);" [title]="c.criterio">
+      <strong style="color: var(--text);">Cobertura: {{ c.municipiosColetados.toLocaleString('pt-BR') }} de {{ c.municipiosTotal.toLocaleString('pt-BR') }} municípios coletados · {{ c.ufsComColeta }} de {{ c.ufsTotal }} UFs</strong>
+      <span>{{ c.municipiosComAlertas.toLocaleString('pt-BR') }} municípios com alertas</span>
+      <a routerLink="/app" style="color: var(--accent);">Ver no mapa →</a>
+      @if (situacaoMunicipio(); as m) {
+        <span class="px-2 py-0.5 rounded" role="status"
+              [style.border]="'1px ' + (m.situacao === 'sem-coleta' ? 'dashed var(--border-2)' : 'solid ' + (m.situacao === 'com-alertas' ? '#fbbf24' : 'var(--accent-borda)'))"
+              [style.color]="m.situacao === 'com-alertas' ? '#fcd34d' : m.situacao === 'sem-alertas' ? 'var(--accent)' : 'var(--text-dim)'">
+          {{ m.nome }} · {{ m.uf }}:
+          @switch (m.situacao) {
+            @case ('sem-coleta') { sem coleta — nenhum indicador importado ainda }
+            @case ('sem-alertas') { coletado sem alertas }
+            @case ('com-alertas') { {{ m.alertas }} {{ m.alertas === 1 ? 'alerta' : 'alertas' }} }
+          }
+        </span>
+      }
+    </div>
+  }
+
+  <!-- ─── AVISOS ─── -->
+  @if (backendOffline()) {
+    <div class="mx-4 mt-3 p-3 rounded-lg text-sm" style="background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.3); color: var(--text);">
+      Backend indisponível — sem resposta de <span class="mono">/api</span>. Nenhum número é exibido no lugar.
+    </div>
+  }
+  @if (erroFiltro(); as erro) {
+    <div class="mx-4 mt-3 p-3 rounded-lg text-sm" style="background: rgba(250,204,21,0.08); border: 1px solid rgba(250,204,21,0.3); color: var(--text);">
+      Filtro recusado: {{ erro }}
+    </div>
+  }
+  @if (mensagemAvaliacao(); as mensagem) {
+    <div class="mx-4 mt-3 p-3 rounded-lg text-xs" style="background: var(--surface); border: 1px solid var(--border); color: var(--text-dim);">{{ mensagem }}</div>
+  }
+
+  <!-- ─── CORPO ─── -->
+  <div class="flex flex-col lg:flex-row flex-1 min-h-0 gap-4 p-4">
+
+    <!-- Distribuição do recorte -->
+    <section class="distribuicao" aria-labelledby="titulo-distribuicao">
+    <h2 id="titulo-distribuicao" class="distribuicao-titulo">Distribuição dos sinais</h2>
+    <aside class="flex flex-col gap-3 mt-3">
+      @if (resumo(); as r) {
+        <div class="quadro">
+          <h2>Confiabilidade dos dados</h2>
+          @for (g of r.porConfiabilidade; track g.codigo) {
+            <div class="flex items-center justify-between text-xs py-0.5">
+              <span class="flex items-center gap-1.5" style="color: var(--text-dim);">
+                <span class="w-2 h-2 rounded-full" [style.background]="corClassificacao(g.codigo)"></span>{{ g.nome }}
+              </span>
+              <span class="mono" [style.color]="g.quantidade ? 'var(--text)' : 'var(--text-muted)'">{{ g.quantidade }}</span>
+            </div>
+          }
+          <p class="nota">Dados demonstrativos nunca entram aqui: ficam só na área "Exemplos".</p>
+        </div>
+
+        <div class="quadro">
+          <h2>Por estado</h2>
+          @for (g of r.porUf; track g.codigo) {
+            <button type="button" class="grupo" (click)="filtrarPor('uf', g.codigo)" [title]="'Filtrar por ' + g.codigo">
+              <span class="mono w-7 text-left">{{ g.codigo }}</span>
+              <span class="barra"><span [style.width.%]="proporcao(g, r.porUf)"></span></span>
+              <span class="mono w-6 text-right">{{ g.quantidade }}</span>
+            </button>
+          } @empty { <p class="nota">Nenhum sinal com estado neste recorte.</p> }
+        </div>
+
+        <div class="quadro">
+          <h2>Municípios com mais sinais</h2>
+          @for (g of r.porMunicipio; track g.codigo) {
+            <button type="button" class="grupo" (click)="filtrarPorMunicipio(g)" [title]="'IBGE ' + g.codigo">
+              <span class="flex-1 text-left truncate">{{ g.nome }} <span class="mono" style="color: var(--text-muted);">{{ g.complemento }}</span></span>
+              <span class="mono w-6 text-right">{{ g.quantidade }}</span>
+            </button>
+          } @empty { <p class="nota">Nenhum sinal com município neste recorte.</p> }
+        </div>
+
+        <div class="quadro">
+          <h2>Por tipo de sinal</h2>
+          @for (g of r.porRegra; track g.codigo) {
+            <button type="button" class="grupo items-start" (click)="filtrarPor('regra', g.codigo)" [title]="g.complemento ?? ''">
+              <span class="flex-1 text-left">{{ g.nome }}</span>
+              <span class="mono w-6 text-right">{{ g.quantidade }}</span>
+            </button>
+          } @empty { <p class="nota">Nenhum sinal neste recorte.</p> }
+        </div>
+
+        <div class="quadro">
+          <h2>Por período de referência</h2>
+          @for (g of r.porPeriodo; track g.codigo) {
+            <button type="button" class="grupo" (click)="filtrarPor('periodo', g.codigo)">
+              <span class="mono w-12 text-left">{{ g.codigo }}</span>
+              <span class="barra"><span [style.width.%]="proporcao(g, r.porPeriodo)"></span></span>
+              <span class="mono w-6 text-right">{{ g.quantidade }}</span>
+            </button>
+          } @empty { <p class="nota">Nenhum sinal com período neste recorte.</p> }
+        </div>
+
+        <div class="quadro">
+          <h2>Por fonte de origem</h2>
+          @for (g of r.porFonte; track g.codigo) {
+            <div class="flex justify-between gap-2 text-xs py-0.5">
+              <span style="color: var(--text-dim);">{{ g.nome }} <span style="color: var(--text-muted);">· {{ g.complemento }}</span></span>
+              <span class="mono" style="color: var(--text);">{{ g.quantidade }}</span>
+            </div>
+          }
+          <p class="nota">Não há total em reais: os sinais medem coisas diferentes (reais por habitante, percentuais, desvios) e somá-los daria um número sem significado.</p>
+        </div>
+      }
+    </aside>
+    </section>
+
+    <!-- Lista -->
+    <section class="flex-1 min-w-0" aria-label="Sinais">
+      @if (carregando()) {
+        <div class="p-10 text-center text-sm" style="color: var(--text-muted);">Carregando...</div>
+      } @else if (!backendOffline() && !erroFiltro()) {
+        @if (alertas().length === 0) {
+          <div class="p-10 text-center rounded-xl" style="background: var(--surface); border: 1px solid var(--border);">
+            @if (situacaoMunicipio()?.situacao === 'sem-coleta') {
+              <p class="text-sm" style="color: var(--text);">{{ situacaoMunicipio()!.nome }} ainda não foi coletado</p>
+              <p class="text-xs mt-1" style="color: var(--text-muted);">
+                Nenhum indicador deste município foi importado, então as regras não tiveram o que avaliar. Não é o mesmo que zero alertas.
+              </p>
+            } @else {
+              <p class="text-sm" style="color: var(--text);">Nenhum alerta para estes filtros</p>
+              <p class="text-xs mt-1" style="color: var(--text-muted);">
+                Isso significa que nenhuma regra sinalizou este recorte — não que não haja o que investigar.
+              </p>
+            }
+          </div>
+        }
+
+        <div class="flex flex-col gap-2">
+          @for (a of alertas(); track a.id) {
+            <article class="sinal" [class.sinal-aberto]="detalhe()?.alerta?.id === a.id"
+                     [style.border-left]="'3px solid ' + (percentualDependencia(a) !== null ? corDependencia(percentualDependencia(a)!) : corSeveridade(a.severidade))"
+                     (click)="alternarDetalhe(a)" tabindex="0" role="button" [attr.aria-expanded]="detalhe()?.alerta?.id === a.id" (keydown.enter)="alternarDetalhe(a)" (keydown.space)="$event.preventDefault(); alternarDetalhe(a)">
+              <div class="sinal-principal">
+                <div>
+                  <span class="selo" [style.color]="percentualDependencia(a) !== null ? corDependencia(percentualDependencia(a)!) : corSeveridade(a.severidade)">{{ percentualDependencia(a) !== null ? faixaDependencia(percentualDependencia(a)!) : a.severidadeRotulo }}</span>
+                  <h3>{{ a.nomeLocalidade ? a.nomeLocalidade + ' · ' + a.siglaUf : a.regraNome }}</h3>
+                  <p>{{ percentualDependencia(a) !== null ? 'Transferências SUS / despesa municipal paga' : a.titulo }}</p>
+                </div>
+                <div class="sinal-valor">
+                  @if (percentualDependencia(a); as percentual) { <strong [style.color]="corDependencia(percentual)">{{ percentual }}%</strong> }
+                  <span>{{ a.periodo ?? 'Período não informado' }}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="selo" [style.color]="corSituacao(a.situacao)" [style.border-color]="corSituacao(a.situacao) + '66'">{{ a.situacaoRotulo }}</span>
+                <span class="selo" [style.color]="corClassificacao(a.procedencia.classificacao)"
+                      [style.border-color]="corClassificacao(a.procedencia.classificacao) + '66'"
+                      [title]="a.procedencia.classificacaoMotivo">{{ a.procedencia.classificacaoRotulo }}</span>
+                @if (a.baseadoEmPreliminar) {
+                  <span class="selo" style="color: #facc15; border-color: rgba(250,204,21,0.4);">dado preliminar</span>
+                }
+                <span class="ml-auto text-xs" style="color: var(--accent);">Ver detalhes →</span>
+              </div>
+              <p class="text-xs mt-1" style="color: var(--text-muted);">
+                {{ a.regraNome }}
+                @if (a.variacaoPercentual !== null) { · variação <span class="mono" style="color: var(--text-dim);">{{ formatarVariacao(a.variacaoPercentual) }}</span> }
+                · {{ a.procedencia.fonteNome ?? a.codigoFonte }}
+              </p>
+            </article>
+          }
+        </div>
+
+        @if (totalPaginas() > 1) {
+          <nav class="flex items-center justify-center gap-3 mt-4 text-xs" aria-label="Paginação">
+            <button type="button" class="botao" (click)="irPara(paginaAtual() - 1)" [disabled]="paginaAtual() === 0">← anterior</button>
+            <span class="mono" style="color: var(--text-dim);">página {{ paginaAtual() + 1 }} de {{ totalPaginas() }} · {{ pagina()?.totalElementos }} sinais</span>
+            <button type="button" class="botao" (click)="irPara(paginaAtual() + 1)" [disabled]="paginaAtual() + 1 >= totalPaginas()">próxima →</button>
+          </nav>
+        }
+      }
+    </section>
+
+    <!-- Detalhe -->
+    @if (detalhe(); as d) {
+      <aside class="painel-detalhe" aria-label="Detalhe do sinal">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="selo" [style.color]="corSeveridade(d.alerta.severidade)" [style.border-color]="corSeveridade(d.alerta.severidade) + '66'">{{ d.alerta.severidadeRotulo }}</span>
+            <span class="selo" [style.color]="corSituacao(d.alerta.situacao)" [style.border-color]="corSituacao(d.alerta.situacao) + '66'">{{ d.alerta.situacaoRotulo }}</span>
+          </div>
+          <button type="button" class="text-xs" style="color: var(--text-muted);" (click)="fecharDetalhe()">fechar</button>
+        </div>
+
+        <h2 class="text-base font-semibold mt-3" style="color: var(--text);">{{ d.alerta.titulo }}</h2>
+        <p class="text-xs mono mt-1" style="color: var(--text-muted);">
+          @if (d.alerta.nomeLocalidade) {
+            {{ d.alerta.nomeLocalidade }} · {{ d.alerta.siglaUf }} · IBGE {{ d.alerta.codigoLocalidade }}
+          } @else { Sinal sobre a importação da fonte, sem município }
+        </p>
+
+        <div class="rounded-lg p-3 mt-3 text-xs" style="background: rgba(250,204,21,0.07); border: 1px solid rgba(250,204,21,0.25); color: var(--text-dim);">
+          Sinal para investigação, não a confirmação de um evento. Só a verificação dos documentos pode dizer se houve irregularidade.
+        </div>
+
+        @if (d.alerta.detalhe) {
+          <p class="text-xs leading-relaxed mt-3" style="color: var(--text-dim);">{{ d.alerta.detalhe }}</p>
+        }
+
+        <h3 class="secao">O que foi medido</h3>
+        <dl class="dados">
+          <div><dt>Regra</dt><dd>{{ d.alerta.regraNome }}</dd></div>
+          <div><dt>Tipo de análise</dt><dd>{{ d.alerta.regraTipoRotulo }}</dd></div>
+          <div><dt>Período de referência</dt><dd class="mono">{{ d.alerta.periodo ?? '—' }}@if (d.alerta.periodoComparacao) { (comparado com {{ d.alerta.periodoComparacao }}) }</dd></div>
+          @if (d.alerta.valorObservado !== null) {
+            <div><dt>Valor observado</dt><dd class="mono">{{ formatarValor(d.alerta.valorObservado) }}</dd></div>
+          }
+          @if (d.alerta.valorComparacao !== null) {
+            <div><dt>Valor de comparação</dt><dd class="mono">{{ formatarValor(d.alerta.valorComparacao) }}</dd></div>
+          }
+          @if (d.alerta.variacaoPercentual !== null) {
+            <div><dt>Variação</dt><dd class="mono">{{ formatarVariacao(d.alerta.variacaoPercentual) }}</dd></div>
+          }
+        </dl>
+
+        <h3 class="secao">Origem da informação</h3>
+        <div class="rounded-lg p-3 mb-2" style="background: var(--surface-2);"
+             [style.border-left]="'3px solid ' + corClassificacao(d.alerta.procedencia.classificacao)">
+          <p class="text-xs font-semibold" [style.color]="corClassificacao(d.alerta.procedencia.classificacao)">{{ d.alerta.procedencia.classificacaoRotulo }}</p>
+          <p class="text-xs mt-0.5" style="color: var(--text-dim);">{{ d.alerta.procedencia.classificacaoMotivo }}</p>
+        </div>
+        <dl class="dados">
+          <div><dt>Fonte</dt><dd>{{ d.alerta.procedencia.fonteNome ?? d.alerta.codigoFonte }}</dd></div>
+          <div><dt>Órgão responsável</dt><dd>{{ d.alerta.procedencia.orgao ?? '—' }}</dd></div>
+          <div><dt>Situação de validação</dt><dd>{{ d.alerta.procedencia.situacaoValidacao }}</dd></div>
+          <div><dt>Última coleta da fonte</dt><dd class="mono">{{ formatarData(d.alerta.procedencia.coletadoEm) }}</dd></div>
+          <div><dt>Registro na plataforma</dt><dd class="mono">{{ d.alerta.procedencia.identificadorOriginal ?? '—' }}</dd></div>
+          <div><dt>Sinal gerado em</dt><dd class="mono">{{ formatarData(d.alerta.criadoEm) }}</dd></div>
+          <div><dt>Sinal atualizado em</dt><dd class="mono">{{ formatarData(d.alerta.atualizadoEm) }}</dd></div>
+        </dl>
+        @if (d.alerta.procedencia.urlOrigem; as url) {
+          <a [href]="url" target="_blank" rel="noopener noreferrer" class="text-xs inline-block mt-2" style="color: var(--accent);">
+            Abrir a fonte oficial ↗
+          </a>
+        }
+
+        <h3 class="secao">Valores importados que geraram o sinal</h3>
+        @if (carregandoDetalhe()) {
+          <p class="text-xs" style="color: var(--text-muted);">Carregando evidências...</p>
+        } @else {
+          @for (e of d.evidencias; track e.indicadorCodigo + e.periodo) {
+            <div class="text-xs py-2" style="border-bottom: 1px solid var(--border);">
+              <div class="flex justify-between gap-3">
+                <span style="color: var(--text-dim);">{{ e.indicadorNome }} · {{ e.periodo }}</span>
+                <span class="mono shrink-0" style="color: var(--text);">{{ formatarEvidencia(e.valor, e.unidade) }}</span>
+              </div>
+              <p class="mono mt-0.5" style="color: var(--text-muted);">
+                {{ e.situacao.toLowerCase() }} na fonte · coletado em {{ formatarData(e.coletadoEm) }}@if (e.sincronizacaoId) { · importação nº {{ e.sincronizacaoId }} }
+              </p>
+            </div>
+          } @empty {
+            <p class="text-xs" style="color: var(--text-muted);">
+              Este sinal não se apoia em valores de indicador: ele registra o estado da importação da fonte.
+            </p>
+          }
+          <p class="text-[11px] mt-2" style="color: var(--text-muted);">
+            Os documentos comprobatórios (empenhos, notas, contratos) não estão na plataforma. Os valores acima são os
+            declarados à fonte oficial e podem ser conferidos nela pelo código IBGE e pelo período.
+          </p>
+        }
+
+        @if (d.alerta.codigoLocalidade) {
+          <div class="acoes-territorio">
+            <a [routerLink]="['/app/mapa/municipios', d.alerta.codigoLocalidade]">Ficha do município →</a>
+            <a routerLink="/app/investigacao/contratos" [queryParams]="{ municipio: d.alerta.codigoLocalidade }">Ver contratos do município →</a>
+          </div>
+        }
+
+        <h3 class="secao">Desfecho da investigação</h3>
+        <textarea class="w-full text-xs rounded-lg p-2" rows="3" placeholder="Anotação da equipe (opcional)"
+                  style="background: var(--bg); border: 1px solid var(--border-2); color: var(--text);"
+                  [ngModel]="observacao()" (ngModelChange)="observacao.set($event)"></textarea>
+        <div class="flex gap-2 mt-2">
+          @for (o of desfechos; track o.situacao) {
+            <button type="button" class="botao flex-1" (click)="registrarDesfecho(d.alerta, o.situacao)"
+                    [disabled]="salvando() === d.alerta.id">{{ o.label }}</button>
+          }
+        </div>
+      </aside>
+    }
+  </div>
+</div>
+
+<style>
+  .distribuicao { width: 100%; flex-shrink: 0; }
+  .distribuicao-titulo { color: var(--text-dim); font-size: 12px; font-weight: 500; padding: 12px; margin: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  @media (min-width: 1024px) { .distribuicao { width: 210px; } }
+  .sinal-principal { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px; }
+  .sinal-principal h3 { color: var(--text); font-weight: 650; font-size: 16px; margin: 7px 0 3px; }
+  .sinal-principal p { color: var(--text-dim); font-size: 12px; }
+  .sinal-valor { display: grid; text-align: right; flex-shrink: 0; gap: 3px; color: var(--text-muted); font-size: 11px; }
+  .sinal-valor strong { font-size: 25px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .acoes-territorio { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; color: var(--accent); font-size: 12px; }
+  .indicador { text-align: center; padding-left: 16px; border-left: 1px solid var(--border); }
+  .indicador .n { font-size: 20px; line-height: 1; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+  .indicador .r { font-size: 10px; letter-spacing: 0.12em; margin-top: 4px; color: var(--text-muted); }
+
+  .campo { display: flex; flex-direction: column; gap: 4px; }
+  .campo span { font-size: 11px; color: var(--text-muted); }
+  .campo select, .campo input {
+    width: 100%; font-size: 13px; padding: 8px 10px; border-radius: 8px; height: 38px;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border-2);
+  }
+  .campo select:focus, .campo input:focus { outline: 2px solid var(--accent-borda); outline-offset: 1px; }
+
+  .sugestoes {
+    position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; z-index: 30; max-height: 260px; overflow-y: auto;
+    background: var(--surface-2); border: 1px solid var(--border-2); border-radius: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.45);
+    list-style: none; padding: 4px;
+  }
+  .sugestoes li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 9px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+  .sugestoes li:hover { background: var(--accent-glow); }
+
+  .botao, .botao-principal {
+    font-size: 12px; padding: 0 12px; height: 38px; border-radius: 8px; white-space: nowrap;
+    background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border-2);
+  }
+  .botao-principal { background: var(--accent); color: #0f0e0d; border-color: var(--accent); font-weight: 600; }
+  .botao:hover:not(:disabled) { color: var(--text); background: var(--surface-3); }
+  .botao:disabled, .botao-principal:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .chip { font-size: 11px; padding: 4px 10px; border-radius: 999px; background: var(--surface); color: var(--text-dim); border: 1px solid var(--border); }
+  .chip-ativo { background: var(--accent-glow); color: var(--accent); border-color: var(--accent-borda); }
+
+  .quadro { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .quadro h2 { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+  .nota { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+  .grupo { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 12px; padding: 3px 4px; border-radius: 6px; color: var(--text-dim); }
+  .grupo:hover { background: var(--accent-glow); color: var(--accent); }
+  .barra { flex: 1; height: 4px; border-radius: 999px; background: var(--surface-3); }
+  .barra span { display: block; height: 4px; border-radius: 999px; background: var(--accent); }
+
+  .sinal { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; cursor: pointer; transition: background .15s; }
+  .sinal:hover, .sinal-aberto { background: var(--surface-3); }
+  .sinal:focus-visible { outline: 2px solid var(--accent-borda); }
+  .selo { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 7px; border-radius: 5px; border: 1px solid; }
+
+  .painel-detalhe {
+    width: 100%; background: var(--surface); border: 1px solid var(--border-2); border-radius: 12px; padding: 16px;
+    animation: detalhe-entra .2s ease-out; align-self: flex-start;
+  }
+  @media (min-width: 1024px) {
+    .painel-detalhe { width: 400px; flex-shrink: 0; position: sticky; top: 12px; max-height: calc(100vh - 80px); overflow-y: auto; }
+  }
+  @keyframes detalhe-entra { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .painel-detalhe { animation: none; } }
+  .secao { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); margin: 18px 0 8px; }
+  .dados > div { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .dados dt { color: var(--text-muted); flex-shrink: 0; }
+  .dados dd { color: var(--text); text-align: right; }
+</style>
